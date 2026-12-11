@@ -5,12 +5,15 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.chverse.drops.core.designsystem.theme.ChverseSeedPalette
 import com.chverse.drops.core.designsystem.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 private val Context.chverseDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "chverse_user_prefs",
@@ -38,7 +41,11 @@ class PreferencesStorage(private val context: Context) {
         val NOTIFICATIONS_CONSENT = booleanPreferencesKey("notifications_consent")
     }
 
-    val preferencesFlow: Flow<UserPreferencesState> = context.chverseDataStore.data.map { prefs ->
+    val preferencesFlow: Flow<UserPreferencesState> = context.chverseDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { prefs ->
         val theme = prefs[Keys.THEME_MODE]?.let { name ->
             ThemeMode.entries.firstOrNull { it.name == name }
         } ?: ThemeMode.SYSTEM

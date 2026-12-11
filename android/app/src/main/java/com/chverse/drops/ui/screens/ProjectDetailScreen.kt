@@ -73,7 +73,9 @@ fun ProjectDetailScreen(
             onDismiss = { pendingExternalLink = null },
             onConfirmOpen = { safeUrl ->
                 pendingExternalLink = null
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+                }
             },
         )
     }

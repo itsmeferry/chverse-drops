@@ -59,7 +59,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val container = (application as ChverseApp).container
+        val container = (application as? com.chverse.drops.ChverseApp)?.container
+            ?: com.chverse.drops.di.AppContainer(applicationContext)
 
         setContent {
             val prefs by container.preferencesStorage.preferencesFlow.collectAsStateWithLifecycle(

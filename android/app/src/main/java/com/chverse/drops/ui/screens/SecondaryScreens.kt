@@ -635,7 +635,9 @@ fun CommunityScreen(onBack: () -> Unit) {
             onDismiss = { pendingLink = null },
             onConfirmOpen = { safeUrl ->
                 pendingLink = null
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+                }
             },
         )
     }
