@@ -40,4 +40,5 @@
 | RM-05 | Apache-2.0 applies to source code with separate visual-asset rights boundary | PASS |
 | RM-06 | Repository contribution, security, and conduct guidance added | PASS |
 | RM-07 | Android implementation remains blocked pending separate approval | PASS |
-| RM-08 | Local build/typecheck after restructure | NOT RUN |
+| RM-08 | Local build/typecheck after restructure | NOT RUN (not available in this environment) |
+| RM-09 | GitHub Actions frozen-lockfile install, TypeScript check, and Vite build | PASS — run #2 |
