@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,16 +18,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Diamond
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -34,9 +39,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,23 +57,72 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
+import com.chversedrops.fsw.domain.model.AirdropProject
 import com.chversedrops.fsw.domain.model.TaskItem
 
 @Composable
 fun TasksScreen(
     tasks: List<TaskItem>,
+    projects: List<AirdropProject>,
     onToggleTask: (String) -> Unit,
-    onAddTask: (String) -> Unit,
+    onAddTask: (projectId: String, projectName: String, title: String) -> Unit,
+    onEditTask: (taskId: String, newTitle: String) -> Unit,
     onDeleteTask: (String) -> Unit,
 ) {
+    var filter by rememberSaveable { mutableStateOf("All") }
     var draftTitle by rememberSaveable { mutableStateOf("") }
+    var selectedProjectId by rememberSaveable {
+        mutableStateOf(projects.firstOrNull()?.id ?: "nova-network")
+    }
+    var editingTask by remember { mutableStateOf<TaskItem?>(null) }
+    var editInput by remember { mutableStateOf("") }
+
     val completed = tasks.count { it.completed }
     val pct = if (tasks.isEmpty()) 0f else completed.toFloat() / tasks.size.toFloat()
     val earnedXp = tasks.filter { it.completed }.sumOf { it.xp }
 
+    val visibleTasks = when (filter) {
+        "Pending" -> tasks.filter { !it.completed }
+        "Done" -> tasks.filter { it.completed }
+        else -> tasks
+    }
+
+    editingTask?.let { target ->
+        AlertDialog(
+            onDismissRequest = { editingTask = null },
+            title = { Text("Edit Task") },
+            text = {
+                OutlinedTextField(
+                    value = editInput,
+                    onValueChange = { editInput = it },
+                    singleLine = true,
+                    label = { Text("Task title") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (editInput.isNotBlank()) {
+                            onEditTask(target.id, editInput.trim())
+                        }
+                        editingTask = null
+                    },
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingTask = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -80,9 +136,20 @@ fun TasksScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All", "Pending", "Done").forEach { tab ->
+                    FilterChip(
+                        selected = filter == tab,
+                        onClick = { filter = tab },
+                        shape = CircleShape,
+                        label = { Text(tab) },
+                    )
+                }
+            }
         }
 
-        // Circular Mint Progress Ring Card matching Attachment 1
+        // Circular Mint Progress Ring Card
         item {
             val ringColor = ChverseStatusColors.verified
             val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -150,109 +217,177 @@ fun TasksScreen(
             }
         }
 
+        // Project Selector + Add Task Input
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = draftTitle,
-                    onValueChange = { draftTitle = it },
-                    placeholder = { Text("Add a new task...") },
-                    singleLine = true,
-                    shape = CircleShape,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    onClick = {
-                        if (draftTitle.isNotBlank()) {
-                            onAddTask(draftTitle)
-                            draftTitle = ""
-                        }
-                    },
-                    shape = CircleShape,
-                    modifier = Modifier.height(52.dp),
-                ) {
-                    Text("Add")
-                }
-            }
-        }
-
-        items(tasks, key = { it.id }) { task ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                ),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (projects.isNotEmpty()) {
+                    Row(
                         modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (task.completed) ChverseStatusColors.verified else Color.Transparent,
-                            )
-                            .border(
-                                width = 1.5.dp,
-                                color = if (task.completed) ChverseStatusColors.verified
-                                else MaterialTheme.colorScheme.outline,
-                                shape = CircleShape,
-                            )
-                            .clickable { onToggleTask(task.id) },
-                        contentAlignment = Alignment.Center,
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (task.completed) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = "Completed",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp),
+                        projects.forEach { proj ->
+                            FilterChip(
+                                selected = selectedProjectId == proj.id,
+                                onClick = { selectedProjectId = proj.id },
+                                shape = CircleShape,
+                                label = { Text(proj.name) },
                             )
                         }
                     }
+                }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = task.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            textDecoration = if (task.completed) TextDecoration.LineThrough else null,
-                        )
-                        Text(
-                            text = task.projectName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    Text(
-                        text = "+${task.xp} XP",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = draftTitle,
+                        onValueChange = { draftTitle = it },
+                        placeholder = { Text("Add a custom checklist item...") },
+                        singleLine = true,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
                     )
-
-                    IconButton(onClick = { onDeleteTask(task.id) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Delete,
-                            contentDescription = "Delete task",
-                            tint = ChverseStatusColors.stale,
-                        )
+                    Button(
+                        onClick = {
+                            if (draftTitle.isNotBlank()) {
+                                val targetProj = projects.firstOrNull { it.id == selectedProjectId }
+                                onAddTask(
+                                    targetProj?.id ?: "custom",
+                                    targetProj?.name ?: "Custom Research",
+                                    draftTitle.trim(),
+                                )
+                                draftTitle = ""
+                            }
+                        },
+                        enabled = draftTitle.isNotBlank(),
+                        shape = CircleShape,
+                        modifier = Modifier.height(52.dp),
+                    ) {
+                        Text("Add")
                     }
                 }
             }
         }
 
-        // Soft Mint "Great Job!" Card + Total Rewards Footer matching Attachment 1
+        if (visibleTasks.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Text(
+                        text = "No tasks match this filter yet. Add a task above or switch filters.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(20.dp),
+                    )
+                }
+            }
+        } else {
+            items(visibleTasks, key = { it.id }) { task ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .clickable { onToggleTask(task.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (task.completed) ChverseStatusColors.verified else Color.Transparent,
+                                    )
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = if (task.completed) ChverseStatusColors.verified
+                                        else MaterialTheme.colorScheme.outline,
+                                        shape = CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (task.completed) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Completed",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = task.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                textDecoration = if (task.completed) TextDecoration.LineThrough else null,
+                            )
+                            Text(
+                                text = "${task.projectName} · ${task.dueLabel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        Text(
+                            text = "+${task.xp} XP",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+
+                        IconButton(
+                            onClick = {
+                                editingTask = task
+                                editInput = task.title
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = "Edit task",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+
+                        IconButton(onClick = { onDeleteTask(task.id) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Delete,
+                                contentDescription = "Delete task",
+                                tint = ChverseStatusColors.stale,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Soft Mint "Great Job!" Card + Total Rewards Footer
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -286,7 +421,7 @@ fun TasksScreen(
                             color = ChverseStatusColors.mintCelebrateContent,
                         )
                         Text(
-                            text = "You earned +$earnedXp XP",
+                            text = "You earned +$earnedXp XP from completed checklist tasks",
                             style = MaterialTheme.typography.bodySmall,
                             color = ChverseStatusColors.mintCelebrateContent,
                         )

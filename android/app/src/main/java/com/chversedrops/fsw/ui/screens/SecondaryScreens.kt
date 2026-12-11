@@ -2,6 +2,7 @@ package com.chversedrops.fsw.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,21 +19,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Diamond
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,14 +82,19 @@ import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
 import com.chversedrops.fsw.core.designsystem.theme.ThemeMode
 import com.chversedrops.fsw.data.local.UserPreferencesState
 import com.chversedrops.fsw.domain.model.CHV_AGENTS_REGISTRY
+import com.chversedrops.fsw.domain.model.NotificationItem
+import com.chversedrops.fsw.domain.model.RewardEvent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     trackedCount: Int,
     completedTasks: Int,
+    projectCount: Int,
+    unreadNotifications: Int,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onOpenRewards: () -> Unit,
     onOpenCommunity: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -108,7 +119,7 @@ fun ProfileScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Centered Researcher Avatar + 3-Stat Strip matching Attachment 1 & 2
+            // Centered Researcher Avatar + 3-Stat Strip
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -159,14 +170,14 @@ fun ProfileScreen(
                             ) {
                                 ProfileStat(trackedCount.toString(), "Tracked")
                                 ProfileStat(completedTasks.toString(), "Tasks Done")
-                                ProfileStat("API 37", "Engine")
+                                ProfileStat(projectCount.toString(), "Indexed")
                             }
                         }
                     }
                 }
             }
 
-            // Grouped Menu Card matching Attachment 1 & 2
+            // Grouped Menu Card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -179,42 +190,58 @@ fun ProfileScreen(
                         ProfileMenuRow(
                             icon = Icons.Rounded.Palette,
                             title = "Appearance & Material You",
-                            subtitle = "System, Light, Dark & wallpaper colors",
+                            subtitle = "Light, Dark, System & dynamic seed palettes",
                             onClick = onOpenSettings,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProfileMenuRow(
                             icon = Icons.Rounded.AccountBalanceWallet,
-                            title = "Wallet Connection (Optional)",
-                            subtitle = "Deferred until explicit Phase 03 rollout",
+                            title = "Wallet Connection",
+                            subtitle = "Walletless default — external approval deferred to Phase 03",
+                            badge = "Optional",
                             onClick = onOpenAbout,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProfileMenuRow(
                             icon = Icons.Rounded.CardGiftcard,
                             title = "Rewards Ledger",
-                            subtitle = "Local research XP history",
+                            subtitle = "Local research XP & milestone history",
                             onClick = onOpenRewards,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProfileMenuRow(
+                            icon = Icons.Rounded.Notifications,
+                            title = "Notifications",
+                            subtitle = "Manage alert opt-in and freshness updates",
+                            badge = if (unreadNotifications > 0) "$unreadNotifications new" else null,
+                            onClick = onOpenNotifications,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        ProfileMenuRow(
+                            icon = Icons.Rounded.Security,
+                            title = "Security & Privacy",
+                            subtitle = "Biometric guard & Phishing Protection",
+                            onClick = onOpenSettings,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        ProfileMenuRow(
                             icon = Icons.Rounded.Groups,
-                            title = "Community Channels",
-                            subtitle = "Telegram & Owner Portfolio",
+                            title = "Community & Help",
+                            subtitle = "Official Telegram channels & Owner links",
                             onClick = onOpenCommunity,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProfileMenuRow(
                             icon = Icons.Rounded.Info,
                             title = "About CHVerse Drops",
-                            subtitle = "Non-financial research disclosure",
+                            subtitle = "Package ID, licenses & non-financial notice",
                             onClick = onOpenAbout,
                         )
                     }
                 }
             }
 
-            // Soft Rose Replay Onboarding Pill matching Attachment 1 & 2 footer button
+            // Soft Rose Replay Onboarding Pill
             item {
                 Surface(
                     onClick = onReplayOnboarding,
@@ -235,7 +262,7 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
-                            text = "Replay 6-Stage Onboarding",
+                            text = "Replay 6-Stage Onboarding Walkthrough",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = ChverseStatusColors.stale,
@@ -264,6 +291,7 @@ private fun ProfileMenuRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    badge: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -302,11 +330,21 @@ private fun ProfileMenuRow(
                 )
             }
         }
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (badge != null) {
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ChverseStatusColors.verified,
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -391,7 +429,7 @@ fun SettingsScreen(
                             }
                         }
                         Text(
-                            text = "CHVerse Seed Palette (Fallback / Custom)",
+                            text = "CHVerse Seed Palette (Overrides Dynamic Wallpaper)",
                             style = MaterialTheme.typography.labelLarge,
                         )
                         Row(
@@ -402,9 +440,17 @@ fun SettingsScreen(
                         ) {
                             ChverseSeedPalette.entries.forEach { seed ->
                                 FilterChip(
-                                    selected = prefs.seedPalette == seed,
+                                    selected = !prefs.useDynamicMaterialYou && prefs.seedPalette == seed,
                                     onClick = { onSelectSeedPalette(seed) },
                                     shape = CircleShape,
+                                    leadingIcon = {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .clip(CircleShape)
+                                                .background(seed.primaryLight),
+                                        )
+                                    },
                                     label = { Text(seed.displayName) },
                                 )
                             }
@@ -489,9 +535,20 @@ private fun SettingsSwitchRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
+    notifications: List<NotificationItem>,
     consentEnabled: Boolean,
+    onToggleConsent: (Boolean) -> Unit,
+    onMarkAllRead: () -> Unit,
     onBack: () -> Unit,
 ) {
+    var category by remember { mutableStateOf("All") }
+    val filtered = if (category == "All") {
+        notifications
+    } else {
+        notifications.filter { it.category.label == category }
+    }
+    val hasUnread = notifications.any { !it.read }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -512,9 +569,53 @@ fun NotificationsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { onToggleConsent(!consentEnabled) },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Alerts: ${if (consentEnabled) "Opted In" else "Paused"}")
+                    }
+                    Button(
+                        onClick = onMarkAllRead,
+                        enabled = hasUnread,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Mark All Read")
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("All", "System", "Airdrop", "Updates").forEach { tab ->
+                        FilterChip(
+                            selected = category == tab,
+                            onClick = { category = tab },
+                            shape = CircleShape,
+                            label = { Text(tab) },
+                        )
+                    }
+                }
+            }
+
+            items(filtered, key = { it.id }) { item ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(ChverseRadius.card),
+                    border = if (!item.read) {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                    } else null,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     ),
@@ -522,7 +623,7 @@ fun NotificationsScreen(
                     Row(
                         modifier = Modifier.padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                     ) {
                         Box(
                             modifier = Modifier
@@ -535,17 +636,23 @@ fun NotificationsScreen(
                                 imageVector = Icons.Rounded.Notifications,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (consentEnabled) "Alerts Enabled" else "Alerts Paused (Consent Off)",
+                                text = item.title,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                             )
+                            Text(
+                                text = "${item.category.label} · ${item.timestampLabel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "No push backend is wired in Phase 02. Enable notification consent in Settings when Phase 04 sync arrives.",
+                                text = item.message,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -560,9 +667,12 @@ fun NotificationsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RewardsScreen(
-    totalXp: Int,
+    rewards: List<RewardEvent>,
+    taskXp: Int,
     onBack: () -> Unit,
 ) {
+    val totalXp = rewards.sumOf { it.xpDelta } + taskXp
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -575,68 +685,139 @@ fun RewardsScreen(
             )
         },
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                ChverseStatusColors.radarGradientStart,
-                                ChverseStatusColors.radarGradientEnd,
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    ChverseStatusColors.radarGradientStart,
+                                    ChverseStatusColors.radarGradientEnd,
+                                ),
                             ),
-                        ),
-                    )
-                    .padding(20.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                        )
+                        .padding(20.dp),
                 ) {
-                    Column {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Diamond,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Diamond,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "Total Rewards",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White.copy(alpha = 0.9f),
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "$totalXp XP",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
                             )
                             Text(
-                                text = "Total Rewards",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White.copy(alpha = 0.9f),
+                                text = "Personal offline research milestones",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.88f),
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "$totalXp XP",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                        )
-                        Text(
-                            text = "Tracks local checklist completion only",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.88f),
+                        Icon(
+                            imageVector = Icons.Rounded.CardGiftcard,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(44.dp),
                         )
                     }
-                    Icon(
-                        imageVector = Icons.Rounded.CardGiftcard,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(44.dp),
-                    )
+                }
+            }
+
+            item {
+                Text(
+                    text = "Rewards History",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            itemsIndexed(rewards, key = { _, ev -> ev.id }) { idx, ev ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = when (idx) {
+                                        0 -> Icons.Rounded.EmojiEvents
+                                        1 -> Icons.Rounded.CalendarMonth
+                                        else -> Icons.Rounded.Groups
+                                    },
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = ev.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = "${ev.source} · ${ev.timestampLabel}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Text(
+                            text = "+${ev.xpDelta} XP",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = ChverseStatusColors.verified,
+                        )
+                    }
                 }
             }
         }

@@ -18,29 +18,43 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.chversedrops.fsw.R
 import com.chversedrops.fsw.core.designsystem.components.ProjectAvatarBadge
 import com.chversedrops.fsw.core.designsystem.components.ProvenanceBadge
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
 import com.chversedrops.fsw.domain.model.AirdropProject
 import com.chversedrops.fsw.domain.model.DataProvenance
+
+private enum class ExploreSortOption(val label: String) {
+    OPPORTUNITY("Highest Opportunity"),
+    RISK("Lowest Risk"),
+    NAME("Alphabetical"),
+}
 
 @Composable
 fun ExploreScreen(
@@ -51,20 +65,31 @@ fun ExploreScreen(
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
+    var sortOption by rememberSaveable { mutableStateOf(ExploreSortOption.OPPORTUNITY) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
 
-    val filtered = projects.filter { project ->
-        val matchesProv = selectedFilter == "ALL" || project.provenance.name == selectedFilter
-        val q = searchQuery.trim()
-        val matchesQuery = q.isEmpty() ||
-            project.name.contains(q, ignoreCase = true) ||
-            project.network.contains(q, ignoreCase = true) ||
-            project.category.contains(q, ignoreCase = true)
-        matchesProv && matchesQuery
-    }
+    val filtered = projects
+        .filter { project ->
+            val matchesProv = selectedFilter == "ALL" || project.provenance.name == selectedFilter
+            val q = searchQuery.trim()
+            val matchesQuery = q.isEmpty() ||
+                project.name.contains(q, ignoreCase = true) ||
+                project.network.contains(q, ignoreCase = true) ||
+                project.category.contains(q, ignoreCase = true) ||
+                project.shortTagline.contains(q, ignoreCase = true)
+            matchesProv && matchesQuery
+        }
+        .let { list ->
+            when (sortOption) {
+                ExploreSortOption.OPPORTUNITY -> list.sortedByDescending { it.opportunityScore.value ?: -1 }
+                ExploreSortOption.RISK -> list.sortedBy { it.riskScore.value ?: 999 }
+                ExploreSortOption.NAME -> list.sortedBy { it.name.lowercase() }
+            }
+        }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -73,18 +98,60 @@ fun ExploreScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
+            Text(
+                text = stringResource(id = R.string.score_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                placeholder = { Text("Search projects or keywords...") },
-                singleLine = true,
-                shape = CircleShape,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    placeholder = { Text("Search projects or keywords...") },
+                    singleLine = true,
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${filtered.size} projects",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Column {
+                        OutlinedButton(
+                            onClick = { sortMenuExpanded = true },
+                            shape = CircleShape,
+                        ) {
+                            Icon(Icons.Rounded.Tune, contentDescription = null)
+                            Text(" Sort: ${sortOption.label}", style = MaterialTheme.typography.labelMedium)
+                        }
+                        DropdownMenu(
+                            expanded = sortMenuExpanded,
+                            onDismissRequest = { sortMenuExpanded = false },
+                        ) {
+                            ExploreSortOption.entries.forEach { opt ->
+                                DropdownMenuItem(
+                                    text = { Text(opt.label) },
+                                    onClick = {
+                                        sortOption = opt
+                                        sortMenuExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         item {
@@ -184,6 +251,13 @@ fun ExploreScreen(
                                 text = "${project.category} · ${project.network}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = project.shortTagline,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

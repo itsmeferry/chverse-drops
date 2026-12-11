@@ -14,12 +14,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -36,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,10 +68,12 @@ fun ProjectDetailScreen(
     isTracked: Boolean,
     onBack: () -> Unit,
     onAddToTracker: (AirdropProject) -> Unit,
+    onAddTask: (AirdropProject, String, Int) -> Unit,
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(project.id) { mutableIntStateOf(0) }
     var pendingExternalLink by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val addedTaskIds = remember(project.id) { mutableStateListOf<String>() }
 
     pendingExternalLink?.let { (url, label) ->
         PhishingGuardDialog(
@@ -113,7 +122,7 @@ fun ProjectDetailScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Deep-Blue Radial Gradient Hero Top matching Attachment 1
+            // Deep-Blue Radial Gradient Hero Top
             item {
                 Box(
                     modifier = Modifier
@@ -146,7 +155,7 @@ fun ProjectDetailScreen(
                             }
                             IconButton(onClick = {
                                 pendingExternalLink =
-                                    "https://example.org/${project.id}-demo" to "${project.name} Official Portal"
+                                    project.officialUrl to "${project.name} Official Portal"
                             }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Share,
@@ -183,7 +192,7 @@ fun ProjectDetailScreen(
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = "${project.category} · ${project.network}",
+                                text = project.shortTagline,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -205,89 +214,227 @@ fun ProjectDetailScreen(
                         Tab(
                             selected = selectedTab == 1,
                             onClick = { selectedTab = 1 },
+                            text = { Text("Tasks") },
+                        )
+                        Tab(
+                            selected = selectedTab == 2,
+                            onClick = { selectedTab = 2 },
                             text = { Text("Evidence") },
                         )
                     }
                 }
             }
 
-            if (selectedTab == 0) {
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        ),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+            when (selectedTab) {
+                0 -> {
+                    item {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            ),
                         ) {
-                            Text(
-                                text = project.shortTagline,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                StatPair("Total Raise", project.totalRaiseDisplay ?: "Not disclosed")
-                                StatPair("Followers", project.followersDisplay ?: "Unknown")
-                                StatPair("Deadline", project.estimatedDeadline ?: "Unknown")
+                                Text(
+                                    text = "Project Overview",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = project.overview,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    StatPair("Total Raise", project.totalRaiseDisplay ?: "Not disclosed")
+                                    StatPair("Followers", project.followersDisplay ?: "Unknown")
+                                    StatPair("Category", project.category)
+                                }
+
+                                if (project.keyFeatures.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        project.keyFeatures.forEach { feat ->
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.Top,
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.CheckCircle,
+                                                    contentDescription = null,
+                                                    tint = ChverseStatusColors.verified,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Text(
+                                                    text = feat,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        pendingExternalLink =
+                                            project.officialUrl to "${project.name} Official Portal"
+                                    },
+                                    shape = CircleShape,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Visit Portal (Phishing Guard)")
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        pendingExternalLink =
+                                            project.docsUrl to "${project.name} Documentation"
+                                    },
+                                    shape = CircleShape,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Inspect Docs")
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }
                 }
-            } else {
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        ),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                1 -> {
+                    item {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            ),
                         ) {
-                            Text(
-                                text = "Methodology: ${project.opportunityScore.methodologyVersion}",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = "Last Checked: ${project.checkedAtUtc ?: "Unknown"}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            if (project.opportunityScore.evidenceLinks.isEmpty()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
                                 Text(
-                                    text = "No verified primary links attached yet.",
+                                    text = "Add manual research tasks to your editable checklist. Zero automated wallet signing occurs.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            } else {
-                                project.opportunityScore.evidenceLinks.forEach { ev ->
-                                    OutlinedButton(
-                                        onClick = { pendingExternalLink = ev.url to ev.label },
-                                        shape = CircleShape,
+                                project.suggestedTasks.forEach { task ->
+                                    val isAdded = addedTaskIds.contains(task.id)
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        Text("${ev.label} (Phishing Guard)")
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                                Text(
+                                                    text = task.title,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                                Text(
+                                                    text = "+${task.xp} XP · ${if (task.requiresOnChainTx) "Optional On-chain" else "Off-chain Research"}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            Button(
+                                                onClick = {
+                                                    if (!isAdded) {
+                                                        addedTaskIds.add(task.id)
+                                                        onAddTask(project, task.title, task.xp)
+                                                    }
+                                                },
+                                                enabled = !isAdded,
+                                                shape = CircleShape,
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (isAdded) Icons.Rounded.Check else Icons.Rounded.Add,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(if (isAdded) "Added" else "Add")
+                                            }
+                                        }
                                     }
                                 }
                             }
-                            Text(
-                                text = stringResource(R.string.score_disclaimer),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        }
+                    }
+                }
+                else -> {
+                    item {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            ),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "Methodology: ${project.opportunityScore.methodologyVersion}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = "Coverage: ${project.opportunityScore.dataCoveragePercent}% · Confidence: ${project.opportunityScore.confidenceLevel.name}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = "Last Checked: ${project.checkedAtUtc ?: "Unknown"}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (project.opportunityScore.evidenceLinks.isEmpty()) {
+                                    Text(
+                                        text = "No verified primary links attached yet.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    project.opportunityScore.evidenceLinks.forEach { ev ->
+                                        OutlinedButton(
+                                            onClick = { pendingExternalLink = ev.url to ev.label },
+                                            shape = CircleShape,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text("${ev.label} (Phishing Guard)")
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = stringResource(R.string.score_disclaimer),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

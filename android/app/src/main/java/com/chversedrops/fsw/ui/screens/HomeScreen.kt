@@ -1,7 +1,9 @@
 package com.chversedrops.fsw.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,20 +16,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,16 +39,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.chversedrops.fsw.R
 import com.chversedrops.fsw.core.designsystem.components.CHVerseDynamicMascot
 import com.chversedrops.fsw.core.designsystem.components.ProjectAvatarBadge
 import com.chversedrops.fsw.core.designsystem.components.ProvenanceBadge
+import com.chversedrops.fsw.core.designsystem.components.iconRes
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
 import com.chversedrops.fsw.domain.model.AirdropProject
+import com.chversedrops.fsw.domain.model.CHV_AGENTS_REGISTRY
 import com.chversedrops.fsw.domain.model.TaskItem
 import com.chversedrops.fsw.domain.model.TrackerEntry
 
@@ -60,69 +63,19 @@ fun HomeScreen(
     onToggleDemoMode: () -> Unit,
     onOpenExplore: () -> Unit,
     onOpenChvAi: () -> Unit,
-    onOpenNotifications: () -> Unit,
-    onOpenProfile: () -> Unit,
+    onOpenTasks: () -> Unit,
+    onOpenTracker: () -> Unit,
     onSelectProject: (AirdropProject) -> Unit,
 ) {
     val completedTasks = tasks.count { it.completed }
     val checklistPct = if (tasks.isEmpty()) 0 else (completedTasks * 100) / tasks.size
+    val featuredProjects = projects.take(4)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Top Header Bar with Official Launcher Icon, Title, Bell & Profile
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF160F80),
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.chverse_foreground),
-                            contentDescription = "CHVerse Drops icon",
-                            modifier = Modifier.padding(4.dp),
-                        )
-                    }
-                    Text(
-                        text = "CHVerse Drops",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onOpenNotifications) {
-                        Icon(Icons.Rounded.Notifications, contentDescription = "Notifications")
-                    }
-                    IconButton(onClick = onOpenProfile) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CHVerseDynamicMascot(
-                                modifier = Modifier.size(28.dp),
-                                contentDescription = "Profile",
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         // Greeting + Demo Dataset Switch
         item {
             Row(
@@ -137,7 +90,7 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Find the best airdrop opportunities",
+                        text = "Find the best airdrop opportunities with transparent evidence",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -153,7 +106,7 @@ fun HomeScreen(
             }
         }
 
-        // Sky-Blue Gradient Airdrop Radar Card matching Attachment 1 & 2
+        // Sky-Blue Gradient Airdrop Radar Card
         item {
             Box(
                 modifier = Modifier
@@ -177,6 +130,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
@@ -206,6 +160,11 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
+                            Text(
+                                text = "Walletless discovery · Opportunity & Risk",
+                                color = Color.White.copy(alpha = 0.85f),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
                         }
                     }
 
@@ -218,7 +177,7 @@ fun HomeScreen(
             }
         }
 
-        // 3 Compact Metric Tiles matching Attachment 1
+        // 3 Interactive Metric Tiles
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -227,16 +186,19 @@ fun HomeScreen(
                 HomeMetricTile(
                     label = "Tracked",
                     value = trackerEntries.size.toString(),
+                    onClick = onOpenTracker,
                     modifier = Modifier.weight(1f),
                 )
                 HomeMetricTile(
                     label = "Tasks",
                     value = "$completedTasks/${tasks.size}",
+                    onClick = onOpenTasks,
                     modifier = Modifier.weight(1f),
                 )
                 HomeMetricTile(
                     label = "Checklist",
                     value = "$checklistPct%",
+                    onClick = onOpenTasks,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -254,18 +216,13 @@ fun HomeScreen(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = onOpenChvAi) {
-                        Text("8-Agent CHVAi")
-                    }
-                    TextButton(onClick = onOpenExplore) {
-                        Text("See All")
-                    }
+                TextButton(onClick = onOpenExplore) {
+                    Text("See All")
                 }
             }
         }
 
-        if (projects.isEmpty()) {
+        if (featuredProjects.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -294,7 +251,7 @@ fun HomeScreen(
                 }
             }
         } else {
-            items(projects, key = { it.id }) { project ->
+            items(featuredProjects, key = { it.id }) { project ->
                 Card(
                     onClick = { onSelectProject(project) },
                     modifier = Modifier.fillMaxWidth(),
@@ -356,6 +313,98 @@ fun HomeScreen(
                 }
             }
         }
+
+        // Ask CHVAi · 8 Agents Spotlight Card (matching Web HomeView)
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(ChverseRadius.card),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                    MaterialTheme.colorScheme.surfaceContainerLowest,
+                                ),
+                            ),
+                        )
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.size(56.dp),
+                        ) {
+                            CHVerseDynamicMascot(
+                                modifier = Modifier.padding(6.dp),
+                                contentDescription = "Official theme-reactive CHVerse mascot",
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Ask CHVAi · 8 Agents",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "CHV-Scout · Verify · Pulse · Shield · Guard",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                        CHV_AGENTS_REGISTRY.forEach { agent ->
+                            Image(
+                                painter = painterResource(id = agent.id.iconRes()),
+                                contentDescription = agent.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .border(2.dp, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape),
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Orkestrasi 8 Agen AI CHVAi memisahkan Observed Facts, Model Estimates, Draft Tasks, dan Missing Data secara transparan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Button(
+                        onClick = onOpenChvAi,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SmartToy,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Open CHVAi")
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -363,9 +412,11 @@ fun HomeScreen(
 private fun HomeMetricTile(
     label: String,
     value: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
+        onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,

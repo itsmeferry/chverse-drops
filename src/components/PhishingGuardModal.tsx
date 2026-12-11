@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertTriangle, ExternalLink, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { validateExternalUrl } from '../data/chverseData';
 
@@ -9,6 +9,15 @@ interface PhishingGuardModalProps {
 }
 
 export const PhishingGuardModal: React.FC<PhishingGuardModalProps> = ({ url, label, onClose }) => {
+  useEffect(() => {
+    if (!url) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [url, onClose]);
+
   if (!url) return null;
 
   const check = validateExternalUrl(url);
@@ -19,6 +28,7 @@ export const PhishingGuardModal: React.FC<PhishingGuardModalProps> = ({ url, lab
       role="dialog"
       aria-modal="true"
       aria-labelledby="phishing-guard-title"
+      onClick={onClose}
     >
       <div
         className="w-full max-w-md border p-6 shadow-xl transition-transform"
@@ -27,6 +37,7 @@ export const PhishingGuardModal: React.FC<PhishingGuardModalProps> = ({ url, lab
           borderColor: 'var(--md-sys-color-outline-variant)',
           borderRadius: 'var(--md-shape-card)',
         }}
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

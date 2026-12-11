@@ -221,19 +221,23 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   borderRadius: '18px',
                 }}
               >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onToggleTask(task.id)}
                     aria-label={`Mark "${task.title}" as ${task.completed ? 'incomplete' : 'complete'}`}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors"
-                    style={{
-                      backgroundColor: task.completed ? '#10B981' : 'transparent',
-                      borderColor: task.completed ? '#10B981' : 'var(--md-sys-color-outline)',
-                      color: '#ffffff',
-                    }}
+                    className="-ml-1.5 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
                   >
-                    {task.completed && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                    <span
+                      className="flex h-7 w-7 items-center justify-center rounded-full border transition-colors"
+                      style={{
+                        backgroundColor: task.completed ? '#10B981' : 'transparent',
+                        borderColor: task.completed ? '#10B981' : 'var(--md-sys-color-outline)',
+                        color: '#ffffff',
+                      }}
+                    >
+                      {task.completed && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                    </span>
                   </button>
 
                   <div className="min-w-0 flex-1">
@@ -246,19 +250,19 @@ export const TasksView: React.FC<TasksViewProps> = ({
                           }
                           setEditingId(null);
                         }}
-                        className="flex gap-2"
+                        className="flex flex-wrap gap-2"
                       >
                         <input
                           type="text"
                           value={editingTitle}
                           onChange={(e) => setEditingTitle(e.target.value)}
-                          className="min-h-[36px] flex-1 rounded-full border px-3 text-sm outline-none"
+                          className="min-h-[38px] min-w-0 flex-1 rounded-full border px-3 text-sm outline-none"
                           style={{ borderColor: 'var(--md-sys-color-primary)' }}
                           autoFocus
                         />
                         <button
                           type="submit"
-                          className="rounded-full px-4 text-xs font-semibold text-white"
+                          className="min-h-[38px] rounded-full px-4 text-xs font-semibold text-white"
                           style={{ backgroundColor: 'var(--md-sys-color-primary)' }}
                         >
                           Save
@@ -267,7 +271,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                     ) : (
                       <>
                         <div
-                          className={`truncate text-sm font-medium ${
+                          className={`break-words text-sm leading-snug font-medium ${
                             task.completed
                               ? 'text-[var(--md-sys-color-on-surface-variant)] line-through'
                               : ''

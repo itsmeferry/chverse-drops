@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ChevronRight, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import {
   AirdropProject,
   DataProvenance,
@@ -17,7 +17,6 @@ interface ExploreViewProps {
 }
 
 type FilterOption = 'ALL' | DataProvenance;
-type SimulatedViewState = 'populated' | 'loading' | 'empty' | 'error';
 
 export const ExploreView: React.FC<ExploreViewProps> = ({
   demoMode,
@@ -28,7 +27,6 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const [query, setQuery] = useState('');
   const [provenanceFilter, setProvenanceFilter] = useState<FilterOption>('ALL');
   const [sortBy, setSortBy] = useState<'opportunity' | 'risk' | 'name'>('opportunity');
-  const [viewState, setViewState] = useState<SimulatedViewState>('populated');
 
   const filtered = useMemo(() => {
     if (!demoMode) return [];
@@ -64,46 +62,16 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            Explore Airdrops
-          </h1>
-          <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-            {SCORE_DISCLAIMER}
-          </p>
-        </div>
-
-        {/* UI State Inspector per MASTER_BUILDER.md §8 (Populated / Loading / Empty / Error) */}
-        <div
-          className="inline-flex items-center gap-1 rounded-full border p-1 shadow-xs"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-          }}
-        >
-          {(['populated', 'loading', 'empty', 'error'] as SimulatedViewState[]).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setViewState(st)}
-              className="min-h-[34px] rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors"
-              style={{
-                backgroundColor:
-                  viewState === st ? 'var(--md-sys-color-primary)' : 'transparent',
-                color:
-                  viewState === st
-                    ? 'var(--md-sys-color-on-primary)'
-                    : 'var(--md-sys-color-on-surface-variant)',
-              }}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
+      <div>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          Explore Airdrops
+        </h1>
+        <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+          {SCORE_DISCLAIMER}
+        </p>
       </div>
 
-      {/* Rounded Search Input & Pill Filters matching Attachment 1 */}
+      {/* Rounded Search Input, Sort & Pill Filters */}
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
@@ -128,7 +96,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'opportunity' | 'risk' | 'name')}
               aria-label="Sort projects"
-              className="min-h-[48px] rounded-full border pl-10 pr-5 text-xs font-semibold shadow-xs outline-none"
+              className="min-h-[48px] w-full rounded-full border pl-10 pr-5 text-xs font-semibold shadow-xs outline-none sm:w-auto"
               style={{
                 backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
                 borderColor: 'var(--md-sys-color-outline-variant)',
@@ -141,8 +109,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           </div>
         </div>
 
-        {/* Horizontal Filter Pill Row */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Clean Provenance Filter Pill Row */}
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap">
           {filterButtons.map((btn) => {
             const active = provenanceFilter === btn.id;
             return (
@@ -150,7 +118,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 key={btn.id}
                 type="button"
                 onClick={() => setProvenanceFilter(btn.id)}
-                className="min-h-[38px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-all"
+                className="min-h-[38px] shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-all active:scale-95"
                 style={{
                   backgroundColor: active
                     ? 'var(--md-sys-color-primary)'
@@ -170,50 +138,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         </div>
       </div>
 
-      {/* State Views */}
-      {viewState === 'loading' ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {[1, 2, 3, 4].map((idx) => (
-            <div
-              key={idx}
-              className="h-40 border p-5 opacity-70"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-                borderRadius: 'var(--md-shape-card)',
-              }}
-            >
-              <div className="h-4 w-36 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-3 h-3 w-full rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-2 h-3 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
-            </div>
-          ))}
-        </div>
-      ) : viewState === 'error' ? (
-        <div
-          className="border p-8 text-center shadow-xs"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-            borderRadius: 'var(--md-shape-card)',
-          }}
-        >
-          <AlertTriangle className="mx-auto h-8 w-8 text-rose-500" />
-          <h2 className="font-display mt-3 text-base font-bold">Indexer Sync Failed</h2>
-          <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-            Unable to reach upstream verification feed. Missing data is never fabricated.
-          </p>
-          <button
-            type="button"
-            onClick={() => setViewState('populated')}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-white"
-            style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Retry Sync</span>
-          </button>
-        </div>
-      ) : viewState === 'empty' || !demoMode || filtered.length === 0 ? (
+      {/* Filtered List or Empty State */}
+      {!demoMode || filtered.length === 0 ? (
         <div
           className="border p-8 text-center shadow-xs"
           style={{
@@ -223,7 +149,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           }}
         >
           <h2 className="font-display text-base font-bold">
-            {!demoMode ? 'Live Feed Offline' : 'No Matching Projects'}
+            {!demoMode ? 'Live Indexer Offline' : 'No Matching Projects'}
           </h2>
           <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
             {!demoMode
@@ -235,7 +161,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               <button
                 type="button"
                 onClick={onToggleDemoMode}
-                className="min-h-[44px] rounded-full px-5 py-2 text-xs font-semibold text-white"
+                className="min-h-[44px] rounded-full px-5 py-2 text-xs font-semibold text-white transition-transform active:scale-95"
                 style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
               >
                 Enable Demo Mode
@@ -246,9 +172,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 onClick={() => {
                   setQuery('');
                   setProvenanceFilter('ALL');
-                  setViewState('populated');
                 }}
-                className="min-h-[44px] rounded-full px-5 py-2 text-xs font-semibold text-white"
+                className="min-h-[44px] rounded-full px-5 py-2 text-xs font-semibold text-white transition-transform active:scale-95"
                 style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
               >
                 Reset Filters
@@ -265,14 +190,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 key={project.id}
                 type="button"
                 onClick={() => onSelectProject(project)}
-                className="flex flex-col justify-between border p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 active:scale-[0.99]"
+                className="flex flex-col justify-between border p-5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99]"
                 style={{
                   backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
                   borderColor: 'var(--md-sys-color-outline-variant)',
                   borderRadius: 'var(--md-shape-card)',
                 }}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex w-full items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <ProjectAvatar projectId={project.id} name={project.name} />
                     <div className="min-w-0">
@@ -298,10 +223,10 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 </p>
 
                 <div
-                  className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t pt-3 text-xs tabular-nums"
+                  className="mt-4 flex w-full flex-wrap items-center justify-between gap-3 border-t pt-3 text-xs tabular-nums"
                   style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                 >
-                  <div className="flex items-center gap-5">
+                  <div className="flex items-center gap-4">
                     <div>
                       <span className="text-[var(--md-sys-color-on-surface-variant)]">
                         Opportunity{' '}

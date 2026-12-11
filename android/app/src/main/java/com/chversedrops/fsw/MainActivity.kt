@@ -2,9 +2,16 @@ package com.chversedrops.fsw
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,6 +25,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,10 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.chversedrops.fsw.core.designsystem.components.ChverseTopAppBar
 import com.chversedrops.fsw.core.designsystem.components.FloatingPillNavBar
 import com.chversedrops.fsw.core.designsystem.components.TopLevelDestination
 import com.chversedrops.fsw.core.designsystem.theme.ChverseDropsTheme
 import com.chversedrops.fsw.data.local.UserPreferencesState
+import com.chversedrops.fsw.domain.model.DEFAULT_NOTIFICATIONS
+import com.chversedrops.fsw.domain.model.DEFAULT_REWARDS
+import com.chversedrops.fsw.domain.model.TrackerStatus
 import com.chversedrops.fsw.ui.onboarding.OnboardingScreen
 import com.chversedrops.fsw.ui.screens.AboutScreen
 import com.chversedrops.fsw.ui.screens.ChvAiScreen
@@ -59,7 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val container = (application as? com.chversedrops.fsw.ChverseApp)?.container
+        val container = (application as? ChverseApp)?.container
             ?: com.chversedrops.fsw.di.AppContainer(applicationContext)
 
         setContent {
@@ -108,7 +120,10 @@ class MainActivity : ComponentActivity() {
                             scope.launch { container.preferencesStorage.setUseDynamicMaterialYou(enabled) }
                         },
                         onSelectSeed = { seed ->
-                            scope.launch { container.preferencesStorage.setSeedPalette(seed) }
+                            scope.launch {
+                                container.preferencesStorage.setUseDynamicMaterialYou(false)
+                                container.preferencesStorage.setSeedPalette(seed)
+                            }
                         },
                         onToggleBiometric = { enabled ->
                             scope.launch { container.preferencesStorage.setBiometricLock(enabled) }
@@ -120,8 +135,11 @@ class MainActivity : ComponentActivity() {
                             scope.launch { container.preferencesStorage.setOnboardingCompleted(false) }
                         },
                         onToggleTask = { id -> container.taskRepository.toggleTask(id) },
-                        onAddTask = { title ->
-                            container.taskRepository.addTask("custom", "Custom Research", title, 20)
+                        onAddTask = { projectId, projectName, title, xp ->
+                            container.taskRepository.addTask(projectId, projectName, title, xp)
+                        },
+                        onEditTask = { id, newTitle ->
+                            container.taskRepository.editTask(id, newTitle)
                         },
                         onAddDraftTask = { draft ->
                             container.taskRepository.addTask(
@@ -133,8 +151,20 @@ class MainActivity : ComponentActivity() {
                         },
                         onDeleteTask = { id -> container.taskRepository.deleteTask(id) },
                         onAddToTracker = { project -> container.trackerRepository.addFromProject(project) },
+                        onAddCustomTrackerEntry = { name, network, notes ->
+                            container.trackerRepository.addCustomEntry(name, network, notes)
+                        },
+                        onUpdateTrackerStatus = { id, status ->
+                            container.trackerRepository.updateStatus(id, status)
+                        },
                         onUpdateTrackerProgress = { id, pct ->
                             container.trackerRepository.updateProgress(id, pct)
+                        },
+                        onUpdateTrackerNotes = { id, notes ->
+                            container.trackerRepository.updateNotes(id, notes)
+                        },
+                        onDeleteTrackerEntry = { id ->
+                            container.trackerRepository.deleteEntry(id)
                         },
                     )
                 }
@@ -157,19 +187,57 @@ private fun ChverseMainAppShell(
     onToggleNotifications: (Boolean) -> Unit,
     onReplayOnboarding: () -> Unit,
     onToggleTask: (String) -> Unit,
-    onAddTask: (String) -> Unit,
+    onAddTask: (String, String, String, Int) -> Unit,
+    onEditTask: (String, String) -> Unit,
     onAddDraftTask: (com.chversedrops.fsw.domain.model.DraftTaskSuggestion) -> Unit,
     onDeleteTask: (String) -> Unit,
     onAddToTracker: (com.chversedrops.fsw.domain.model.AirdropProject) -> Unit,
+    onAddCustomTrackerEntry: (String, String, String) -> Unit,
+    onUpdateTrackerStatus: (String, TrackerStatus) -> Unit,
     onUpdateTrackerProgress: (String, Int) -> Unit,
+    onUpdateTrackerNotes: (String, String) -> Unit,
+    onDeleteTrackerEntry: (String) -> Unit,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(TopLevelDestination.HOME) }
     var secondaryDest by rememberSaveable { mutableStateOf(SecondaryDestination.NONE) }
+    var secondaryOrigin by rememberSaveable { mutableStateOf(SecondaryDestination.NONE) }
     var selectedProjectId by rememberSaveable { mutableStateOf<String?>(null) }
+    var notifications by remember { mutableStateOf(DEFAULT_NOTIFICATIONS) }
 
+    val unreadCount = notifications.count { !it.read }
     val selectedProject = selectedProjectId?.let { id -> projects.firstOrNull { it.id == id } }
     val widthClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
     val isExpanded = widthClass != WindowWidthSizeClass.COMPACT
+
+    fun navigateSecondary(target: SecondaryDestination) {
+        secondaryOrigin = if (secondaryDest == SecondaryDestination.PROFILE) {
+            SecondaryDestination.PROFILE
+        } else {
+            SecondaryDestination.NONE
+        }
+        secondaryDest = target
+    }
+
+    fun navigateBackFromSecondary() {
+        secondaryDest = if (secondaryDest != SecondaryDestination.PROFILE && secondaryOrigin == SecondaryDestination.PROFILE) {
+            SecondaryDestination.PROFILE
+        } else {
+            SecondaryDestination.NONE
+        }
+        secondaryOrigin = SecondaryDestination.NONE
+    }
+
+    BackHandler(
+        enabled = selectedProject != null ||
+            secondaryDest != SecondaryDestination.NONE ||
+            activeTab != TopLevelDestination.HOME,
+    ) {
+        when {
+            selectedProject != null -> selectedProjectId = null
+            secondaryDest != SecondaryDestination.NONE -> navigateBackFromSecondary()
+            activeTab != TopLevelDestination.HOME -> activeTab = TopLevelDestination.HOME
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         when {
@@ -179,19 +247,26 @@ private fun ChverseMainAppShell(
                     isTracked = trackerEntries.any { it.projectId == selectedProject.id },
                     onBack = { selectedProjectId = null },
                     onAddToTracker = onAddToTracker,
+                    onAddTask = { proj, title, xp ->
+                        onAddTask(proj.id, proj.name, title, xp)
+                    },
                 )
             }
             secondaryDest == SecondaryDestination.PROFILE -> {
                 ProfileScreen(
                     trackedCount = trackerEntries.size,
                     completedTasks = tasks.count { it.completed },
-                    onBack = { secondaryDest = SecondaryDestination.NONE },
-                    onOpenSettings = { secondaryDest = SecondaryDestination.SETTINGS },
-                    onOpenRewards = { secondaryDest = SecondaryDestination.REWARDS },
-                    onOpenCommunity = { secondaryDest = SecondaryDestination.COMMUNITY },
-                    onOpenAbout = { secondaryDest = SecondaryDestination.ABOUT },
+                    projectCount = projects.size,
+                    unreadNotifications = unreadCount,
+                    onBack = { navigateBackFromSecondary() },
+                    onOpenSettings = { navigateSecondary(SecondaryDestination.SETTINGS) },
+                    onOpenNotifications = { navigateSecondary(SecondaryDestination.NOTIFICATIONS) },
+                    onOpenRewards = { navigateSecondary(SecondaryDestination.REWARDS) },
+                    onOpenCommunity = { navigateSecondary(SecondaryDestination.COMMUNITY) },
+                    onOpenAbout = { navigateSecondary(SecondaryDestination.ABOUT) },
                     onReplayOnboarding = {
                         secondaryDest = SecondaryDestination.NONE
+                        secondaryOrigin = SecondaryDestination.NONE
                         onReplayOnboarding()
                     },
                 )
@@ -199,7 +274,7 @@ private fun ChverseMainAppShell(
             secondaryDest == SecondaryDestination.SETTINGS -> {
                 SettingsScreen(
                     prefs = prefs,
-                    onBack = { secondaryDest = SecondaryDestination.NONE },
+                    onBack = { navigateBackFromSecondary() },
                     onSelectThemeMode = onSelectThemeMode,
                     onToggleDynamicColor = onToggleDynamicColor,
                     onSelectSeedPalette = onSelectSeed,
@@ -211,21 +286,27 @@ private fun ChverseMainAppShell(
             }
             secondaryDest == SecondaryDestination.NOTIFICATIONS -> {
                 NotificationsScreen(
+                    notifications = notifications,
                     consentEnabled = prefs.notificationsConsent,
-                    onBack = { secondaryDest = SecondaryDestination.NONE },
+                    onToggleConsent = onToggleNotifications,
+                    onMarkAllRead = {
+                        notifications = notifications.map { it.copy(read = true) }
+                    },
+                    onBack = { navigateBackFromSecondary() },
                 )
             }
             secondaryDest == SecondaryDestination.REWARDS -> {
                 RewardsScreen(
-                    totalXp = tasks.filter { it.completed }.sumOf { it.xp },
-                    onBack = { secondaryDest = SecondaryDestination.NONE },
+                    rewards = DEFAULT_REWARDS,
+                    taskXp = tasks.filter { it.completed }.sumOf { it.xp },
+                    onBack = { navigateBackFromSecondary() },
                 )
             }
             secondaryDest == SecondaryDestination.COMMUNITY -> {
-                CommunityScreen(onBack = { secondaryDest = SecondaryDestination.NONE })
+                CommunityScreen(onBack = { navigateBackFromSecondary() })
             }
             secondaryDest == SecondaryDestination.ABOUT -> {
-                AboutScreen(onBack = { secondaryDest = SecondaryDestination.NONE })
+                AboutScreen(onBack = { navigateBackFromSecondary() })
             }
             else -> {
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -249,39 +330,65 @@ private fun ChverseMainAppShell(
                     }
 
                     Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                        when (activeTab) {
-                            TopLevelDestination.HOME -> HomeScreen(
-                                demoModeEnabled = prefs.demoModeEnabled,
-                                projects = projects,
-                                tasks = tasks,
-                                trackerEntries = trackerEntries,
-                                onToggleDemoMode = { onToggleDemo(!prefs.demoModeEnabled) },
-                                onOpenExplore = { activeTab = TopLevelDestination.EXPLORE },
-                                onOpenChvAi = { activeTab = TopLevelDestination.CHVAI },
-                                onOpenNotifications = { secondaryDest = SecondaryDestination.NOTIFICATIONS },
-                                onOpenProfile = { secondaryDest = SecondaryDestination.PROFILE },
-                                onSelectProject = { selectedProjectId = it.id },
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            ChverseTopAppBar(
+                                unreadCount = unreadCount,
+                                onOpenNotifications = { navigateSecondary(SecondaryDestination.NOTIFICATIONS) },
+                                onOpenProfile = { navigateSecondary(SecondaryDestination.PROFILE) },
                             )
-                            TopLevelDestination.EXPLORE -> ExploreScreen(
-                                demoModeEnabled = prefs.demoModeEnabled,
-                                projects = projects,
-                                onToggleDemoMode = { onToggleDemo(!prefs.demoModeEnabled) },
-                                onSelectProject = { selectedProjectId = it.id },
-                            )
-                            TopLevelDestination.CHVAI -> ChvAiScreen(
-                                projects = projects,
-                                onAddDraftTask = onAddDraftTask,
-                            )
-                            TopLevelDestination.TASKS -> TasksScreen(
-                                tasks = tasks,
-                                onToggleTask = onToggleTask,
-                                onAddTask = onAddTask,
-                                onDeleteTask = onDeleteTask,
-                            )
-                            TopLevelDestination.TRACKER -> TrackerScreen(
-                                entries = trackerEntries,
-                                onUpdateProgress = onUpdateTrackerProgress,
-                            )
+
+                            AnimatedContent(
+                                targetState = activeTab,
+                                transitionSpec = {
+                                    fadeIn(animationSpec = tween(180)) togetherWith
+                                        fadeOut(animationSpec = tween(140))
+                                },
+                                label = "mainTabTransition",
+                                modifier = Modifier.weight(1f),
+                            ) { tab ->
+                                when (tab) {
+                                    TopLevelDestination.HOME -> HomeScreen(
+                                        demoModeEnabled = prefs.demoModeEnabled,
+                                        projects = projects,
+                                        tasks = tasks,
+                                        trackerEntries = trackerEntries,
+                                        onToggleDemoMode = { onToggleDemo(!prefs.demoModeEnabled) },
+                                        onOpenExplore = { activeTab = TopLevelDestination.EXPLORE },
+                                        onOpenChvAi = { activeTab = TopLevelDestination.CHVAI },
+                                        onOpenTasks = { activeTab = TopLevelDestination.TASKS },
+                                        onOpenTracker = { activeTab = TopLevelDestination.TRACKER },
+                                        onSelectProject = { selectedProjectId = it.id },
+                                    )
+                                    TopLevelDestination.EXPLORE -> ExploreScreen(
+                                        demoModeEnabled = prefs.demoModeEnabled,
+                                        projects = projects,
+                                        onToggleDemoMode = { onToggleDemo(!prefs.demoModeEnabled) },
+                                        onSelectProject = { selectedProjectId = it.id },
+                                    )
+                                    TopLevelDestination.CHVAI -> ChvAiScreen(
+                                        projects = projects,
+                                        onAddDraftTask = onAddDraftTask,
+                                    )
+                                    TopLevelDestination.TASKS -> TasksScreen(
+                                        tasks = tasks,
+                                        projects = projects,
+                                        onToggleTask = onToggleTask,
+                                        onAddTask = { projId, projName, title ->
+                                            onAddTask(projId, projName, title, 20)
+                                        },
+                                        onEditTask = onEditTask,
+                                        onDeleteTask = onDeleteTask,
+                                    )
+                                    TopLevelDestination.TRACKER -> TrackerScreen(
+                                        entries = trackerEntries,
+                                        onAddEntry = onAddCustomTrackerEntry,
+                                        onUpdateStatus = onUpdateTrackerStatus,
+                                        onUpdateProgress = onUpdateTrackerProgress,
+                                        onUpdateNotes = onUpdateTrackerNotes,
+                                        onDeleteEntry = onDeleteTrackerEntry,
+                                    )
+                                }
+                            }
                         }
 
                         if (!isExpanded) {

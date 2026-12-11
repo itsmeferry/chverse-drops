@@ -187,12 +187,23 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
         }),
       });
 
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: Partial<ChvAiResponsePayload> & { error?: string } = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as Partial<ChvAiResponsePayload> & { error?: string }) : {};
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
-        setErrorMsg(data.error || 'CHVAi server endpoint returned an error.');
+        setErrorMsg(data.error || `CHVAi server endpoint returned HTTP ${res.status}.`);
         return;
       }
-      setResponse(data);
+      if (data.summary && data.facts && data.estimates && data.suggestions && data.missingData) {
+        setResponse(data as ChvAiResponsePayload);
+      } else {
+        setErrorMsg('Received an unexpected response format from CHVAi endpoint.');
+        return;
+      }
       if (!customPrompt) setPrompt('');
     } catch {
       setErrorMsg('Unable to reach /api/chvai backend endpoint.');
@@ -318,6 +329,20 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
               )}
             </button>
           </form>
+
+          {loading && (
+            <div
+              className="mt-3 flex items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-medium"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary-container)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+                color: 'var(--md-sys-color-on-primary-container)',
+              }}
+            >
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>CHV-Core is coordinating 8 CHVAi specialist agents...</span>
+            </div>
+          )}
 
           {errorMsg && (
             <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-left text-xs text-amber-700 dark:text-amber-300">

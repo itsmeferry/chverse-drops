@@ -143,10 +143,10 @@ Per [`docs/product/MASTER_BUILDER.md`](docs/product/MASTER_BUILDER.md) §4 and [
 
 ## 6. Web Workspace Architecture (`src/`, `server.ts`)
 
-- **Navigation Destinations (`AppShell.tsx`)**:
+- **Navigation Destinations (`AppShell.tsx` & `MainActivity.kt`)**:
   - **5 Primary Tabs** (Desktop Navigation Rail / Sidebar & Mobile Floating Capsule Bottom Bar): `Home`, `Explore`, `CHVAi`, `Tasks`, `Tracker`.
-  - **Secondary Views**: `Profile`, `Settings` (Material You Studio + Dynamic Mascot live preview + Android 17 Engine toggles), `Notifications` (opt-in consent), `Rewards` (local XP ledger), `Community` (Telegram & Owner Portfolio), `About`, and `Android 17 Specs` (live Markdown renderer for `docs/`).
-  - **6-Stage Onboarding (`OnboardingFlow.tsx`)**: Interactive walkthrough covering brand intro, airdrop discovery, 8-agent CHVAi mesh + Dynamic Mascot showcase, tasks/tracker, local rewards, and live Light/Dark/System Appearance Picker.
+  - **Unified Top Bar & Secondary Views**: Persistent top bar with unread notifications badge & mascot profile button leading to `Profile`, `Settings` (Material You Studio + Dynamic Mascot live preview + Android 17 Engine toggles), `Notifications` (filter tabs + mark-all-read + opt-in consent), `Rewards` (local XP ledger & history), `Community` (Telegram & Owner Portfolio), and `About`.
+  - **6-Stage Onboarding (`OnboardingFlow.tsx` / `OnboardingScreen.kt`)**: Interactive walkthrough covering brand intro, airdrop discovery, 8-agent CHVAi mesh + Dynamic Mascot showcase, tasks/tracker, local rewards, and live Light/Dark/System Appearance Picker.
 - **Backend Server (`server.ts`)**:
   - Serves static `/docs` and `/reference/preview` directories.
   - Exposes `POST /api/chvai` with structured JSON schema enforcement on `gemini-4-hydrogen` via `@google/genai`, returning `mode: 'live-gemini'` or `mode: 'demo-preview'`.
@@ -180,18 +180,19 @@ chverse-drops/
 │   ├── android-debug.yml                  # CI: unit tests, lintDebug, assembleDebug & GitHub Release
 │   └── quality.yml                        # CI: Node 22 tsc lint & vite build
 ├── android/                               # Native Android 17 (API 37) Kotlin + Jetpack Compose project
+│   ├── app/proguard-rules.pro             # R8 / ProGuard keep rules for Release APK builds
 │   ├── app/src/main/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/chversedrops/fsw/
 │   │   │   ├── ChverseApp.kt              # Application container initialization
-│   │   │   ├── MainActivity.kt            # Adaptive shell, onboarding gate & navigation
+│   │   │   ├── MainActivity.kt            # Adaptive shell, Predictive BackHandler & unified top bar
 │   │   │   ├── core/common/               # UrlPhishingGuard
 │   │   │   ├── core/designsystem/         # ChverseTheme, CHVerseDynamicMascot, FloatingPillNavBar, AppearancePicker
 │   │   │   ├── data/                      # PreferencesStorage (DataStore) & DemoRepositories
 │   │   │   ├── di/                        # AppContainer manual constructor DI
 │   │   │   ├── domain/                    # Pure Kotlin models (8-agent registry, provenance, scores) & interfaces
 │   │   │   └── ui/                        # OnboardingScreen & feature screens (Home, Explore, ChvAi, Tasks, Tracker, Secondary)
-│   │   └── res/                           # 8 agent drawables, 4 mascot layers, 11 mascot palettes, 600DPI mipmaps, XML configs
+│   │   └── res/                           # 8 agent drawables, 4 mascot layers, 11 mascot palettes, keep.xml, 600DPI mipmaps
 │   └── app/src/test/java/com/chversedrops/fsw/
 │       ├── DomainIntegrityTest.kt         # Provenance, phishing guard & 8-agent mesh unit tests
 │       └── MainActivityLaunchTest.kt      # Robolectric launch & RESUMED lifecycle verification
@@ -200,7 +201,7 @@ chverse-drops/
 │   ├── mascot/                            # 4 transparent mascot layers + animated WebP + default PNG
 │   └── chverse_launcher_master.png
 ├── src/
-│   ├── components/                        # DynamicMascot, AppShell, HomeView, ExploreView, ChvAiView, TasksView, TrackerView, SecondaryViews, OnboardingFlow, PhishingGuardModal, ProjectDetailSheet, ProjectAvatar, AppearanceVisualPicker, MarkdownRenderer
+│   ├── components/                        # DynamicMascot, AppShell, HomeView, ExploreView, ChvAiView, TasksView, TrackerView, SecondaryViews, OnboardingFlow, PhishingGuardModal, ProjectDetailSheet, ProjectAvatar, AppearanceVisualPicker
 │   ├── data/chverseData.ts                # 8-agent specs, provenance meta, demo dataset & URL validator
 │   ├── theme/materialYou.ts               # Tonal palette + mascot hood/trim/glow generator
 │   ├── App.tsx
@@ -253,10 +254,12 @@ npm start         # Serve production build via server.ts
 
 ```bash
 cd android
-gradle testDebugUnitTest lintDebug assembleDebug --no-daemon
+gradle testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
 ```
 
-Output debug APK path: `android/app/build/outputs/apk/debug/app-debug.apk`.
+Output APK paths:
+- Debug: `android/app/build/outputs/apk/debug/app-debug.apk`
+- Release: `android/app/build/outputs/apk/release/app-release-unsigned.apk`
 
 ---
 

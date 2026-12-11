@@ -1,15 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
+  ArrowLeft,
   Award,
   Bell,
   CalendarCheck2,
-  Check,
   ChevronRight,
-  Code2,
-  Copy,
-  Download,
   ExternalLink,
-  FileText,
   Gem,
   Gift,
   HelpCircle,
@@ -20,7 +16,6 @@ import {
   Shield,
   ShieldCheck,
   Smartphone,
-  User,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -36,9 +31,41 @@ import {
 } from '../data/chverseData';
 import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
-import { DynamicMascot } from './DynamicMascot';
-import { MarkdownRenderer } from './MarkdownRenderer';
 import { NavDestination } from './AppShell';
+import { DynamicMascot } from './DynamicMascot';
+
+const SecondaryBackBar: React.FC<{
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  rightSlot?: React.ReactNode;
+}> = ({ title, subtitle, onBack, rightSlot }) => (
+  <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex items-start gap-3">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Go back"
+          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-xs transition-all hover:-translate-x-0.5 active:scale-95"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+          }}
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </button>
+      )}
+      <div>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        {subtitle && (
+          <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">{subtitle}</p>
+        )}
+      </div>
+    </div>
+    {rightSlot}
+  </div>
+);
 
 /* -------------------------------------------------------------------------- */
 /* Notifications View                                                         */
@@ -48,44 +75,44 @@ export const NotificationsView: React.FC<{
   consentEnabled: boolean;
   onToggleConsent: () => void;
   onMarkAllRead: () => void;
-}> = ({ notifications, consentEnabled, onToggleConsent, onMarkAllRead }) => {
+  onBack?: () => void;
+}> = ({ notifications, consentEnabled, onToggleConsent, onMarkAllRead, onBack }) => {
   const [cat, setCat] = useState<'All' | 'System' | 'Airdrop' | 'Updates'>('All');
   const filtered =
     cat === 'All' ? notifications : notifications.filter((n) => n.category === cat);
+  const hasUnread = notifications.some((n) => !n.read);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            Notifications
-          </h1>
-          <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-            Opt-in notification channels compliant with Android 17 Live Updates & consent rules.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleConsent}
-            className="min-h-[40px] rounded-full border px-4 py-2 text-xs font-semibold shadow-xs"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-            }}
-          >
-            Alerts: {consentEnabled ? 'Opted In' : 'Paused'}
-          </button>
-          <button
-            type="button"
-            onClick={onMarkAllRead}
-            className="min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold text-white shadow-xs"
-            style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
-          >
-            Mark All Read
-          </button>
-        </div>
-      </div>
+      <SecondaryBackBar
+        title="Notifications"
+        subtitle="Opt-in notification channels compliant with Android 17 Live Updates & consent rules."
+        onBack={onBack}
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleConsent}
+              className="min-h-[40px] rounded-full border px-4 py-2 text-xs font-semibold shadow-xs transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              Alerts: {consentEnabled ? 'Opted In' : 'Paused'}
+            </button>
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              disabled={!hasUnread}
+              className="min-h-[40px] rounded-full px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity disabled:opacity-50"
+              style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
+            >
+              Mark All Read
+            </button>
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap gap-2">
         {(['All', 'System', 'Airdrop', 'Updates'] as const).map((tab) => (
@@ -116,10 +143,12 @@ export const NotificationsView: React.FC<{
         {filtered.map((n) => (
           <div
             key={n.id}
-            className="flex items-start gap-3.5 border p-4 shadow-xs"
+            className="flex items-start gap-3.5 border p-4 shadow-xs transition-colors"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
+              borderColor: !n.read
+                ? 'color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))'
+                : 'var(--md-sys-color-outline-variant)',
               borderRadius: '20px',
             }}
           >
@@ -135,6 +164,12 @@ export const NotificationsView: React.FC<{
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-semibold">{n.title}</span>
+                {!n.read && (
+                  <span
+                    className="h-2 w-2 rounded-full bg-[var(--md-sys-color-primary)]"
+                    aria-label="Unread"
+                  />
+                )}
                 <span aria-hidden="true">·</span>
                 <span className="text-[var(--md-sys-color-on-surface-variant)]">{n.category}</span>
                 <span aria-hidden="true">·</span>
@@ -142,7 +177,9 @@ export const NotificationsView: React.FC<{
                   {n.timestampLabel}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">{n.message}</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                {n.message}
+              </p>
             </div>
           </div>
         ))}
@@ -152,24 +189,24 @@ export const NotificationsView: React.FC<{
 };
 
 /* -------------------------------------------------------------------------- */
-/* Rewards View (Attachment 1: Gradient Hero Card + History List)             */
+/* Rewards View (Gradient Hero Card + History List)                           */
 /* -------------------------------------------------------------------------- */
 export const RewardsView: React.FC<{
   rewards: RewardEvent[];
   taskXp: number;
-}> = ({ rewards, taskXp }) => {
+  onBack?: () => void;
+}> = ({ rewards, taskXp, onBack }) => {
   const totalXp = rewards.reduce((sum, r) => sum + r.xpDelta, 0) + taskXp;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Rewards</h1>
-        <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-          Local research XP ledger. Tracks checklist consistency with zero monetary promises.
-        </p>
-      </div>
+      <SecondaryBackBar
+        title="Rewards"
+        subtitle="Local research XP ledger. Tracks checklist consistency with zero monetary promises."
+        onBack={onBack}
+      />
 
-      {/* Gradient Aqua/Cyan Hero Card matching Attachment 1 */}
+      {/* Gradient Aqua/Cyan Hero Card */}
       <section
         className="flex items-center justify-between gap-4 p-6 text-white shadow-[0_18px_36px_-14px_rgba(2,132,199,0.45)]"
         style={{
@@ -204,7 +241,7 @@ export const RewardsView: React.FC<{
               borderRadius: '20px',
             }}
           >
-            <div className="flex items-center gap-3.5">
+            <div className="flex min-w-0 items-center gap-3.5">
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
                   idx === 0
@@ -222,14 +259,14 @@ export const RewardsView: React.FC<{
                   <Users className="h-5 w-5" />
                 )}
               </div>
-              <div>
-                <div className="text-sm font-semibold">{ev.title}</div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold">{ev.title}</div>
                 <div className="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
                   {ev.source} · {ev.timestampLabel}
                 </div>
               </div>
             </div>
-            <div className="font-mono text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            <div className="shrink-0 font-mono text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
               +{ev.xpDelta} XP
             </div>
           </div>
@@ -240,15 +277,25 @@ export const RewardsView: React.FC<{
 };
 
 /* -------------------------------------------------------------------------- */
-/* Profile View (Attachment 1 & 2 Centered Avatar + Stats + Grouped List)     */
+/* Profile View (Centered Avatar + Stats + Grouped List)                      */
 /* -------------------------------------------------------------------------- */
 export const ProfileView: React.FC<{
   trackedCount: number;
   completedTasks: number;
   projectCount: number;
+  unreadNotifications?: number;
   onNavigate: (dest: NavDestination) => void;
   onReplayOnboarding: () => void;
-}> = ({ trackedCount, completedTasks, projectCount, onNavigate, onReplayOnboarding }) => {
+  onBack?: () => void;
+}> = ({
+  trackedCount,
+  completedTasks,
+  projectCount,
+  unreadNotifications = 0,
+  onNavigate,
+  onReplayOnboarding,
+  onBack,
+}) => {
   const menuItems: Array<{
     label: string;
     subtitle: string;
@@ -270,8 +317,15 @@ export const ProfileView: React.FC<{
       action: () => onNavigate('about'),
     },
     {
+      label: 'Rewards Ledger',
+      subtitle: 'Local research XP & milestone history',
+      icon: Gift,
+      action: () => onNavigate('rewards'),
+    },
+    {
       label: 'Notifications',
       subtitle: 'Manage alert opt-in and freshness updates',
+      badge: unreadNotifications > 0 ? `${unreadNotifications} new` : undefined,
       icon: Bell,
       action: () => onNavigate('notifications'),
     },
@@ -288,12 +342,6 @@ export const ProfileView: React.FC<{
       action: () => onNavigate('community'),
     },
     {
-      label: 'Android 17 Architecture Specs',
-      subtitle: 'Inspect ADRs, SDK 37 & Master Builder constitution',
-      icon: FileText,
-      action: () => onNavigate('blueprint'),
-    },
-    {
       label: 'About CHVerse Drops',
       subtitle: 'Package ID, licenses & non-financial notice',
       icon: Info,
@@ -303,7 +351,9 @@ export const ProfileView: React.FC<{
 
   return (
     <div className="space-y-6">
-      {/* Centered Profile Header Card matching Attachment 1 & 2 */}
+      <SecondaryBackBar title="Profile" onBack={onBack} />
+
+      {/* Centered Profile Header Card */}
       <section
         className="flex flex-col items-center border p-6 text-center shadow-xs"
         style={{
@@ -325,7 +375,7 @@ export const ProfileView: React.FC<{
             alt="Official theme-reactive CHVerse mascot avatar"
           />
         </div>
-        <h1 className="font-display mt-3 text-xl font-bold">CHVerse Member</h1>
+        <h2 className="font-display mt-3 text-xl font-bold">CHVerse Member</h2>
         <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
           @chverse_user · Walletless Researcher
         </p>
@@ -353,9 +403,9 @@ export const ProfileView: React.FC<{
         </div>
       </section>
 
-      {/* Grouped White Menu Card matching Attachment 1 & 2 */}
+      {/* Grouped Menu Card */}
       <section
-        className="divide-y border shadow-xs"
+        className="divide-y overflow-hidden border shadow-xs"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
           borderColor: 'var(--md-sys-color-outline-variant)',
@@ -403,7 +453,7 @@ export const ProfileView: React.FC<{
         })}
       </section>
 
-      {/* Soft Rose Action Pill matching Attachment 1 & 2 footer button */}
+      {/* Soft Rose Action Pill */}
       <button
         type="button"
         onClick={onReplayOnboarding}
@@ -417,7 +467,7 @@ export const ProfileView: React.FC<{
 };
 
 /* -------------------------------------------------------------------------- */
-/* Settings & Material You (Attachment 1 + Appearance Reference Image)        */
+/* Settings & Material You                                                    */
 /* -------------------------------------------------------------------------- */
 export const SettingsView: React.FC<{
   themeMode: ThemeMode;
@@ -431,6 +481,9 @@ export const SettingsView: React.FC<{
   onToggleDemoMode: () => void;
   biometricGuard: boolean;
   onToggleBiometricGuard: () => void;
+  notificationConsent: boolean;
+  onToggleNotificationConsent: () => void;
+  onBack?: () => void;
 }> = ({
   themeMode,
   onChangeThemeMode,
@@ -443,17 +496,19 @@ export const SettingsView: React.FC<{
   onToggleDemoMode,
   biometricGuard,
   onToggleBiometricGuard,
+  notificationConsent,
+  onToggleNotificationConsent,
+  onBack,
 }) => {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
-        <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-          Material 3 Expressive dynamic theme engine (Android 17 API 37) and security preferences.
-        </p>
-      </div>
+      <SecondaryBackBar
+        title="Settings"
+        subtitle="Material 3 Expressive dynamic theme engine (Android 17 API 37) and security preferences."
+        onBack={onBack}
+      />
 
-      {/* App Preferences Grouped Card matching Attachment 1 + Turn 2 Visual Appearance Picker */}
+      {/* App Preferences Grouped Card */}
       <section
         className="space-y-4 border p-5 shadow-xs"
         style={{
@@ -463,7 +518,7 @@ export const SettingsView: React.FC<{
         }}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 font-display text-base font-bold">
+          <div className="font-display flex items-center gap-2 text-base font-bold">
             <Palette className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
             <span>App Preferences · Appearance</span>
           </div>
@@ -483,7 +538,7 @@ export const SettingsView: React.FC<{
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <div
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1.5 shadow-xs"
                 style={{
@@ -497,7 +552,7 @@ export const SettingsView: React.FC<{
                   alt="Theme-reactive mascot preview"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-display text-sm font-bold">
                   Material You Dynamic Seed & Mascot Sync
                 </h2>
@@ -506,7 +561,7 @@ export const SettingsView: React.FC<{
                 </p>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-xs font-semibold">
+            <label className="flex shrink-0 items-center gap-2 text-xs font-semibold">
               <span>Custom</span>
               <input
                 type="color"
@@ -574,7 +629,7 @@ export const SettingsView: React.FC<{
                 key={d}
                 type="button"
                 onClick={() => onChangeShapeDensity(d)}
-                className="min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold capitalize"
+                className="min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition-colors"
                 style={{
                   backgroundColor:
                     shapeDensity === d
@@ -597,9 +652,9 @@ export const SettingsView: React.FC<{
         </div>
       </section>
 
-      {/* Security & Engine Grouped Card matching Attachment 1 */}
+      {/* Security & Engine Grouped Card */}
       <section
-        className="divide-y border shadow-xs"
+        className="divide-y overflow-hidden border shadow-xs"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
           borderColor: 'var(--md-sys-color-outline-variant)',
@@ -608,7 +663,7 @@ export const SettingsView: React.FC<{
       >
         <div className="flex items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-3">
-            <Smartphone className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <Smartphone className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
             <div>
               <div className="text-sm font-semibold">Android 17 Target Stack</div>
               <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
@@ -616,7 +671,7 @@ export const SettingsView: React.FC<{
               </div>
             </div>
           </div>
-          <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="shrink-0 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
             API 37
           </span>
         </div>
@@ -626,7 +681,37 @@ export const SettingsView: React.FC<{
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
           <div className="flex items-center gap-3">
-            <Lock className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <Bell className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+            <div>
+              <div className="text-sm font-semibold">Notifications Opt-In</div>
+              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Consent required for airdrop & freshness alerts
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onToggleNotificationConsent}
+            className="min-h-[38px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              backgroundColor: notificationConsent
+                ? 'var(--md-sys-color-primary-container)'
+                : 'var(--md-sys-color-surface-container-low)',
+              color: notificationConsent
+                ? 'var(--md-sys-color-on-primary-container)'
+                : 'var(--md-sys-color-on-surface-variant)',
+            }}
+          >
+            {notificationConsent ? 'Opted In' : 'Paused'}
+          </button>
+        </div>
+
+        <div
+          className="flex items-center justify-between gap-4 px-5 py-4"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <div className="flex items-center gap-3">
+            <Lock className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
             <div>
               <div className="text-sm font-semibold">Biometric Login</div>
               <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
@@ -637,7 +722,7 @@ export const SettingsView: React.FC<{
           <button
             type="button"
             onClick={onToggleBiometricGuard}
-            className="min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold"
+            className="min-h-[38px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
             style={{
               backgroundColor: biometricGuard
                 ? 'var(--md-sys-color-secondary-container)'
@@ -656,7 +741,7 @@ export const SettingsView: React.FC<{
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
           <div className="flex items-center gap-3">
-            <ShieldCheck className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
             <div>
               <div className="text-sm font-semibold">Demo Dataset Isolation Mode</div>
               <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
@@ -667,7 +752,7 @@ export const SettingsView: React.FC<{
           <button
             type="button"
             onClick={onToggleDemoMode}
-            className="min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold"
+            className="min-h-[38px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
             style={{
               backgroundColor: demoMode
                 ? 'var(--md-sys-color-primary-container)'
@@ -690,16 +775,14 @@ export const SettingsView: React.FC<{
 /* -------------------------------------------------------------------------- */
 export const CommunityView: React.FC<{
   onInspectUrl: (url: string, label: string) => void;
-}> = ({ onInspectUrl }) => (
+  onBack?: () => void;
+}> = ({ onInspectUrl, onBack }) => (
   <div className="space-y-6">
-    <div>
-      <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-        Community & Partnerships
-      </h1>
-      <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-        Official CHVerse channels protected by the External Link Phishing Guard.
-      </p>
-    </div>
+    <SecondaryBackBar
+      title="Community & Partnerships"
+      subtitle="Official CHVerse channels protected by the External Link Phishing Guard."
+      onBack={onBack}
+    />
 
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {OFFICIAL_COMMUNITY_LINKS.map((item) => (
@@ -707,7 +790,7 @@ export const CommunityView: React.FC<{
           key={item.id}
           type="button"
           onClick={() => onInspectUrl(item.url, item.name)}
-          className="flex flex-col justify-between border p-5 text-left shadow-xs transition-transform hover:-translate-y-0.5"
+          className="flex flex-col justify-between border p-5 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
@@ -738,7 +821,7 @@ export const CommunityView: React.FC<{
       }}
     >
       <div className="text-sm font-bold">Project Partnership Status: Pending Review</div>
-      <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+      <p className="mt-1 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
         Partnership intake workflows require verification review before listing. No paid placements are
         presented as verified scores.
       </p>
@@ -746,19 +829,13 @@ export const CommunityView: React.FC<{
   </div>
 );
 
-export const AboutView: React.FC = () => (
+export const AboutView: React.FC<{ onBack?: () => void }> = ({ onBack }) => (
   <div className="space-y-6">
-    <div>
-      <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-        About CHVerse Drops
-      </h1>
-      <p className="mt-1 text-xs font-medium text-[var(--md-sys-color-primary)]">
-        {APP_TAGLINE}
-      </p>
-      <p className="mt-1 font-mono text-xs text-[var(--md-sys-color-on-surface-variant)]">
-        Package ID: {APP_PACKAGE_ID} · Android 17 (API 37) Material You Workspace
-      </p>
-    </div>
+    <SecondaryBackBar
+      title="About CHVerse Drops"
+      subtitle={`${APP_TAGLINE} · Package ID: ${APP_PACKAGE_ID}`}
+      onBack={onBack}
+    />
 
     <section
       className="space-y-4 border p-6 text-sm leading-relaxed shadow-xs"
@@ -783,11 +860,11 @@ export const AboutView: React.FC = () => (
           />
         </div>
         <div>
-          <div className="flex items-center gap-2 font-display text-base font-bold">
+          <div className="font-display flex items-center gap-2 text-base font-bold">
             <Info className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
             <span>Identitas & Deskripsi Resmi</span>
           </div>
-          <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+          <p className="font-mono text-xs text-[var(--md-sys-color-on-surface-variant)]">
             {APP_PACKAGE_ID}
           </p>
         </div>
@@ -849,156 +926,3 @@ export const AboutView: React.FC = () => (
     </section>
   </div>
 );
-
-/* -------------------------------------------------------------------------- */
-/* Android 17 Architecture & Docs Viewer                                      */
-/* -------------------------------------------------------------------------- */
-const DOC_FILES = [
-  { id: 'proposal', title: 'Architecture Proposal', filename: 'PHASE_01_ARCHITECTURE_PROPOSAL.md', path: '/docs/architecture/PHASE_01_ARCHITECTURE_PROPOSAL.md' },
-  { id: 'decisions', title: 'Decision Log (ADRs)', filename: 'DECISION_LOG.md', path: '/docs/architecture/DECISION_LOG.md' },
-  { id: 'audit', title: 'Audit Report', filename: 'AUDIT_REPORT.md', path: '/docs/architecture/AUDIT_REPORT.md' },
-  { id: 'acceptance', title: 'Acceptance Matrix', filename: 'PHASE_01_ACCEPTANCE_MATRIX.md', path: '/docs/architecture/PHASE_01_ACCEPTANCE_MATRIX.md' },
-  { id: 'constitution', title: 'Master Builder', filename: 'MASTER_BUILDER.md', path: '/docs/product/MASTER_BUILDER.md' },
-];
-
-export const BlueprintDocsView: React.FC = () => {
-  const [activeId, setActiveId] = useState('proposal');
-  const [rawMode, setRawMode] = useState(false);
-  const [docs, setDocs] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const entries = await Promise.all(
-          DOC_FILES.map(async (doc) => {
-            const res = await fetch(doc.path);
-            const text = res.ok ? await res.text() : `Unable to load ${doc.filename}`;
-            return [doc.id, text] as const;
-          })
-        );
-        if (!cancelled) setDocs(Object.fromEntries(entries));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const currentDoc = DOC_FILES.find((d) => d.id === activeId) ?? DOC_FILES[0];
-  const content = docs[currentDoc.id] ?? '';
-
-  const handleCopy = async () => {
-    if (!content) return;
-    await navigator.clipboard.writeText(content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          Android 17 Architecture & Reference Specs
-        </h1>
-        <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-          Updated ADRs, SDK 37 / Material 3 Expressive specs, and official adaptive icon assets.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {DOC_FILES.map((doc) => (
-          <button
-            key={doc.id}
-            type="button"
-            onClick={() => setActiveId(doc.id)}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors"
-            style={{
-              backgroundColor:
-                activeId === doc.id
-                  ? 'var(--md-sys-color-primary)'
-                  : 'var(--md-sys-color-surface-container-lowest)',
-              borderColor:
-                activeId === doc.id
-                  ? 'var(--md-sys-color-primary)'
-                  : 'var(--md-sys-color-outline-variant)',
-              color:
-                activeId === doc.id
-                  ? 'var(--md-sys-color-on-primary)'
-                  : 'var(--md-sys-color-on-surface)',
-            }}
-          >
-            <FileText className="h-3.5 w-3.5" />
-            <span>{doc.title}</span>
-          </button>
-        ))}
-      </div>
-
-      <section
-        className="border shadow-xs"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '24px',
-        }}
-      >
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-        >
-          <div className="font-mono text-xs font-semibold text-[var(--md-sys-color-primary)]">
-            {currentDoc.path}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setRawMode((r) => !r)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold"
-              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              <span>{rawMode ? 'Formatted' : 'Raw .md'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold"
-              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-            >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
-            <a
-              href={currentDoc.path}
-              download={currentDoc.filename}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold"
-              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>.md</span>
-            </a>
-          </div>
-        </div>
-
-        <div className="p-6">
-          {loading ? (
-            <div className="py-10 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">
-              Loading specification document...
-            </div>
-          ) : rawMode ? (
-            <pre className="overflow-x-auto rounded-2xl bg-slate-950 p-4 font-mono text-xs leading-relaxed text-cyan-100">
-              {content}
-            </pre>
-          ) : (
-            <MarkdownRenderer content={content} />
-          )}
-        </div>
-      </section>
-    </div>
-  );
-};

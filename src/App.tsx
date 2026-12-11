@@ -9,7 +9,6 @@ import { PhishingGuardModal } from './components/PhishingGuardModal';
 import { ProjectDetailSheet } from './components/ProjectDetailSheet';
 import {
   AboutView,
-  BlueprintDocsView,
   CommunityView,
   NotificationsView,
   ProfileView,
@@ -48,6 +47,8 @@ const STORAGE_KEYS = {
   biometricGuard: 'chverse_biometric_v2',
 };
 
+const PRIMARY_TABS: NavDestination[] = ['home', 'explore', 'chvai', 'tasks', 'tracker'];
+
 function readJsonStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -66,11 +67,12 @@ export default function App() {
     return readJsonStorage<boolean>(STORAGE_KEYS.onboardingCompleted, false);
   });
   const [activeDest, setActiveDest] = useState<NavDestination>('home');
+  const [backOrigin, setBackOrigin] = useState<NavDestination>('home');
   const [selectedProject, setSelectedProject] = useState<AirdropProject | null>(null);
   const [phishingUrl, setPhishingUrl] = useState<{ url: string; label: string } | null>(null);
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
-    readJsonStorage<ThemeMode>(STORAGE_KEYS.themeMode, 'light')
+    readJsonStorage<ThemeMode>(STORAGE_KEYS.themeMode, 'system')
   );
   const [seedId, setSeedId] = useState<string>(() =>
     readJsonStorage<string>(STORAGE_KEYS.seedId, 'aqua')
@@ -128,6 +130,24 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.biometricGuard, JSON.stringify(biometricGuard));
   }, [biometricGuard]);
+
+  const handleNavigate = (dest: NavDestination) => {
+    if (PRIMARY_TABS.includes(dest)) {
+      setBackOrigin(dest);
+    } else if (activeDest === 'profile') {
+      setBackOrigin('profile');
+    } else if (PRIMARY_TABS.includes(activeDest)) {
+      setBackOrigin(activeDest);
+    }
+    setActiveDest(dest);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSecondaryBack = () => {
+    const target = activeDest === 'profile' ? 'home' : backOrigin;
+    setActiveDest(target === activeDest ? 'home' : target);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleCycleThemeMode = () => {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : prev === 'dark' ? 'system' : 'light'));
@@ -225,7 +245,7 @@ export default function App() {
   return (
     <AppShell
       activeDest={activeDest}
-      onNavigate={setActiveDest}
+      onNavigate={handleNavigate}
       demoMode={demoMode}
       unreadNotifications={unreadNotifications}
       seedId={seedId}
@@ -246,7 +266,7 @@ export default function App() {
               projects={DEMO_PROJECTS}
               tasks={tasks}
               trackerEntries={trackerEntries}
-              onNavigate={setActiveDest}
+              onNavigate={handleNavigate}
               onSelectProject={setSelectedProject}
               onToggleDemoMode={() => setDemoMode((d) => !d)}
             />
@@ -293,11 +313,16 @@ export default function App() {
               onMarkAllRead={() =>
                 setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
               }
+              onBack={handleSecondaryBack}
             />
           )}
 
           {activeDest === 'rewards' && (
-            <RewardsView rewards={DEFAULT_REWARDS} taskXp={completedTaskXp} />
+            <RewardsView
+              rewards={DEFAULT_REWARDS}
+              taskXp={completedTaskXp}
+              onBack={handleSecondaryBack}
+            />
           )}
 
           {activeDest === 'profile' && (
@@ -305,11 +330,13 @@ export default function App() {
               trackedCount={trackerEntries.length}
               completedTasks={tasks.filter((t) => t.completed).length}
               projectCount={DEMO_PROJECTS.length}
-              onNavigate={setActiveDest}
+              unreadNotifications={unreadNotifications}
+              onNavigate={handleNavigate}
               onReplayOnboarding={() => {
                 setOnboardingCompleted(false);
                 localStorage.setItem(STORAGE_KEYS.onboardingCompleted, JSON.stringify(false));
               }}
+              onBack={handleSecondaryBack}
             />
           )}
 
@@ -329,18 +356,20 @@ export default function App() {
               onToggleDemoMode={() => setDemoMode((d) => !d)}
               biometricGuard={biometricGuard}
               onToggleBiometricGuard={() => setBiometricGuard((b) => !b)}
+              notificationConsent={notificationConsent}
+              onToggleNotificationConsent={() => setNotificationConsent((c) => !c)}
+              onBack={handleSecondaryBack}
             />
           )}
 
           {activeDest === 'community' && (
             <CommunityView
               onInspectUrl={(url, label) => setPhishingUrl({ url, label })}
+              onBack={handleSecondaryBack}
             />
           )}
 
-          {activeDest === 'about' && <AboutView />}
-
-          {activeDest === 'blueprint' && <BlueprintDocsView />}
+          {activeDest === 'about' && <AboutView onBack={handleSecondaryBack} />}
         </motion.div>
       </AnimatePresence>
 

@@ -50,9 +50,9 @@ jobs:
         with:
           gradle-version: 'current'
 
-      - name: Run Unit Tests, Lint & Assemble Debug APK
+      - name: Run Unit Tests, Lint & Assemble Debug + Release APK
         working-directory: android
-        run: gradle testDebugUnitTest lintDebug assembleDebug --no-daemon --stacktrace
+        run: gradle testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon --stacktrace
 
       - name: Rename Debug APK
         run: |

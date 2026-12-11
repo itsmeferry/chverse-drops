@@ -32,6 +32,13 @@ data class DimensionScore(
     fun displayValue(): String = value?.let { "$it/100" } ?: "Insufficient data"
 }
 
+data class SuggestedProjectTask(
+    val id: String,
+    val title: String,
+    val xp: Int,
+    val requiresOnChainTx: Boolean = false,
+)
+
 data class AirdropProject(
     val id: String,
     val name: String,
@@ -45,6 +52,11 @@ data class AirdropProject(
     val estimatedDeadline: String?,
     val opportunityScore: DimensionScore,
     val riskScore: DimensionScore,
+    val overview: String = shortTagline,
+    val keyFeatures: List<String> = emptyList(),
+    val officialUrl: String = "https://example.org/$id-demo",
+    val docsUrl: String = "https://example.org/$id-docs-demo",
+    val suggestedTasks: List<SuggestedProjectTask> = emptyList(),
 )
 
 data class TaskItem(
@@ -54,6 +66,7 @@ data class TaskItem(
     val title: String,
     val xp: Int,
     val completed: Boolean,
+    val dueLabel: String = "Today",
 )
 
 enum class TrackerStatus {
@@ -72,6 +85,81 @@ data class TrackerEntry(
     val status: TrackerStatus,
     val progressPercent: Int,
     val notes: String,
+    val endsInLabel: String? = null,
+)
+
+enum class NotificationCategory(val label: String) {
+    SYSTEM("System"),
+    AIRDROP("Airdrop"),
+    UPDATES("Updates"),
+}
+
+data class NotificationItem(
+    val id: String,
+    val category: NotificationCategory,
+    val title: String,
+    val message: String,
+    val timestampLabel: String,
+    val read: Boolean,
+)
+
+data class RewardEvent(
+    val id: String,
+    val title: String,
+    val timestampLabel: String,
+    val xpDelta: Int,
+    val source: String,
+)
+
+val DEFAULT_NOTIFICATIONS: List<NotificationItem> = listOf(
+    NotificationItem(
+        id = "notif-1",
+        category = NotificationCategory.SYSTEM,
+        title = "Android 17 Material You Engine Active",
+        message = "Dynamic tonal palette generation and adaptive layout sizing are enabled.",
+        timestampLabel = "Just now",
+        read = false,
+    ),
+    NotificationItem(
+        id = "notif-2",
+        category = NotificationCategory.AIRDROP,
+        title = "Demo Mode Dataset Active",
+        message = "Sample records (Nova Network, Orbit Layer, MintForge) are isolated under Demo Mode.",
+        timestampLabel = "2h ago",
+        read = false,
+    ),
+    NotificationItem(
+        id = "notif-3",
+        category = NotificationCategory.UPDATES,
+        title = "Freshness Alert: Aether Compute Marked STALE",
+        message = "Source check exceeded the 30-day freshness window; manual review recommended.",
+        timestampLabel = "1d ago",
+        read = true,
+    ),
+)
+
+val DEFAULT_REWARDS: List<RewardEvent> = listOf(
+    RewardEvent(
+        id = "rw-1",
+        title = "Docs Verification Bonus (Nova Network)",
+        timestampLabel = "Today · 09:12",
+        xpDelta = 20,
+        source = "Task",
+    ),
+    RewardEvent(
+        id = "rw-2",
+        title = "Audit Read Milestone (MintForge)",
+        timestampLabel = "Today · 08:30",
+        xpDelta = 25,
+        source = "Research",
+    ),
+    RewardEvent(
+        id = "rw-3",
+        title = "Daily Researcher Check-in",
+        timestampLabel = "Yesterday",
+        xpDelta = 15,
+        source = "Check-in",
+    ),
 )
 
 enum class ChvAgentId {
@@ -287,4 +375,3 @@ object ChvAiOrchestratorPreview {
         )
     }
 }
-

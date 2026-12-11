@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, ExternalLink, Plus, ShieldCheck, Share2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Check, CheckCircle2, ExternalLink, Plus, Share2, ShieldCheck } from 'lucide-react';
 import {
   AirdropProject,
   formatUtcTimestamp,
@@ -26,6 +26,21 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
   onInspectUrl,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'evidence'>('overview');
+  const [addedTaskIds, setAddedTaskIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setActiveTab('overview');
+    setAddedTaskIds({});
+  }, [project?.id]);
+
+  useEffect(() => {
+    if (!project) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [project, onClose]);
 
   if (!project) return null;
 
@@ -37,15 +52,16 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-detail-title"
+      onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] shadow-2xl sm:rounded-[28px]"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderRadius: '28px',
         }}
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Deep Blue Gradient Hero Banner matching Attachment 1 Nova Network Detail */}
+        {/* Deep Blue Gradient Hero Banner */}
         <div
           className="relative px-5 pb-10 pt-4 text-white"
           style={{
@@ -57,7 +73,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Back"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-xs hover:bg-white/20"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-xs transition-colors hover:bg-white/20"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
@@ -65,7 +81,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
               type="button"
               onClick={() => onInspectUrl(project.officialUrl, `${project.name} Official Portal`)}
               aria-label="Inspect official link"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-xs hover:bg-white/20"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-xs transition-colors hover:bg-white/20"
             >
               <Share2 className="h-4 w-4" />
             </button>
@@ -78,7 +94,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
 
         {/* Overlapping Curved Content Body */}
         <div
-          className="-mt-6 flex-1 space-y-5 overflow-y-auto px-6 pb-6 pt-5"
+          className="-mt-6 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 pb-6 pt-5"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderTopLeftRadius: '26px',
@@ -103,7 +119,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
             </div>
           </div>
 
-          {/* Overview / Tasks / Evidence Tabs matching Attachment 1 */}
+          {/* Overview / Tasks / Evidence Tabs */}
           <div
             className="flex items-center gap-6 border-b"
             style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
@@ -136,7 +152,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                 </p>
               </div>
 
-              {/* 3-Stat Strip matching Attachment 1 */}
+              {/* 3-Stat Strip */}
               <div
                 className="grid grid-cols-3 gap-3 border-y py-3.5 text-center tabular-nums"
                 style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
@@ -216,7 +232,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => onInspectUrl(project.officialUrl, `${project.name} Official Portal`)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                 >
                   <span>Visit Portal (Phishing Guard)</span>
@@ -225,7 +241,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => onInspectUrl(project.docsUrl, `${project.name} Documentation`)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                 >
                   <span>Inspect Docs</span>
@@ -240,36 +256,45 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
               <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
                 Add manual research tasks to your editable checklist. Zero automated wallet signing occurs.
               </p>
-              {project.suggestedTasks.map((t) => (
-                <div
-                  key={t.id}
-                  className="flex items-center justify-between gap-3 border p-3.5"
-                  style={{
-                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                    borderColor: 'var(--md-sys-color-outline-variant)',
-                    borderRadius: '18px',
-                  }}
-                >
-                  <div>
-                    <div className="text-xs font-semibold">{t.title}</div>
-                    <div className="mt-0.5 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                      +{t.xp} XP · {t.requiresOnChainTx ? 'Optional On-chain' : 'Off-chain Research'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onAddTask(project, t.title, t.xp)}
-                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+              {project.suggestedTasks.map((t) => {
+                const isAdded = Boolean(addedTaskIds[t.id]);
+                return (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between gap-3 border p-3.5"
                     style={{
-                      backgroundColor: 'var(--md-sys-color-primary-container)',
-                      color: 'var(--md-sys-color-on-primary-container)',
+                      backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                      borderColor: 'var(--md-sys-color-outline-variant)',
+                      borderRadius: '18px',
                     }}
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add</span>
-                  </button>
-                </div>
-              ))}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold">{t.title}</div>
+                      <div className="mt-0.5 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                        +{t.xp} XP · {t.requiresOnChainTx ? 'Optional On-chain' : 'Off-chain Research'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isAdded}
+                      onClick={() => {
+                        onAddTask(project, t.title, t.xp);
+                        setAddedTaskIds((prev) => ({ ...prev, [t.id]: true }));
+                      }}
+                      className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-transform active:scale-95 disabled:opacity-75"
+                      style={{
+                        backgroundColor: isAdded
+                          ? '#10B981'
+                          : 'var(--md-sys-color-primary-container)',
+                        color: isAdded ? '#ffffff' : 'var(--md-sys-color-on-primary-container)',
+                      }}
+                    >
+                      {isAdded ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                      <span>{isAdded ? 'Added' : 'Add'}</span>
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -307,7 +332,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => onInspectUrl(link.url, link.label)}
-                      className="flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left hover:bg-black/5 dark:hover:bg-white/10"
+                      className="flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                       style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                     >
                       <div>
@@ -329,16 +354,19 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
           )}
         </div>
 
-        {/* Bottom Blue Pill CTA matching Attachment 1 */}
+        {/* Bottom Blue Pill CTA */}
         <div
           className="border-t px-6 py-4"
-          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+          style={{
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+          }}
         >
           <button
             type="button"
             disabled={isTracked}
             onClick={() => onAddToTracker(project)}
-            className="min-h-[48px] w-full rounded-full px-6 text-sm font-semibold text-white shadow-md transition-opacity disabled:opacity-55"
+            className="min-h-[48px] w-full rounded-full px-6 text-sm font-semibold text-white shadow-md transition-all active:scale-[0.99] disabled:opacity-55"
             style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
           >
             {isTracked ? 'Already in My Tracker' : 'Track Airdrop Project'}

@@ -15,13 +15,16 @@ interface TaskRepository {
     fun observeTasks(): Flow<List<TaskItem>>
     fun toggleTask(taskId: String)
     fun addTask(projectId: String, projectName: String, title: String, xp: Int)
+    fun editTask(taskId: String, newTitle: String)
     fun deleteTask(taskId: String)
 }
 
 interface TrackerRepository {
     fun observeEntries(): Flow<List<TrackerEntry>>
     fun addFromProject(project: AirdropProject)
+    fun addCustomEntry(projectName: String, network: String, notes: String)
     fun updateStatus(entryId: String, status: TrackerStatus)
     fun updateProgress(entryId: String, progressPercent: Int)
+    fun updateNotes(entryId: String, notes: String)
     fun deleteEntry(entryId: String)
 }
