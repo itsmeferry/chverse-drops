@@ -202,4 +202,9 @@ Do not report “all tests passed” unless test output is provided. If the tool
 
 ## 12. Current checkpoint
 
-Phase 01 specification is prepared as a proposal. It is not yet user-approved and no app implementation has been performed. Wait for the user to review the blueprint and approve or request revisions before Phase 02.
+- Phase 01 blueprint: PASS — prepared and documented.
+- Owner approval of the Phase 01 product checkpoint: PENDING.
+- Repository cleanup and governance work: approved and completed separately.
+- Android application implementation: NOT STARTED.
+- Phase 02: LOCKED until the owner explicitly approves the Phase 01 checkpoint and separately authorizes Phase 02.
+- Do not infer approval of Android implementation from approval of repository cleanup, licensing, or documentation work.

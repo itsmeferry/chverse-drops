@@ -18,10 +18,26 @@
 | **AC-08** | Aturan keamanan absolut terpenuhi: 0 seed/private key, walletless browsing default, wallet opsional baru aktif di Phase 03, phishing link guard, 0 auto-sign/clipboard read, dan 0 API secret di APK/Git. | §5, §8 | `PHASE_01_ARCHITECTURE_PROPOSAL.md` §6; `DECISION_LOG.md` (`ADR-005`, `ADR-006`) | **PASS** | [x] |
 | **AC-09** | `CHVAi` memisahkan Facts, Estimates, Suggestions dan menjelaskan data yang hilang; Tasks editable; Notifications opt-in consent; Premium tanpa payment palsu; Partnership berstatus *Pending Review*. | §8 | `PHASE_01_ARCHITECTURE_PROPOSAL.md` §2.2, §7; `DECISION_LOG.md` (`ADR-008`) | **PASS** | [x] |
 | **AC-10** | Workflow Phase 01–06, sequential implementation prompts untuk Phase 02, rencana test (dengan aturan `NOT RUN` jujur), serta review keamanan & aksesibilitas tersedia. | §9, §11 | `PHASE_01_ARCHITECTURE_PROPOSAL.md` §8, §9; `AUDIT_REPORT.md` §3–§5 | **PASS** | [x] |
-| **AC-11** | Output wajib tersedia dalam format Markdown (4 dokumen wajib) + ZIP backup di menu Architect, dan **belum ada kode aplikasi CHVerse Drops yang dibuat**. | §9, §12 | `/architect/*.md` + `CHVerse_Drops_Phase_01_Docs.zip` | **PASS** | [x] |
+| **AC-11** | Output wajib tersedia dalam format Markdown (4 dokumen wajib) + ZIP backup di menu Architect, dan **belum ada kode aplikasi CHVerse Drops yang dibuat**. | §9, §12 | `docs/architecture/*.md` + `CHVerse_Drops_Phase_01_Docs.zip` | **PASS** | [x] |
 
 ---
 
 ## Ringkasan Checkpoint Phase 01
 - **Total Kriteria:** 11 (`11 PASS`, `0 FAIL`, `0 BLOCKED`)
 - **Status Checkpoint:** **PASS — Siap Menunggu Persetujuan Eksplisit User untuk Membuka Phase 02**
+
+
+---
+
+## Repository Maintenance Acceptance — 2026-12-11
+
+| ID | Criterion | Result |
+|---|---|---|
+| RM-01 | Canonical architecture documentation retained once | PASS |
+| RM-02 | Duplicate ZIP archive removed while preserving one historical copy | PASS |
+| RM-03 | Master Builder constitution retained in product docs | PASS |
+| RM-04 | Review console paths aligned with canonical docs and reference previews | PASS |
+| RM-05 | Apache-2.0 applies to source code with separate visual-asset rights boundary | PASS |
+| RM-06 | Repository contribution, security, and conduct guidance added | PASS |
+| RM-07 | Android implementation remains blocked pending separate approval | PASS |
+| RM-08 | Local build/typecheck after restructure | NOT RUN |

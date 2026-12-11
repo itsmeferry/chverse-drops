@@ -1,9 +1,17 @@
 node_modules/
-build/
 dist/
+build/
 coverage/
 .DS_Store
 *.log
-.env*
+
+# Local environment files (keep the documented template)
+.env
+.env.*
 !.env.example
+
+# IDE / local tooling
+.idea/
+.vscode/
+*.iml
 .aistudio/

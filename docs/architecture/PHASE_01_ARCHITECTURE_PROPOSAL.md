@@ -11,7 +11,7 @@
 ## 1. Goal, Scope & Constitutional Alignment
 
 Dokumen ini merupakan rancangan arsitektur resmi **Phase 01** untuk **CHVerse Drops** yang disusun berdasarkan:
-1. **`MASTER_BUILDER.md`** (Konstitusi Proyek Resmi — dibaca penuh dari `/public/assets/aistudio/CHVerse_Drops_MASTER_BUILDER_b3e68844.md`).
+1. **`MASTER_BUILDER.md`** (Konstitusi Proyek Resmi — dibaca penuh dari `docs/product/MASTER_BUILDER.md`).
 2. **Mockup UI Resmi** (`preview/CHVerse_Drops_updated_mockup.png` — 10 layar).
 3. **Adaptive Launcher Icon Pack** (`README.md`, `android/res/`, `assets/png/`, `preview/` — 6 varian tema + monochrome Android 13+).
 

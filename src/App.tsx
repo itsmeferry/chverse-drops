@@ -35,38 +35,38 @@ const ARCHITECT_DOCS: DocMeta[] = [
     filename: 'PHASE_01_ARCHITECTURE_PROPOSAL.md',
     title: 'Architecture Proposal',
     subtitle: 'Product spec, 10-screen UI audit, Clean Architecture & backend plan',
-    path: '/architect/PHASE_01_ARCHITECTURE_PROPOSAL.md',
+    path: '/docs/architecture/PHASE_01_ARCHITECTURE_PROPOSAL.md',
   },
   {
     id: 'decisions',
     filename: 'DECISION_LOG.md',
     title: 'Decision Log (ADRs)',
     subtitle: 'ADR-001 through ADR-010 architectural & security decisions',
-    path: '/architect/DECISION_LOG.md',
+    path: '/docs/architecture/DECISION_LOG.md',
   },
   {
     id: 'audit',
     filename: 'AUDIT_REPORT.md',
     title: 'Audit Report',
     subtitle: 'Reference bundle verification, critical gaps & security baseline',
-    path: '/architect/AUDIT_REPORT.md',
+    path: '/docs/architecture/AUDIT_REPORT.md',
   },
   {
     id: 'acceptance',
     filename: 'PHASE_01_ACCEPTANCE_MATRIX.md',
     title: 'Acceptance Matrix',
     subtitle: '12 traceable Phase 01 gate criteria & checkpoint sign-off',
-    path: '/architect/PHASE_01_ACCEPTANCE_MATRIX.md',
+    path: '/docs/architecture/PHASE_01_ACCEPTANCE_MATRIX.md',
   },
 ];
 
 const LAUNCHER_VARIANTS = [
-  { name: 'Cyan (Default)', hex: '#160F80', img: '/reference-preview/chverse_cyan_launcher.png' },
-  { name: 'Blue', hex: '#082670', img: '/reference-preview/chverse_blue_launcher.png' },
-  { name: 'Purple', hex: '#2A0C70', img: '/reference-preview/chverse_purple_launcher.png' },
-  { name: 'Green', hex: '#054241', img: '/reference-preview/chverse_green_launcher.png' },
-  { name: 'Pink', hex: '#4C124B', img: '/reference-preview/chverse_pink_launcher.png' },
-  { name: 'Amber', hex: '#4E2B0A', img: '/reference-preview/chverse_amber_launcher.png' },
+  { name: 'Cyan (Default)', hex: '#160F80', img: '/reference/preview/chverse_cyan_launcher.png' },
+  { name: 'Blue', hex: '#082670', img: '/reference/preview/chverse_blue_launcher.png' },
+  { name: 'Purple', hex: '#2A0C70', img: '/reference/preview/chverse_purple_launcher.png' },
+  { name: 'Green', hex: '#054241', img: '/reference/preview/chverse_green_launcher.png' },
+  { name: 'Pink', hex: '#4C124B', img: '/reference/preview/chverse_pink_launcher.png' },
+  { name: 'Amber', hex: '#4E2B0A', img: '/reference/preview/chverse_amber_launcher.png' },
 ];
 
 export default function App() {
@@ -117,14 +117,14 @@ export default function App() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <img
-              src="/reference-preview/chverse_cyan_launcher.png"
+              src="/reference/preview/chverse_cyan_launcher.png"
               alt="CHVerse Drops Logo"
               className="h-10 w-10 rounded-xl shadow-sm"
             />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-bold tracking-tight text-slate-900">
-                  CHVerse Drops — Architect Console
+                  CHVerse Drops — Phase 01 Review Console
                 </h1>
                 <span className="rounded-md bg-[#160F80]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#160F80]">
                   com.chverse.drops
@@ -142,7 +142,7 @@ export default function App() {
               Checkpoint 01: PASS (Awaiting Approval)
             </span>
             <a
-              href="/CHVerse_Drops_Phase_01_Docs.zip"
+              href="/docs/archive/CHVerse_Drops_Phase_01_Docs.zip"
               download="CHVerse_Drops_Phase_01_Docs.zip"
               className="inline-flex items-center gap-2 rounded-lg bg-[#160F80] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1e15a8]"
             >
@@ -288,7 +288,7 @@ export default function App() {
                   </h3>
                   <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
                     <img
-                      src="/reference-preview/CHVerse_Drops_updated_mockup.png"
+                      src="/reference/preview/CHVerse_Drops_updated_mockup.png"
                       alt="CHVerse Drops Updated 10-Screen Mockup"
                       className="h-auto w-full rounded-lg"
                     />
@@ -327,7 +327,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
                   <div>
                     <div className="font-mono text-xs font-semibold text-[#160F80]">
-                      /architect/{activeDoc?.filename}
+                      /docs/architecture/{activeDoc?.filename}
                     </div>
                     <div className="text-xs text-slate-500">{activeDoc?.subtitle}</div>
                   </div>

@@ -18,3 +18,13 @@
 | **ADR-008** | **Product UX Integrity (Tasks, Notifications, Premium, Partnership)** | Tasks dapat diedit user (tanpa klaim auto-farming); Notifications butuh opt-in consent & kategori; Premium UI tidak mengklaim payment processing; Partnership ditandai *Pending Review* | Memenuhi §8 (*Product UX rules*) secara ketat. | Added per `MASTER_BUILDER.md` |
 | **ADR-009** | **Penanganan `MASTER_BUILDER.md`** | `MASTER_BUILDER.md` telah diterima dan dibaca penuh (`/public/assets/aistudio/CHVerse_Drops_MASTER_BUILDER_b3e68844.md`); seluruh dokumen Phase 01 direvisi untuk kepatuhan penuh | Menyelesaikan blocker sebelumnya (`CRITICAL-01` resolved). | **Resolved** |
 | **ADR-010** | **Lingkungan Build & Target Distribusi APK** | Workspace saat ini adalah container web (`vite`) sehingga kompilasi Android Gradle belum tersedia di sini (`NOT RUN`); seluruh source Android pada Phase 02+ disiapkan sesuai standar Android Studio / GitHub Actions APK Release | Memenuhi §2 (*GitHub Releases APK*) dan §11 (*If the tool did not run a test, mark it NOT RUN*). Perlu konfirmasi workflow ekspor/build dari user sebelum Phase 02. | Open for Phase 02 Alignment |
+
+
+---
+
+## Repository Governance — License & Asset Boundary (2026-12-11)
+
+- Source code license: Apache License 2.0 (Apache-2.0), documented in the repository root LICENSE.
+- Brand and visual assets are excluded from the source-code license grant. Logos, mascot artwork, launcher artwork, UI mockups, screenshots, and other visual/reference assets remain subject to separate rights; see NOTICE and docs/ASSET-LICENSE.md.
+- No trademark license is granted for CHVerse / CHVerse Drops names, logos, or marks.
+- Repository maintenance approval does not approve Phase 02. Phase 02 remains locked pending separate explicit owner sign-off.

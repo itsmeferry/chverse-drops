@@ -3,12 +3,12 @@
 - **Report Date and Version:** 2026-11-30 | v1.1 (Aligned with `MASTER_BUILDER.md`)
 - **Scope:** Analisis lengkap `MASTER_BUILDER.md`, arsip Google Drive (`1KIWLssHheTInF52nwEmo9YGyiB6Zqe-G`, 21 file), perancangan Clean Architecture Android Native, Navigation Graph, Design System, Data Integrity/Provenance, Security/Privacy Threat Model, dan QA Plan.
 - **Changed Files (Architect Deliverables):**
-  - `/architect/PHASE_01_ARCHITECTURE_PROPOSAL.md` (updated v1.1)
-  - `/architect/DECISION_LOG.md` (updated v1.1)
-  - `/architect/AUDIT_REPORT.md` (updated v1.1)
-  - `/architect/PHASE_01_ACCEPTANCE_MATRIX.md` (updated v1.1)
-  - `/architect/CHVerse_Drops_Phase_01_Docs.zip` (updated backup ZIP)
-  - Architect Review Portal viewer files (`/src/App.tsx`, `/src/components/MarkdownRenderer.tsx`, `/public/architect/*`, `/public/CHVerse_Drops_Phase_01_Docs.zip`) — **0 baris kode aplikasi CHVerse Drops (`com.chverse.drops`) yang dibuat**.
+  - `docs/architecture/PHASE_01_ARCHITECTURE_PROPOSAL.md` (updated v1.1)
+  - `docs/architecture/DECISION_LOG.md` (updated v1.1)
+  - `docs/architecture/AUDIT_REPORT.md` (updated v1.1)
+  - `docs/architecture/PHASE_01_ACCEPTANCE_MATRIX.md` (updated v1.1)
+  - `docs/architecture/CHVerse_Drops_Phase_01_Docs.zip` (updated backup ZIP)
+  - Architect Review Portal viewer files (`/src/App.tsx`, `/src/components/MarkdownRenderer.tsx`, `/publicdocs/architecture/*`, `/public/CHVerse_Drops_Phase_01_Docs.zip`) — **0 baris kode aplikasi CHVerse Drops (`com.chverse.drops`) yang dibuat**.
 
 ---
 
@@ -76,3 +76,35 @@ Seluruh keputusan arsitektur terdokumentasi di `DECISION_LOG.md` (`ADR-001` s.d.
 ## 8. Explicit Statement of What Has NOT Been Implemented
 - **Belum ada kode proyek Android (`com.chverse.drops`) yang dibuat** (`build.gradle.kts`, `AndroidManifest.xml`, file Kotlin `.kt`, Compose UI screens, Room database, WalletConnect, maupun integrasi API/AI backend).
 - Sesuai `MASTER_BUILDER.md` §9 & §12, **Phase 02 tidak akan dimulai** sebelum persetujuan eksplisit user diterima.
+
+
+---
+
+## 9. Repository Maintenance Audit — 2026-12-11
+
+### Scope
+Safe repository reorganization authorized by the owner. Changes are limited to documentation, metadata, repository governance, review-console asset paths, and CI scaffolding. No Android implementation is authorized.
+
+### Findings and remediation
+- Identical architecture documents previously existed in architect/ and public/architect/; one canonical copy is retained under docs/architecture/.
+- The Phase 01 ZIP archive existed twice with identical Git blob SHA; one historical archive is retained under docs/archive/.
+- The Master Builder constitution is retained under docs/product/MASTER_BUILDER.md.
+- Reference preview images are retained in reference/preview/ as the canonical asset source; review-console paths are updated.
+- The React/Vite application remains an Architect Review Console, not the Android application.
+- Apache-2.0 is applied to source code only. Brand and visual assets are excluded from that grant.
+- Repository contribution, security, and conduct guidance plus a GitHub Actions quality workflow are added.
+
+### Verification status
+- Repository tree and duplicate blob identities: VERIFIED from Git object metadata.
+- Dedicated automated secret scan: NOT RUN. The reviewed .env.example contains placeholders, not a live credential; this is not a full history scan.
+- TypeScript check / Vite build after changes: NOT RUN in this environment. GitHub Actions is configured to run these checks after push.
+- Android Gradle build and tests: NOT RUN; Android source code does not exist at this checkpoint.
+
+### Verdict
+PASS — Repository structure and governance updated; Phase 01 remains awaiting explicit product checkpoint approval. Phase 02 is NOT authorized and remains locked.
+
+### Exact next action
+Owner reviews the Phase 01 blueprint and provides separate explicit approval before Phase 02 scaffolding begins.
+
+### Explicit non-implementation statement
+No Android source code, Gradle project, backend, wallet integration, AI service, or production airdrop data pipeline was created as part of this repository maintenance.

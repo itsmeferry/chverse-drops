@@ -1,7 +1,8 @@
 {
-  "name": "react-example",
+  "name": "chverse-drops-architect-console",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Phase 01 architecture review console for the CHVerse Drops Android product.",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
