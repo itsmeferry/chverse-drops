@@ -42,8 +42,8 @@ jobs:
           if [ -z "$BUILD_TOOLS" ]; then
             BUILD_TOOLS=$( "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -oE 'build-tools;36\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || echo "build-tools;36.0.0" )
           fi
-          echo "Installing platforms;android-37 and $BUILD_TOOLS"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37" "$BUILD_TOOLS"
+          echo "Installing platforms;android-37.0 and $BUILD_TOOLS"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.0" "$BUILD_TOOLS"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
