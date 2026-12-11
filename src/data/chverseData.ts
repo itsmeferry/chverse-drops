@@ -111,6 +111,7 @@ export interface ChvAgentSpec {
   outputContract: string;
   surface: string;
   accentHex: string;
+  icon: string;
 }
 
 export const CHV_AGENTS: ChvAgentSpec[] = [
@@ -122,6 +123,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: 'Candidate project catalog (tagged UNVERIFIED until checked)',
     surface: 'Home Radar & Explore',
     accentHex: '#0EA5E9',
+    icon: '/agents/CHV-Scout.png',
   },
   {
     id: 'chv-verify',
@@ -131,6 +133,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: '5 provenance labels (VERIFIED · ESTIMATED · DEMO · UNVERIFIED · STALE)',
     surface: 'All Project Cards & Detail',
     accentHex: '#10B981',
+    icon: '/agents/CHV-Verify.png',
   },
   {
     id: 'chv-pulse',
@@ -140,6 +143,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: 'Opportunity Score 0–100 or "Insufficient data"',
     surface: 'Explore & Project Detail',
     accentHex: '#2563EB',
+    icon: '/agents/CHV-Pulse.png',
   },
   {
     id: 'chv-shield',
@@ -149,6 +153,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: 'Independent Risk Score 0–100 (0 = low observed risk)',
     surface: 'Explore & Project Detail',
     accentHex: '#F43F5E',
+    icon: '/agents/CHV-Shield.png',
   },
   {
     id: 'chv-flow',
@@ -158,6 +163,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: 'Editable draft checklist items + XP estimate',
     surface: 'Tasks & CHVAi Briefs',
     accentHex: '#6366F1',
+    icon: '/agents/CHV-Flow.png',
   },
   {
     id: 'chv-track',
@@ -167,6 +173,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: 'Tracker phase advisory & freshness reminders',
     surface: 'Tracker & Notifications',
     accentHex: '#00B8D9',
+    icon: '/agents/CHV-Track.png',
   },
   {
     id: 'chv-guard',
@@ -176,6 +183,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: 'Phishing warning intercept & walletless safety gate',
     surface: 'Phishing Guard & External Links',
     accentHex: '#F59E0B',
+    icon: '/agents/CHV-Guard.png',
   },
   {
     id: 'chv-core',
@@ -185,6 +193,7 @@ export const CHV_AGENTS: ChvAgentSpec[] = [
     outputContract: '4-part brief: Facts · Estimates · Suggestions · Missing Data',
     surface: 'CHVAi Workspace',
     accentHex: '#160F80',
+    icon: '/agents/CHV-Core.png',
   },
 ];
 

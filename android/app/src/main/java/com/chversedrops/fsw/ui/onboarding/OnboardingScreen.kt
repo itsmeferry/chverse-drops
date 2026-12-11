@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +53,10 @@ import androidx.compose.ui.unit.dp
 import com.chversedrops.fsw.R
 import com.chversedrops.fsw.core.designsystem.components.AppearanceVisualPicker
 import com.chversedrops.fsw.core.designsystem.components.CHVerseDynamicMascot
+import com.chversedrops.fsw.core.designsystem.components.iconRes
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
 import com.chversedrops.fsw.core.designsystem.theme.ThemeMode
+import com.chversedrops.fsw.domain.model.CHV_AGENTS_REGISTRY
 import kotlinx.coroutines.launch
 
 private data class OnboardingStage(
@@ -337,18 +340,38 @@ private fun StageHeroArtwork(stepIndex: Int) {
             }
         }
         3 -> {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(164.dp)) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        color = Color(0xFF00B8D9).copy(alpha = 0.16f),
-                        radius = size.minDimension * 0.48f,
-                        center = Offset(size.width / 2f, size.height / 2f),
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(144.dp)) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            color = Color(0xFF00B8D9).copy(alpha = 0.16f),
+                            radius = size.minDimension * 0.48f,
+                            center = Offset(size.width / 2f, size.height / 2f),
+                        )
+                    }
+                    CHVerseDynamicMascot(
+                        modifier = Modifier.size(124.dp),
+                        contentDescription = "CHVerse Drops Official Mascot",
                     )
                 }
-                CHVerseDynamicMascot(
-                    modifier = Modifier.size(136.dp),
-                    contentDescription = "CHVerse Drops Official Mascot",
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy((-6).dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CHV_AGENTS_REGISTRY.forEach { agent ->
+                        Image(
+                            painter = painterResource(id = agent.id.iconRes()),
+                            contentDescription = agent.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape),
+                        )
+                    }
+                }
             }
         }
         else -> {

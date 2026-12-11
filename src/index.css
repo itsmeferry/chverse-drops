@@ -22,8 +22,38 @@
   --md-sys-color-on-surface-variant: #475569;
   --md-sys-color-outline: #94a3b8;
   --md-sys-color-outline-variant: rgba(15, 23, 42, 0.08);
+  --md-mascot-hood: #091f54;
+  --md-mascot-trim: #00d8ff;
+  --md-mascot-glow: #00b8d9;
   --md-shape-card: 22px;
   --md-shape-pill: 14px;
+}
+
+@keyframes chverse-mascot-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes chverse-mascot-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+.chverse-mascot-float {
+  animation: chverse-mascot-float 3.4s ease-in-out infinite;
+}
+
+.chverse-mascot-blink {
+  transform-origin: 50% 58%;
+  animation: chverse-mascot-blink 4.6s ease-in-out infinite;
 }
 
 @layer base {

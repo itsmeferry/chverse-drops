@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { CHV_AGENTS } from '../data/chverseData';
 import { ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
+import { DynamicMascot } from './DynamicMascot';
 
 interface OnboardingFlowProps {
   themeMode: ThemeMode;
@@ -282,27 +284,41 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           {stage.id === 1 && <StageOneSplashArtwork />}
           {stage.id === 2 && <StageTwoParachuteArtwork />}
           {stage.id === 3 && (
-            <div className="relative flex items-center justify-center py-2">
-              <div
-                className="absolute h-40 w-40 rounded-full blur-2xl"
-                style={{
-                  background:
-                    'radial-gradient(circle, rgba(0,184,217,0.34), rgba(22,15,128,0.22))',
-                }}
-              />
-              <div
-                className="relative flex h-40 w-40 items-center justify-center rounded-3xl border p-3 shadow-lg"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                  borderColor: 'var(--md-sys-color-outline-variant)',
-                }}
-              >
-                <img
-                  src="/mascot/mascot_chverse_dynamic_anim.webp"
-                  alt="CHVerse Drops official animated mascot"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-contain"
+            <div className="flex flex-col items-center gap-3 py-1">
+              <div className="relative flex items-center justify-center">
+                <div
+                  className="absolute h-36 w-36 rounded-full blur-2xl"
+                  style={{
+                    background:
+                      'radial-gradient(circle, color-mix(in srgb, var(--md-mascot-trim) 42%, transparent), color-mix(in srgb, var(--md-mascot-hood) 32%, transparent))',
+                  }}
                 />
+                <div
+                  className="relative flex h-36 w-36 items-center justify-center rounded-3xl border p-3 shadow-lg"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    borderColor: 'var(--md-sys-color-outline-variant)',
+                  }}
+                >
+                  <DynamicMascot
+                    animated
+                    className="h-full w-full"
+                    alt="CHVerse Drops official theme-reactive mascot"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center -space-x-2">
+                {CHV_AGENTS.map((agent) => (
+                  <img
+                    key={agent.id}
+                    src={agent.icon}
+                    alt={agent.name}
+                    title={agent.name}
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-8 rounded-full border-2 object-cover shadow-xs"
+                    style={{ borderColor: 'var(--md-sys-color-surface-container-lowest)' }}
+                  />
+                ))}
               </div>
             </div>
           )}

@@ -36,6 +36,7 @@ import {
 } from '../data/chverseData';
 import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
+import { DynamicMascot } from './DynamicMascot';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { NavDestination } from './AppShell';
 
@@ -312,14 +313,16 @@ export const ProfileView: React.FC<{
         }}
       >
         <div
-          className="flex h-22 w-22 items-center justify-center rounded-full border-2 bg-[#160F80]/10 p-1.5 shadow-md"
-          style={{ borderColor: 'var(--md-sys-color-primary)' }}
+          className="flex h-22 w-22 items-center justify-center rounded-full border-2 p-2 shadow-md"
+          style={{
+            backgroundColor: 'var(--md-sys-color-primary-container)',
+            borderColor: 'var(--md-sys-color-primary)',
+          }}
         >
-          <img
-            src="/mascot/mascot_chverse_default.png"
-            alt="Official CHVerse mascot avatar"
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-contain"
+          <DynamicMascot
+            animated
+            className="h-full w-full"
+            alt="Official theme-reactive CHVerse mascot avatar"
           />
         </div>
         <h1 className="font-display mt-3 text-xl font-bold">CHVerse Member</h1>
@@ -480,11 +483,28 @@ export const SettingsView: React.FC<{
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-sm font-bold">Material You Dynamic Seed</h2>
-              <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                Recomputes tonal roles and floating navbar highlight in real time
-              </p>
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1.5 shadow-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              >
+                <DynamicMascot
+                  animated
+                  className="h-full w-full"
+                  alt="Theme-reactive mascot preview"
+                />
+              </div>
+              <div>
+                <h2 className="font-display text-sm font-bold">
+                  Material You Dynamic Seed & Mascot Sync
+                </h2>
+                <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                  Recomputes tonal roles, floating navbar, and mascot hood/trim colors in real time
+                </p>
+              </div>
             </div>
             <label className="flex items-center gap-2 text-xs font-semibold">
               <span>Custom</span>
@@ -749,12 +769,19 @@ export const AboutView: React.FC = () => (
       }}
     >
       <div className="flex items-center gap-3">
-        <img
-          src="/mascot/mascot_chverse_default.png"
-          alt="CHVerse Drops official mascot"
-          referrerPolicy="no-referrer"
-          className="h-12 w-12 rounded-2xl bg-[#160F80]/10 p-1 object-contain"
-        />
+        <div
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border p-1.5"
+          style={{
+            backgroundColor: 'var(--md-sys-color-primary-container)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+          }}
+        >
+          <DynamicMascot
+            animated
+            className="h-full w-full"
+            alt="CHVerse Drops official dynamic mascot"
+          />
+        </div>
         <div>
           <div className="flex items-center gap-2 font-display text-base font-bold">
             <Info className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
@@ -782,23 +809,31 @@ export const AboutView: React.FC = () => (
           {CHV_AGENTS.map((agent) => (
             <div
               key={agent.id}
-              className="rounded-2xl border p-3 text-xs"
+              className="flex items-start gap-3 rounded-2xl border p-3 text-xs"
               style={{
                 backgroundColor: 'var(--md-sys-color-surface-container-low)',
                 borderColor: 'var(--md-sys-color-outline-variant)',
               }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display font-bold" style={{ color: agent.accentHex }}>
-                  {agent.name}
-                </span>
-                <span className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
-                  {agent.role}
-                </span>
+              <img
+                src={agent.icon}
+                alt={`${agent.name} icon`}
+                referrerPolicy="no-referrer"
+                className="h-10 w-10 shrink-0 rounded-full object-cover shadow-xs"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display font-bold" style={{ color: agent.accentHex }}>
+                    {agent.name}
+                  </span>
+                  <span className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
+                    {agent.role}
+                  </span>
+                </div>
+                <p className="mt-1 leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                  {agent.summary}
+                </p>
               </div>
-              <p className="mt-1 leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-                {agent.summary}
-              </p>
             </div>
           ))}
         </div>

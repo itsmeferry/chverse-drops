@@ -1,5 +1,6 @@
 package com.chversedrops.fsw.core.designsystem.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -11,9 +12,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.chversedrops.fsw.R
+import com.chversedrops.fsw.domain.model.ChvAgentId
+
+@DrawableRes
+fun ChvAgentId.iconRes(): Int = when (this) {
+    ChvAgentId.CHV_SCOUT -> R.drawable.agent_chv_scout
+    ChvAgentId.CHV_VERIFY -> R.drawable.agent_chv_verify
+    ChvAgentId.CHV_PULSE -> R.drawable.agent_chv_pulse
+    ChvAgentId.CHV_SHIELD -> R.drawable.agent_chv_shield
+    ChvAgentId.CHV_FLOW -> R.drawable.agent_chv_flow
+    ChvAgentId.CHV_TRACK -> R.drawable.agent_chv_track
+    ChvAgentId.CHV_GUARD -> R.drawable.agent_chv_guard
+    ChvAgentId.CHV_CORE -> R.drawable.agent_chv_core
+}
 
 enum class CHVerseMascotPalette(val hoodColor: Color, val trimColor: Color) {
     INDIGO(Color(0xFF1E018A), Color(0xFF7C5CFF)),
@@ -40,13 +56,25 @@ fun CHVerseDynamicMascot(
     emblemRes: Int = R.drawable.mascot_layer_emblem,
     contentDescription: String? = "CHVerse Drops Mascot",
 ) {
+    val primary = MaterialTheme.colorScheme.primary
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val isLightContainer = primaryContainer.luminance() > 0.4f
+
     val targetHood = if (palette == CHVerseMascotPalette.DYNAMIC_MATERIAL_YOU) {
-        MaterialTheme.colorScheme.primaryContainer
+        if (isLightContainer) {
+            lerp(primary, Color(0xFF060B1E), 0.45f)
+        } else {
+            primaryContainer
+        }
     } else {
         palette.hoodColor
     }
     val targetTrim = if (palette == CHVerseMascotPalette.DYNAMIC_MATERIAL_YOU) {
-        MaterialTheme.colorScheme.primary
+        if (isLightContainer) {
+            lerp(primary, Color.White, 0.34f)
+        } else {
+            primary
+        }
     } else {
         palette.trimColor
     }

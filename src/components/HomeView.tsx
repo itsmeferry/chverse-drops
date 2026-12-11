@@ -10,12 +10,14 @@ import {
 } from 'lucide-react';
 import {
   AirdropProject,
+  CHV_AGENTS,
   PROVENANCE_META,
   SCORE_DISCLAIMER,
   TaskItem,
   TrackerEntry,
 } from '../data/chverseData';
 import { NavDestination } from './AppShell';
+import { DynamicMascot } from './DynamicMascot';
 import { ProjectAvatar } from './ProjectAvatar';
 
 interface HomeViewProps {
@@ -282,12 +284,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
         >
           <div>
             <div className="flex items-center gap-3.5">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#160F80]/10 p-1.5 shadow-sm">
-                <img
-                  src="/mascot/mascot_chverse_dynamic_anim.webp"
-                  alt="Official CHVerse mascot"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-contain"
+              <div
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border p-1.5 shadow-sm"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              >
+                <DynamicMascot
+                  animated
+                  className="h-full w-full"
+                  alt="Official theme-reactive CHVerse mascot"
                 />
               </div>
               <div>
@@ -298,7 +305,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             </div>
 
-            <p className="mt-4 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+            <div className="mt-4 flex items-center -space-x-2">
+              {CHV_AGENTS.map((agent) => (
+                <img
+                  key={agent.id}
+                  src={agent.icon}
+                  alt={agent.name}
+                  title={`${agent.name} — ${agent.role}`}
+                  referrerPolicy="no-referrer"
+                  className="h-8 w-8 rounded-full border-2 object-cover shadow-xs"
+                  style={{ borderColor: 'var(--md-sys-color-surface-container-lowest)' }}
+                />
+              ))}
+            </div>
+
+            <p className="mt-3 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
               Orkestrasi 8 Agen AI CHVAi memisahkan Observed Facts, Model Estimates, Draft Tasks,
               dan Missing Data secara transparan lewat Gemini server-side.
             </p>

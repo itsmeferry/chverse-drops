@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +69,7 @@ import com.chversedrops.fsw.R
 import com.chversedrops.fsw.core.designsystem.components.AppearanceVisualPicker
 import com.chversedrops.fsw.core.designsystem.components.CHVerseDynamicMascot
 import com.chversedrops.fsw.core.designsystem.components.PhishingGuardDialog
+import com.chversedrops.fsw.core.designsystem.components.iconRes
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseSeedPalette
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
@@ -365,12 +367,29 @@ fun SettingsScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        SettingsSwitchRow(
-                            title = "Material You Dynamic Color",
-                            subtitle = "Use Android 12–17 wallpaper palette",
-                            checked = prefs.useDynamicMaterialYou,
-                            onCheckedChange = onToggleDynamicColor,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                CHVerseDynamicMascot(
+                                    modifier = Modifier.padding(6.dp),
+                                    contentDescription = "Theme-reactive Mascot Preview",
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                SettingsSwitchRow(
+                                    title = "Material You Dynamic Color",
+                                    subtitle = "Syncs wallpaper & mascot colors",
+                                    checked = prefs.useDynamicMaterialYou,
+                                    onCheckedChange = onToggleDynamicColor,
+                                )
+                            }
+                        }
                         Text(
                             text = "CHVerse Seed Palette (Fallback / Custom)",
                             style = MaterialTheme.typography.labelLarge,
@@ -779,30 +798,44 @@ fun AboutScreen(onBack: () -> Unit) {
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         ),
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                            Image(
+                                painter = painterResource(id = agent.id.iconRes()),
+                                contentDescription = "${agent.name} icon",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape),
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = agent.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Text(
+                                        text = agent.role,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 Text(
-                                    text = agent.name,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = agent.role,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = agent.summary,
+                                    style = MaterialTheme.typography.bodySmall,
                                 )
                             }
-                            Text(
-                                text = agent.summary,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
                         }
                     }
                 }

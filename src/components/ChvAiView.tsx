@@ -17,6 +17,7 @@ import {
   CHV_AGENTS,
   ChvAiResponsePayload,
 } from '../data/chverseData';
+import { DynamicMascot } from './DynamicMascot';
 
 interface ChvAiViewProps {
   projects: AirdropProject[];
@@ -214,17 +215,17 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
       >
         <div className="mx-auto flex max-w-2xl flex-col items-center">
           <div
-            className="flex h-24 w-24 items-center justify-center rounded-3xl border p-2 shadow-[0_14px_30px_-8px_rgba(37,99,235,0.35)]"
+            className="flex h-24 w-24 items-center justify-center rounded-3xl border p-2 shadow-lg"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-low)',
               borderColor: 'var(--md-sys-color-outline-variant)',
+              boxShadow: '0 14px 32px -10px color-mix(in srgb, var(--md-mascot-trim) 45%, transparent)',
             }}
           >
-            <img
-              src="/mascot/mascot_chverse_dynamic_anim.webp"
-              alt="Official CHVerse Mascot"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-contain"
+            <DynamicMascot
+              animated
+              className="h-full w-full"
+              alt="Official theme-reactive CHVerse Mascot"
             />
           </div>
 
@@ -350,7 +351,7 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
             return (
               <div
                 key={agent.id}
-                className="flex flex-col justify-between border p-3.5 shadow-xs"
+                className="flex flex-col justify-between border p-3.5 shadow-xs transition-transform hover:-translate-y-0.5"
                 style={{
                   backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
                   borderColor: 'var(--md-sys-color-outline-variant)',
@@ -359,18 +360,28 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
                 }}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-sm font-bold" style={{ color: agent.accentHex }}>
-                      {agent.name}
-                    </span>
-                    <span className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-on-surface-variant)]">
-                      {trace?.status ?? 'ACTIVE'}
-                    </span>
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={agent.icon}
+                      alt={`${agent.name} icon`}
+                      referrerPolicy="no-referrer"
+                      className="h-11 w-11 shrink-0 rounded-full object-cover shadow-xs"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-sm font-bold" style={{ color: agent.accentHex }}>
+                          {agent.name}
+                        </span>
+                        <span className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+                          {trace?.status ?? 'ACTIVE'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-semibold text-[var(--md-sys-color-on-surface)]">
+                        {agent.role}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-[11px] font-semibold text-[var(--md-sys-color-on-surface)]">
-                    {agent.role}
-                  </div>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                  <p className="mt-2.5 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
                     {trace?.finding ?? agent.summary}
                   </p>
                 </div>
@@ -422,11 +433,21 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
         >
           <div className="flex items-center justify-between gap-2 text-xs font-semibold">
             <span className="flex items-center gap-2">
-              <Bot className="h-4 w-4" />
+              <img
+                src="/agents/CHV-Core.png"
+                alt="CHV-Core icon"
+                referrerPolicy="no-referrer"
+                className="h-6 w-6 rounded-full object-cover shadow-xs"
+              />
               <span>CHV-Core Synthesis Summary</span>
             </span>
-            <span className="flex items-center gap-1 font-mono text-[11px]">
-              <ShieldCheck className="h-3.5 w-3.5" />
+            <span className="flex items-center gap-1.5 font-mono text-[11px]">
+              <img
+                src="/agents/CHV-Guard.png"
+                alt="CHV-Guard icon"
+                referrerPolicy="no-referrer"
+                className="h-4 w-4 rounded-full object-cover"
+              />
               CHV-Guard Verified
             </span>
           </div>
@@ -443,13 +464,21 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
             }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-base font-bold">
-                  CHV-Flow Draft Tasks (User Approval Required)
-                </h2>
-                <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                  Manual checklist drafts only — nothing is automated or executed without your tap.
-                </p>
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/agents/CHV-Flow.png"
+                  alt="CHV-Flow icon"
+                  referrerPolicy="no-referrer"
+                  className="h-8 w-8 rounded-full object-cover shadow-xs"
+                />
+                <div>
+                  <h2 className="font-display text-base font-bold">
+                    CHV-Flow Draft Tasks (User Approval Required)
+                  </h2>
+                  <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                    Manual checklist drafts only — nothing is automated or executed without your tap.
+                  </p>
+                </div>
               </div>
             </div>
             <div className="mt-3 space-y-2.5">
@@ -509,8 +538,14 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
               borderRadius: 'var(--md-shape-card)',
             }}
           >
-            <h2 className="font-display text-base font-bold text-emerald-700 dark:text-emerald-400">
-              1. Observed Facts (CHV-Verify)
+            <h2 className="font-display flex items-center gap-2 text-base font-bold text-emerald-700 dark:text-emerald-400">
+              <img
+                src="/agents/CHV-Verify.png"
+                alt="CHV-Verify icon"
+                referrerPolicy="no-referrer"
+                className="h-6 w-6 rounded-full object-cover"
+              />
+              <span>1. Observed Facts (CHV-Verify)</span>
             </h2>
             <div className="mt-3 space-y-3 text-xs">
               {response.facts.map((fact, idx) => (
@@ -536,8 +571,22 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
               borderRadius: 'var(--md-shape-card)',
             }}
           >
-            <h2 className="font-display text-base font-bold text-sky-700 dark:text-sky-400">
-              2. Model Estimates (CHV-Pulse & CHV-Track)
+            <h2 className="font-display flex items-center gap-2 text-base font-bold text-sky-700 dark:text-sky-400">
+              <span className="flex items-center -space-x-1.5">
+                <img
+                  src="/agents/CHV-Pulse.png"
+                  alt="CHV-Pulse icon"
+                  referrerPolicy="no-referrer"
+                  className="h-6 w-6 rounded-full object-cover"
+                />
+                <img
+                  src="/agents/CHV-Track.png"
+                  alt="CHV-Track icon"
+                  referrerPolicy="no-referrer"
+                  className="h-6 w-6 rounded-full object-cover"
+                />
+              </span>
+              <span>2. Model Estimates (CHV-Pulse & CHV-Track)</span>
             </h2>
             <div className="mt-3 space-y-3 text-xs">
               {response.estimates.map((est, idx) => (
@@ -564,7 +613,12 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
             }}
           >
             <h2 className="font-display flex items-center gap-2 text-base font-bold">
-              <Sparkles className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+              <img
+                src="/agents/CHV-Shield.png"
+                alt="CHV-Shield icon"
+                referrerPolicy="no-referrer"
+                className="h-6 w-6 rounded-full object-cover"
+              />
               <span>3. Non-Financial Suggestions (CHV-Shield)</span>
             </h2>
             <div className="mt-3 space-y-3 text-xs">

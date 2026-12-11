@@ -162,6 +162,41 @@ export interface MaterialYouTokens {
   onSurfaceVariant: string;
   outline: string;
   outlineVariant: string;
+  mascotHood: string;
+  mascotTrim: string;
+  mascotGlow: string;
+}
+
+const PRESET_MASCOT_PALETTES: Record<string, { hood: string; trim: string; glow: string }> = {
+  '#0284c7': { hood: '#091F54', trim: '#00D8FF', glow: '#00B8D9' }, // Aqua Mint (Deep Navy + Cyan)
+  '#160f80': { hood: '#1E018A', trim: '#7C5CFF', glow: '#6366F1' }, // Indigo Cyan
+  '#082670': { hood: '#003094', trim: '#3385FF', glow: '#38BDF8' }, // Deep Blue (Royal Blue)
+  '#2a0c70': { hood: '#340090', trim: '#9D5CFF', glow: '#A78BFA' }, // Royal Violet (Vivid Purple)
+  '#054241': { hood: '#004B5C', trim: '#00E5FF', glow: '#10B981' }, // Emerald Teal (Teal Cyan)
+  '#4c124b': { hood: '#5C0F3D', trim: '#FF66C2', glow: '#F472B6' }, // Berry Rose (Hot Pink)
+  '#4e2b0a': { hood: '#563500', trim: '#FFBA1A', glow: '#F59E0B' }, // Warm Amber
+};
+
+function deriveMascotTokens(
+  seedHex: string,
+  h: number,
+  chroma: number,
+  isDark: boolean
+): { mascotHood: string; mascotTrim: string; mascotGlow: string } {
+  const normalized = seedHex.trim().toLowerCase();
+  const preset = PRESET_MASCOT_PALETTES[normalized];
+  if (preset) {
+    return {
+      mascotHood: preset.hood,
+      mascotTrim: preset.trim,
+      mascotGlow: preset.glow,
+    };
+  }
+  return {
+    mascotHood: hsl(h, Math.max(46, Math.min(92, chroma + 14)), isDark ? 20 : 18),
+    mascotTrim: hsl(h, Math.max(72, Math.min(98, chroma + 24)), isDark ? 68 : 56),
+    mascotGlow: hsl(h, Math.max(68, Math.min(94, chroma + 18)), isDark ? 56 : 52),
+  };
 }
 
 export function generateMaterialYouTokens(seedHex: string, isDark: boolean): MaterialYouTokens {
@@ -171,6 +206,7 @@ export function generateMaterialYouTokens(seedHex: string, isDark: boolean): Mat
   const neutralSat = Math.min(18, Math.max(6, Math.round(s * 0.16)));
   const secondaryHue = (h + 158) % 360;
   const tertiaryHue = (h + 46) % 360;
+  const mascot = deriveMascotTokens(seedHex, h, chroma, isDark);
 
   if (!isDark) {
     // Ensure strong contrast for primary button background in light mode
@@ -199,6 +235,7 @@ export function generateMaterialYouTokens(seedHex: string, isDark: boolean): Mat
       onSurfaceVariant: '#475569',
       outline: hsl(h, neutralSat, 54),
       outlineVariant: 'rgba(15, 23, 42, 0.09)',
+      ...mascot,
     };
   }
 
@@ -223,6 +260,7 @@ export function generateMaterialYouTokens(seedHex: string, isDark: boolean): Mat
     onSurfaceVariant: '#94a3b8',
     outline: hsl(h, neutralSat, 46),
     outlineVariant: 'rgba(241, 245, 249, 0.11)',
+    ...mascot,
   };
 }
 
@@ -261,6 +299,9 @@ export function applyMaterialYouTheme(
   root.style.setProperty('--md-sys-color-on-surface-variant', tokens.onSurfaceVariant);
   root.style.setProperty('--md-sys-color-outline', tokens.outline);
   root.style.setProperty('--md-sys-color-outline-variant', tokens.outlineVariant);
+  root.style.setProperty('--md-mascot-hood', tokens.mascotHood);
+  root.style.setProperty('--md-mascot-trim', tokens.mascotTrim);
+  root.style.setProperty('--md-mascot-glow', tokens.mascotGlow);
 
   const cardRadius =
     shapeDensity === 'compact' ? '14px' : shapeDensity === 'expressive' ? '26px' : '20px';

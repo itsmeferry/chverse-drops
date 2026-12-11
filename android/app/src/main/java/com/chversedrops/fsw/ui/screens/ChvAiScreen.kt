@@ -1,5 +1,6 @@
 package com.chversedrops.fsw.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -48,16 +49,20 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chversedrops.fsw.R
 import com.chversedrops.fsw.core.designsystem.components.CHVerseDynamicMascot
+import com.chversedrops.fsw.core.designsystem.components.iconRes
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
 import com.chversedrops.fsw.domain.model.AgentTraceStatus
 import com.chversedrops.fsw.domain.model.AirdropProject
+import com.chversedrops.fsw.domain.model.ChvAgentId
 import com.chversedrops.fsw.domain.model.ChvAiOrchestratorPreview
 import com.chversedrops.fsw.domain.model.DraftTaskSuggestion
 
@@ -241,34 +246,50 @@ fun ChvAiScreen(
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = trace.agentName,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                Image(
+                                    painter = painterResource(id = trace.agentId.iconRes()),
+                                    contentDescription = "${trace.agentName} icon",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape),
                                 )
-                                Text(
-                                    text = trace.status.name,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (trace.status == AgentTraceStatus.GUARDED) {
-                                        ChverseStatusColors.verified
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = trace.agentName,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Text(
+                                            text = trace.status.name,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (trace.status == AgentTraceStatus.GUARDED) {
+                                                ChverseStatusColors.verified
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                        )
+                                    }
+                                    Text(
+                                        text = trace.role,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
-                            Text(
-                                text = trace.role,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
                             Text(
                                 text = trace.finding,
                                 style = MaterialTheme.typography.bodySmall,
@@ -342,21 +363,36 @@ fun ChvAiScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = "CHV-Core Executive Synthesis",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Image(
+                                painter = painterResource(id = ChvAgentId.CHV_CORE.iconRes()),
+                                contentDescription = "CHV-Core icon",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape),
+                            )
+                            Text(
+                                text = "CHV-Core Executive Synthesis",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(14.dp),
+                            Image(
+                                painter = painterResource(id = ChvAgentId.CHV_GUARD.iconRes()),
+                                contentDescription = "CHV-Guard icon",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape),
                             )
                             Text(
                                 text = "CHV-Guard Active",
@@ -388,12 +424,25 @@ fun ChvAiScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
-                        text = "CHV-Flow Draft Tasks (User Approval Required)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(id = ChvAgentId.CHV_FLOW.iconRes()),
+                            contentDescription = "CHV-Flow icon",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape),
+                        )
+                        Text(
+                            text = "CHV-Flow Draft Tasks (User Approval Required)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     brief.suggestedTasks.forEach { draft ->
                         val draftKey = "${draft.projectId}:${draft.title}"
                         val isAdded = addedDrafts.contains(draftKey)
