@@ -4,12 +4,13 @@
 
 ---
 
-## 1. Resolved in This Turn
-1. **Onboarding & App UI Visual Fidelity:** All 6 onboarding stages, the 10 in-app UI views, the floating white stadium-pill bottom navbar, and the visual `System`/`Light`/`Dark` Appearance picker were rebuilt to match the Owner's attached reference mockups across both Web and Android Compose.
+## 1. Resolved in Phase 02
+1. **Onboarding & App UI Visual Fidelity:** All 6 onboarding stages, the 10 in-app UI views, the floating white stadium-pill bottom navbar, and the visual `System`/`Light`/`Dark` Appearance picker match the Owner's attached reference mockups across Web and Android Compose.
 2. **600DPI Launcher Pack & Multi-Density Mipmaps:** Extracted `assets/new-preference/03_LAUNCHER_ICON_PACK_HD_600DPI.zip` completely into `android/app/src/main/res/` (`mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}`, `drawable-nodpi`, `mipmap-anydpi-v26`, `values/colors.xml`) and `public/chverse_launcher_master.png`.
+3. **Android 17 (API 37) Debug APK Compilation & Unit Tests:** Added `.github/workflows/android-debug.yml`, aligned AGP `9.1.1` built-in Kotlin and Compose BOM `2026.12.00`, and verified `testDebugUnitTest` + `assembleDebug` (`PASS`, `24.37 MB` APK published under tag `debug-latest`).
 
-## 2. Remaining Environment Blocker
-- **Android Gradle compilation & unit tests (`./gradlew assembleDebug`, `testDebugUnitTest`, `lintDebug`) are `NOT RUN`:** The AI Studio workspace container provides Node.js 22 only and lacks JDK 21, Gradle wrapper runtime, and Android SDK 37 (`compileSdk = 37`). Owner verification in Android Studio or CI is required to compile and run `DomainIntegrityTest` and Compose screens on API 37 + Material 3 `1.5.0`.
+## 2. Remaining Check
+- **Android Lint (`./gradlew lintDebug`):** Still `NOT RUN` inside CI (only `testDebugUnitTest` and `assembleDebug` were executed in `android-debug.yml`). On-device manual QA on Android phone/tablet emulator is also recommended after installing `chverse-drops-debug.apk`.
 
 ## 3. Deferred Backend & Persistence TODOs (Phase 03–05)
 - **Phase 03:** Replace in-memory `LocalTaskRepository` and `LocalTrackerRepository` flows with Room DAOs; implement `BiometricPrompt` + `ProcessLifecycleOwner` auto-lock enforcement; wire optional non-custodial wallet connection (WalletConnect / external approval).
