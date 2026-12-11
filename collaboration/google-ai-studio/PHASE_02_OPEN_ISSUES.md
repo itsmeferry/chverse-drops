@@ -5,12 +5,13 @@
 ---
 
 ## 1. Resolved in Phase 02
-1. **Onboarding & App UI Visual Fidelity:** All 6 onboarding stages, the 10 in-app UI views, the floating white stadium-pill bottom navbar, and the visual `System`/`Light`/`Dark` Appearance picker match the Owner's attached reference mockups across Web and Android Compose.
-2. **600DPI Launcher Pack & Multi-Density Mipmaps:** Extracted `assets/new-preference/03_LAUNCHER_ICON_PACK_HD_600DPI.zip` completely into `android/app/src/main/res/` (`mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}`, `drawable-nodpi`, `mipmap-anydpi-v26`, `values/colors.xml`) and `public/chverse_launcher_master.png`.
-3. **Android 17 (API 37) Debug APK Compilation & Unit Tests:** Added `.github/workflows/android-debug.yml`, aligned AGP `9.1.1` built-in Kotlin and Compose BOM `2026.12.00`, and verified `testDebugUnitTest` + `assembleDebug` (`PASS`, `24.37 MB` APK published under tag `debug-latest`).
+1. **Android Launch Crash Fixed (`android:name=".ChverseApp"`):** Registered `.ChverseApp` in `AndroidManifest.xml` (fixing startup `ClassCastException`), added defensive fallbacks across `MainActivity`, `ChverseTheme`, `PreferencesStorage`, `OnboardingScreen`, and external link launchers, and verified `MainActivity` launch under Robolectric (`MainActivityLaunchTest`).
+2. **Onboarding & App UI Visual Fidelity:** All 6 onboarding stages, 10 in-app UI views, floating white stadium-pill bottom navbar, and `System`/`Light`/`Dark` visual Appearance picker match the Owner's attached reference mockups across Web and Android Compose.
+3. **600DPI Launcher Pack & Multi-Density Mipmaps:** Extracted `assets/new-preference/03_LAUNCHER_ICON_PACK_HD_600DPI.zip` into `android/app/src/main/res/` and `public/chverse_launcher_master.png`.
+4. **Android 17 CI Pipeline Verified:** `testDebugUnitTest`, `lintDebug`, and `assembleDebug` all passed in GitHub Actions (`48826280982`) with `chverse-drops-debug.apk` (`24.37 MB`) published under `debug-latest`.
 
-## 2. Remaining Check
-- **Android Lint (`./gradlew lintDebug`):** Still `NOT RUN` inside CI (only `testDebugUnitTest` and `assembleDebug` were executed in `android-debug.yml`). On-device manual QA on Android phone/tablet emulator is also recommended after installing `chverse-drops-debug.apk`.
+## 2. Remaining Verification
+- **Physical Device / Emulator Interactive Walkthrough:** Unit launch (`MainActivityLaunchTest`) passed under Robolectric SDK 35; Owner on-device installation and visual UI click-through of `chverse-drops-debug.apk` is recommended before Phase 03 sign-off.
 
 ## 3. Deferred Backend & Persistence TODOs (Phase 03–05)
 - **Phase 03:** Replace in-memory `LocalTaskRepository` and `LocalTrackerRepository` flows with Room DAOs; implement `BiometricPrompt` + `ProcessLifecycleOwner` auto-lock enforcement; wire optional non-custodial wallet connection (WalletConnect / external approval).
