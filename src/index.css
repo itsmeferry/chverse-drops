@@ -1,1 +1,56 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --md-sys-color-primary: #0284c7;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d8f3ff;
+  --md-sys-color-on-primary-container: #003549;
+  --md-sys-color-secondary: #0f9d7a;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #d5f7ec;
+  --md-sys-color-on-secondary-container: #063b2d;
+  --md-sys-color-tertiary: #4f46e5;
+  --md-sys-color-tertiary-container: #e8e9ff;
+  --md-sys-color-on-tertiary-container: #181461;
+  --md-sys-color-surface: #f4fafb;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #edf7f9;
+  --md-sys-color-surface-container: #e5f2f5;
+  --md-sys-color-surface-container-high: #dcebef;
+  --md-sys-color-on-surface: #0f172a;
+  --md-sys-color-on-surface-variant: #475569;
+  --md-sys-color-outline: #94a3b8;
+  --md-sys-color-outline-variant: rgba(15, 23, 42, 0.08);
+  --md-shape-card: 22px;
+  --md-shape-pill: 14px;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -108,3 +108,19 @@ Owner reviews the Phase 01 blueprint and provides separate explicit approval bef
 
 ### Explicit non-implementation statement
 No Android source code, Gradle project, backend, wallet integration, AI service, or production airdrop data pipeline was created as part of this repository maintenance.
+
+---
+
+## 10. Android 17 Engine Upgrade & Modern UI Rebuild — 2026-12-11
+
+### Scope
+Owner-authorized rebuild of the web application into a full interactive Material You workspace (`src/`, `server.ts`) and upgrade of the native Android target engine (`android/`) to **Android 17 (API 37)** with **Material 3 Expressive (`1.5.0`)**.
+
+### Key Deliverables
+- **Web App (`src/`, `server.ts`):** Material You dynamic tonal theme engine (`src/theme/materialYou.ts`), Adaptive `AppShell` (Desktop Rail/Sidebar + Mobile Floating Capsule), interactive `Home`, `Explore` (with `ProjectDetailSheet` & `PhishingGuardModal`), `CHVAi` (server-side Gemini `gemini-4-hydrogen` proxy on `/api/chvai`), editable `Tasks` and `Tracker`, plus `Notifications`, `Rewards`, `Profile`, `Settings`, `Community`, `About`, and `Android 17 Specs`.
+- **Android 17 Engine (`android/`):** `compileSdk = 37`, `targetSdk = 37`, `minSdk = 26`, AGP `9.1.1`, Kotlin `2.3.10`, Compose BOM `2026.10.00`, `material3:1.5.0`, `material3-adaptive:1.2.0`, `ChverseTheme.kt` (`MaterialExpressiveTheme` + `dynamicLightColorScheme`/`dynamicDarkColorScheme` + 7 seed presets), `DomainModels.kt`, `UrlPhishingGuard.kt`, and `MainActivity.kt` (`enableEdgeToEdge()`, `NavigationSuiteScaffold`, `enableOnBackInvokedCallback="true"`).
+
+### Verification Status
+- **Web TypeScript (`npm run lint`) & Production Build (`npm run build`):** Verified in this container.
+- **Android Gradle Build (`./gradlew assembleDebug`):** `NOT RUN` (Node.js 22 container does not include Android SDK 37 / Gradle daemon; build directly in Android Studio or Android CI runner).
+

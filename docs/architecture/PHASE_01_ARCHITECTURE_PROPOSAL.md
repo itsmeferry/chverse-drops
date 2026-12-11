@@ -66,15 +66,15 @@ Dokumen ini merupakan rancangan arsitektur resmi **Phase 01** untuk **CHVerse Dr
 
 ## 3. Arsitektur Android Native & Clean Architecture Boundaries
 
-### 3.1 Tech Stack & SDK Guardrails (`MASTER_BUILDER.md` §2 & §6)
-- **Application ID:** `com.chverse.drops` (proyek baru dari nol, nol kode lama)
-- **Language:** Kotlin (Coroutines + Flow / StateFlow)
-- **UI Toolkit:** Jetpack Compose + Material 3 (Material You principles; hanya memakai API stabil pada SDK target yang terkonfirmasi — tidak bergantung pada API Android 17 yang belum dirilis).
-- **Target SDK:** `compileSdk = 35`, `targetSdk = 35`, `minSdk = 26` (dukungan penuh Adaptive Icons `v26` + kompatibilitas ponsel/tablet modern).
-- **Activity Model:** Single-Activity (`MainActivity`) + Jetpack Navigation Compose (`type-safe routes`).
-- **Dependency Injection:** **Manual Constructor DI (`AppContainer`)** pada fase awal (`Phase 02–03`) sesuai `MASTER_BUILDER.md` §6 (*"Dependency injection should be introduced only when supported and justified; avoid unnecessary framework complexity in the initial prototype"*). Migrasi ke Hilt/Koin hanya dilakukan jika kompleksitas dependensi menuntutnya dan disetujui lewat Change-Control Protocol (§10).
-- **Persistence:** Room (cache proyek, tracker, tugas editable, notifikasi) + Jetpack DataStore (preferensi tema, bahasa, consent notifikasi, auto-lock).
-- **Networking:** OkHttp + Retrofit / Ktor Client (HTTPS only, timeouts ketat, response validation).
+### 3.1 Tech Stack & SDK Guardrails (`MASTER_BUILDER.md` §2 & §6 — Upgraded to Android 17)
+- **Application ID:** `com.chverse.drops`
+- **Language & Build:** Kotlin `2.3.10` (Coroutines + Flow / StateFlow), AGP `9.1.1`, Gradle `9.3.1`
+- **UI Toolkit:** Jetpack Compose BOM `2026.10.00` + **Material 3 Expressive (`material3:1.5.0`)** + **Material You Dynamic Color** (`dynamicLightColorScheme` / `dynamicDarkColorScheme` + 6 seed launcher fallbacks) + `material3-adaptive:1.2.0` (`NavigationSuiteScaffold` & `WindowSizeClass`)
+- **Target SDK:** `compileSdk = 37`, `targetSdk = 37` (**Android 17 — Cinnamon Bun**), `minSdk = 26` — mendukung penuh Large-Screen Adaptivity tanpa lock orientasi, Edge-to-Edge default, Predictive Back gesture (`enableOnBackInvokedCallback="true"`), Safer Dynamic Code Loading, serta batas memori `RemoteViews` / `Glance` API 37.
+- **Activity Model:** Single-Activity (`MainActivity`) + Jetpack Navigation Compose (`type-safe routes`) + `core-splashscreen:1.2.0`.
+- **Dependency Injection:** **Manual Constructor DI (`AppContainer`)** pada fase awal (`Phase 02–03`) sesuai `MASTER_BUILDER.md` §6.
+- **Persistence:** Room `2.8.0` (cache proyek, tracker, tugas editable, notifikasi) + Jetpack DataStore `1.2.0` (preferensi tema Material You, seed palette, bahasa, consent notifikasi, auto-lock).
+- **Peripherals & Security:** `androidx.biometric:biometric:1.4.0-alpha02`, `androidx.browser:browser:1.9.0` (Custom Tabs dengan Phishing Guard), `androidx.work:work-runtime-ktx:2.11.0`, `androidx.glance:glance-appwidget:1.2.0`, Ktor Client / OkHttp (HTTPS TLS 1.3 only, `usesCleartextTraffic="false"`).
 
 ### 3.2 Struktur Paket / Modul (Clean Architecture)
 ```text

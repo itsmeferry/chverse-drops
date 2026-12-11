@@ -1,6 +1,6 @@
 {
-  "name": "CHVerse Drops — Phase 01 Architect",
-  "description": "Phase 01 Product Architecture, Decision Log, Audit Report, and Acceptance Matrix for CHVerse Drops (com.chverse.drops).",
+  "name": "CHVerse Drops",
+  "description": "CHVerse Drops — Android 17 Material You Airdrop Intelligence, Explainable Dual-Scoring, CHVAi Analyst & Tracker (com.chverse.drops).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

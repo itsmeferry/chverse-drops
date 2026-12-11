@@ -25,21 +25,15 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-        },
-      },
-      {
-        name: 'copy-project-docs-and-reference-previews',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) return;
-          const distDir = path.resolve(__dirname, 'dist');
           for (const [source, destination] of [
             ['docs', 'docs'],
             ['reference/preview', 'reference/preview'],
           ]) {
             const from = path.resolve(__dirname, source);
             const to = path.resolve(distDir, destination);
-            if (fs.existsSync(from)) fs.cpSync(from, to, { recursive: true, force: true });
+            if (fs.existsSync(distDir) && fs.existsSync(from)) {
+              fs.cpSync(from, to, {recursive: true, force: true});
+            }
           }
         },
       },

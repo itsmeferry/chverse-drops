@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CHVerse Drops</string>
+    <string name="demo_mode_banner">Demo Mode — Sample entries isolated from live feeds</string>
+    <string name="score_disclaimer">Analytical indicators only. High opportunity is not investment advice; low risk does not mean safe.</string>
+</resources>
