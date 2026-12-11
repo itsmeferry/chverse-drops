@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Hood & Body: adapts to Material You colorPrimaryContainer -->
+    <!-- Hood & Body fallback tint for XML; runtime dynamic tint uses CHVerseDynamicMascot Compose -->
     <item>
         <bitmap
             android:src="@drawable/mascot_layer_hood_mask"
-            android:tint="?attr/colorPrimaryContainer" />
+            android:tint="@color/mascot_04_deep_navy_hood" />
     </item>
-    <!-- Inner Hood Trim: adapts to Material You colorPrimary -->
+    <!-- Inner Hood Trim fallback tint for XML -->
     <item>
         <bitmap
             android:src="@drawable/mascot_layer_trim_mask"
-            android:tint="?attr/colorPrimary" />
+            android:tint="@color/mascot_04_deep_navy_trim" />
     </item>
     <!-- Eyes -->
     <item>
