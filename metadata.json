@@ -1,6 +1,6 @@
 {
   "name": "CHVerse Drops",
-  "description": "CHVerse Drops — Android 17 Material You Airdrop Intelligence, Explainable Dual-Scoring, CHVAi Analyst & Tracker (com.chverse.drops).",
+  "description": "CHVerse Drops adalah platform Web3 Airdrop Intelligence bertenaga sistem multi-agent AI untuk menemukan, memverifikasi sumber, menilai peluang vs risiko secara transparan, serta mengatur progres riset airdrop secara aman tanpa wajib menghubungkan wallet.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -151,10 +151,10 @@ export const AppShell: React.FC<AppShellProps> = ({
               className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full lg:hidden"
             >
               <img
-                src="/src/assets/images/chverse_ai_mascot_1796999519893.jpg"
-                alt="Profile avatar"
+                src="/mascot/mascot_chverse_default.png"
+                alt="CHVerse mascot avatar"
                 referrerPolicy="no-referrer"
-                className="h-8 w-8 rounded-full border object-cover"
+                className="h-8 w-8 rounded-full border object-contain bg-[#160F80]/10 p-0.5"
                 style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
               />
             </button>

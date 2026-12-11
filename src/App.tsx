@@ -261,7 +261,9 @@ export default function App() {
             />
           )}
 
-          {activeDest === 'chvai' && <ChvAiView projects={DEMO_PROJECTS} />}
+          {activeDest === 'chvai' && (
+            <ChvAiView projects={DEMO_PROJECTS} onAddTask={handleCreateTask} />
+          )}
 
           {activeDest === 'tasks' && (
             <TasksView

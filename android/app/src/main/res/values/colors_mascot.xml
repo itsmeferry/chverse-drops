@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CHVerse Drops Mascot 11 Official Palettes -->
+    <color name="mascot_01_indigo_hood">#1E018A</color>
+    <color name="mascot_01_indigo_trim">#7C5CFF</color>
+
+    <color name="mascot_02_royal_blue_hood">#003094</color>
+    <color name="mascot_02_royal_blue_trim">#3385FF</color>
+
+    <color name="mascot_03_vivid_purple_hood">#340090</color>
+    <color name="mascot_03_vivid_purple_trim">#9D5CFF</color>
+
+    <color name="mascot_04_deep_navy_hood">#091F54</color>
+    <color name="mascot_04_deep_navy_trim">#00D8FF</color>
+
+    <color name="mascot_05_teal_cyan_hood">#004B5C</color>
+    <color name="mascot_05_teal_cyan_trim">#00E5FF</color>
+
+    <color name="mascot_06_emerald_green_hood">#004B26</color>
+    <color name="mascot_06_emerald_green_trim">#00E676</color>
+
+    <color name="mascot_07_warm_amber_hood">#563500</color>
+    <color name="mascot_07_warm_amber_trim">#FFBA1A</color>
+
+    <color name="mascot_08_crimson_red_hood">#5C0015</color>
+    <color name="mascot_08_crimson_red_trim">#FF2E5B</color>
+
+    <color name="mascot_09_hot_pink_hood">#5C0F3D</color>
+    <color name="mascot_09_hot_pink_trim">#FF66C2</color>
+
+    <color name="mascot_10_soft_lavender_hood">#372B67</color>
+    <color name="mascot_10_soft_lavender_trim">#B39EFF</color>
+
+    <color name="mascot_11_slate_gray_hood">#2B3442</color>
+    <color name="mascot_11_slate_gray_trim">#94A3B8</color>
+</resources>

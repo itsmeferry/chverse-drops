@@ -25,6 +25,11 @@ import {
   Wallet,
 } from 'lucide-react';
 import {
+  APP_DESCRIPTION_FULL,
+  APP_DESCRIPTION_SHORT,
+  APP_PACKAGE_ID,
+  APP_TAGLINE,
+  CHV_AGENTS,
   NotificationItem,
   OFFICIAL_COMMUNITY_LINKS,
   RewardEvent,
@@ -306,13 +311,17 @@ export const ProfileView: React.FC<{
           borderRadius: '26px',
         }}
       >
-        <img
-          src="/src/assets/images/chverse_ai_mascot_1796999519893.jpg"
-          alt="CHVerse researcher avatar"
-          referrerPolicy="no-referrer"
-          className="h-20 w-20 rounded-full border-2 object-cover shadow-md"
+        <div
+          className="flex h-22 w-22 items-center justify-center rounded-full border-2 bg-[#160F80]/10 p-1.5 shadow-md"
           style={{ borderColor: 'var(--md-sys-color-primary)' }}
-        />
+        >
+          <img
+            src="/mascot/mascot_chverse_default.png"
+            alt="Official CHVerse mascot avatar"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-contain"
+          />
+        </div>
         <h1 className="font-display mt-3 text-xl font-bold">CHVerse Member</h1>
         <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
           @chverse_user · Walletless Researcher
@@ -723,8 +732,11 @@ export const AboutView: React.FC = () => (
       <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
         About CHVerse Drops
       </h1>
-      <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-        Package ID: com.chverse.drops · Android 17 (API 37) Material You Workspace
+      <p className="mt-1 text-xs font-medium text-[var(--md-sys-color-primary)]">
+        {APP_TAGLINE}
+      </p>
+      <p className="mt-1 font-mono text-xs text-[var(--md-sys-color-on-surface-variant)]">
+        Package ID: {APP_PACKAGE_ID} · Android 17 (API 37) Material You Workspace
       </p>
     </div>
 
@@ -736,21 +748,68 @@ export const AboutView: React.FC = () => (
         borderRadius: '24px',
       }}
     >
-      <div className="flex items-center gap-2 font-display text-base font-bold">
-        <Info className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
-        <span>Purpose & Non-Financial Pledge</span>
+      <div className="flex items-center gap-3">
+        <img
+          src="/mascot/mascot_chverse_default.png"
+          alt="CHVerse Drops official mascot"
+          referrerPolicy="no-referrer"
+          className="h-12 w-12 rounded-2xl bg-[#160F80]/10 p-1 object-contain"
+        />
+        <div>
+          <div className="flex items-center gap-2 font-display text-base font-bold">
+            <Info className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <span>Identitas & Deskripsi Resmi</span>
+          </div>
+          <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+            {APP_PACKAGE_ID}
+          </p>
+        </div>
       </div>
-      <p className="text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-        CHVerse Drops helps users research, organize, and track potential airdrop ecosystems cleanly. It
-        informs researchers with separated Opportunity and Risk indicators, explicit provenance labels, and
-        verifiable evidence links — never promising rewards, eligibility, or token value.
+
+      <p className="text-xs leading-relaxed font-medium text-[var(--md-sys-color-on-surface)]">
+        {APP_DESCRIPTION_SHORT}
       </p>
+      <p className="text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+        {APP_DESCRIPTION_FULL}
+      </p>
+
+      <div
+        className="border-t pt-4"
+        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+      >
+        <h2 className="font-display text-sm font-bold">Arsitektur 8 Agen AI CHVAi (CHV-* Suite)</h2>
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {CHV_AGENTS.map((agent) => (
+            <div
+              key={agent.id}
+              className="rounded-2xl border p-3 text-xs"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-display font-bold" style={{ color: agent.accentHex }}>
+                  {agent.name}
+                </span>
+                <span className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
+                  {agent.role}
+                </span>
+              </div>
+              <p className="mt-1 leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                {agent.summary}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div
         className="border-t pt-4 text-xs text-[var(--md-sys-color-on-surface-variant)]"
         style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
       >
-        Source code is licensed under Apache License 2.0. Brand artwork, launcher assets, and UI mockups
-        remain governed by NOTICE and docs/ASSET-LICENSE.md.
+        Source code is licensed under Apache License 2.0. Brand artwork, mascot pack, launcher assets,
+        and UI mockups remain governed by NOTICE and docs/ASSET-LICENSE.md.
       </div>
     </section>
   </div>

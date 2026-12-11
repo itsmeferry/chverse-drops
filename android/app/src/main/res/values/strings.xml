@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CHVerse Drops</string>
+    <string name="app_tagline">Your Multi-Agent Airdrop Intelligence Companion.</string>
+    <string name="app_description_short">CHVerse Drops adalah platform Web3 Airdrop Intelligence bertenaga sistem multi-agent AI untuk menemukan, memverifikasi sumber, menilai peluang vs risiko secara transparan, serta mengatur progres riset airdrop secara aman tanpa wajib menghubungkan wallet.</string>
+    <string name="app_description_full">Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops memadukan mesin UI adaptif Android 17 Material You dengan orkestrasi 8 Agen AI CHVAi yang memisahkan Observed Facts, Model Estimates, dan Missing Data. Dilengkapi pelacakan tugas manual, Project Tracker, serta perlindungan Phishing Guard—sepenuhnya walletless-first tanpa pernah meminta seed phrase atau private key.</string>
     <string name="demo_mode_banner">Demo Mode — Sample entries isolated from live feeds</string>
     <string name="score_disclaimer">Analytical indicators only. High opportunity is not investment advice; low risk does not mean safe.</string>
 </resources>

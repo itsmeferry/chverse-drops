@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.chverse.drops"
+    namespace = "com.chversedrops.fsw"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.chverse.drops"
+        applicationId = "com.chversedrops.fsw"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "2.0.0-android17"
+        versionCode = 3
+        versionName = "2.1.0-android17"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

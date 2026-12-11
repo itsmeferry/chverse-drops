@@ -86,8 +86,128 @@ export interface RewardEvent {
   source: 'Task' | 'Check-in' | 'Research';
 }
 
+export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
+export const APP_TAGLINE = 'Your Multi-Agent Airdrop Intelligence Companion.';
+export const APP_DESCRIPTION_SHORT =
+  'CHVerse Drops adalah platform Web3 Airdrop Intelligence bertenaga sistem multi-agent AI untuk menemukan, memverifikasi sumber, menilai peluang vs risiko secara transparan, serta mengatur progres riset airdrop secara aman tanpa wajib menghubungkan wallet.';
+export const APP_DESCRIPTION_FULL =
+  'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops memadukan mesin UI adaptif Android 17 Material You dengan orkestrasi 8 Agen AI CHVAi yang memisahkan Observed Facts, Model Estimates, dan Missing Data. Dilengkapi pelacakan tugas manual, Project Tracker, serta perlindungan Phishing Guard—sepenuhnya walletless-first tanpa pernah meminta seed phrase atau private key.';
+
+export type ChvAgentId =
+  | 'chv-scout'
+  | 'chv-verify'
+  | 'chv-pulse'
+  | 'chv-shield'
+  | 'chv-flow'
+  | 'chv-track'
+  | 'chv-guard'
+  | 'chv-core';
+
+export interface ChvAgentSpec {
+  id: ChvAgentId;
+  name: string;
+  role: string;
+  summary: string;
+  outputContract: string;
+  surface: string;
+  accentHex: string;
+}
+
+export const CHV_AGENTS: ChvAgentSpec[] = [
+  {
+    id: 'chv-scout',
+    name: 'CHV-Scout',
+    role: 'Discovery Scout',
+    summary: 'Memindai kampanye & testnet Web3 terbaru across L1, L2, DeFi, RWA, dan DePIN.',
+    outputContract: 'Candidate project catalog (tagged UNVERIFIED until checked)',
+    surface: 'Home Radar & Explore',
+    accentHex: '#0EA5E9',
+  },
+  {
+    id: 'chv-verify',
+    name: 'CHV-Verify',
+    role: 'Provenance Verifier',
+    summary: 'Memverifikasi domain HTTPS resmi, dokumentasi primer, dan stempel waktu pemeriksaan.',
+    outputContract: '5 provenance labels (VERIFIED · ESTIMATED · DEMO · UNVERIFIED · STALE)',
+    surface: 'All Project Cards & Detail',
+    accentHex: '#10B981',
+  },
+  {
+    id: 'chv-pulse',
+    name: 'CHV-Pulse',
+    role: 'Opportunity Scorer',
+    summary: 'Mengukur kekuatan sinyal peluang & kelengkapan data tanpa menjanjikan profit.',
+    outputContract: 'Opportunity Score 0–100 or "Insufficient data"',
+    surface: 'Explore & Project Detail',
+    accentHex: '#2563EB',
+  },
+  {
+    id: 'chv-shield',
+    name: 'CHV-Shield',
+    role: 'Risk & Anomaly Auditor',
+    summary: 'Mendeteksi anomali domain tiruan, jebakan sybil, tim anonim, dan celah izin kontrak.',
+    outputContract: 'Independent Risk Score 0–100 (0 = low observed risk)',
+    surface: 'Explore & Project Detail',
+    accentHex: '#F43F5E',
+  },
+  {
+    id: 'chv-flow',
+    name: 'CHV-Flow',
+    role: 'Task & Strategy Planner',
+    summary: 'Menyusun draf langkah riset manual yang wajib disetujui user (nol auto-farming).',
+    outputContract: 'Editable draft checklist items + XP estimate',
+    surface: 'Tasks & CHVAi Briefs',
+    accentHex: '#6366F1',
+  },
+  {
+    id: 'chv-track',
+    name: 'CHV-Track',
+    role: 'Deadline & Tracker Monitor',
+    summary: 'Memantau fase campaign aktif, estimasi snapshot, dan peringatan data STALE.',
+    outputContract: 'Tracker phase advisory & freshness reminders',
+    surface: 'Tracker & Notifications',
+    accentHex: '#00B8D9',
+  },
+  {
+    id: 'chv-guard',
+    name: 'CHV-Guard',
+    role: 'Phishing & Payload Guard',
+    summary: 'Menjaga keamanan tautan eksternal (HTTPS-only) dan memblokir pola berbahaya.',
+    outputContract: 'Phishing warning intercept & walletless safety gate',
+    surface: 'Phishing Guard & External Links',
+    accentHex: '#F59E0B',
+  },
+  {
+    id: 'chv-core',
+    name: 'CHV-Core',
+    role: 'Lead Orchestrator',
+    summary: 'Mengorkestrasi 7 agen spesialis & menjaga pagar anti-halusinasi pada setiap jawaban.',
+    outputContract: '4-part brief: Facts · Estimates · Suggestions · Missing Data',
+    surface: 'CHVAi Workspace',
+    accentHex: '#160F80',
+  },
+];
+
+export interface AgentTraceItem {
+  agentName: string;
+  role: string;
+  status: 'COMPLETED' | 'GUARDED' | 'STANDBY';
+  finding: string;
+}
+
+export interface SuggestedDraftTask {
+  title: string;
+  projectId: string;
+  projectName: string;
+  xp: number;
+  rationale: string;
+}
+
 export interface ChvAiResponsePayload {
   summary: string;
+  orchestrationMode?: 'quick' | 'full-audit';
+  agentTraces: AgentTraceItem[];
+  suggestedTasks: SuggestedDraftTask[];
   facts: Array<{ statement: string; source: string; checkedAt: string }>;
   estimates: Array<{ statement: string; method: string; uncertainty: string }>;
   suggestions: Array<{ action: string; rationale: string }>;

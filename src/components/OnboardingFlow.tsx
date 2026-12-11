@@ -170,7 +170,7 @@ const STAGES: OnboardingStageDef[] = [
   {
     id: 1,
     title: 'CHVerse Drops',
-    subtitle: 'Your Airdrop Intelligence Companion',
+    subtitle: 'Your Multi-Agent Airdrop Intelligence Companion.',
     footnote: 'Android 17 Material You · Walletless Research Architecture',
     cta: 'Continue',
     dotIndex: null,
@@ -185,8 +185,9 @@ const STAGES: OnboardingStageDef[] = [
   },
   {
     id: 3,
-    title: 'Powered by CHVAi',
-    subtitle: 'Get AI-powered insights, analysis, and recommendations.',
+    title: 'Powered by 8 CHVAi Agents',
+    subtitle:
+      'CHV-Scout, Verify, Pulse, Shield, Flow, Track, Guard & CHV-Core collaborate transparently.',
     footnote: 'Separates Observed Facts, Model Estimates & Missing Data clearly',
     cta: 'Next',
     dotIndex: 1,
@@ -283,19 +284,26 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           {stage.id === 3 && (
             <div className="relative flex items-center justify-center py-2">
               <div
-                className="absolute h-36 w-36 rounded-full blur-2xl"
+                className="absolute h-40 w-40 rounded-full blur-2xl"
                 style={{
                   background:
-                    'radial-gradient(circle, rgba(56,189,248,0.35), rgba(99,102,241,0.18))',
+                    'radial-gradient(circle, rgba(0,184,217,0.34), rgba(22,15,128,0.22))',
                 }}
               />
-              <img
-                src="/src/assets/images/chverse_ai_mascot_1796999519893.jpg"
-                alt="CHVAi friendly robot mascot"
-                referrerPolicy="no-referrer"
-                className="relative h-40 w-40 rounded-3xl border object-cover shadow-lg"
-                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-              />
+              <div
+                className="relative flex h-40 w-40 items-center justify-center rounded-3xl border p-3 shadow-lg"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              >
+                <img
+                  src="/mascot/mascot_chverse_dynamic_anim.webp"
+                  alt="CHVerse Drops official animated mascot"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-contain"
+                />
+              </div>
             </div>
           )}
           {stage.id === 4 && <StageFourTasksArtwork />}

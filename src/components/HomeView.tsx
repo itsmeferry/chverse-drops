@@ -282,23 +282,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
         >
           <div>
             <div className="flex items-center gap-3.5">
-              <img
-                src="/src/assets/images/chverse_ai_mascot_1796999519893.jpg"
-                alt="CHVerse AI mascot robot"
-                referrerPolicy="no-referrer"
-                className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-sm"
-              />
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#160F80]/10 p-1.5 shadow-sm">
+                <img
+                  src="/mascot/mascot_chverse_dynamic_anim.webp"
+                  alt="Official CHVerse mascot"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-contain"
+                />
+              </div>
               <div>
-                <h2 className="font-display text-base font-bold">Ask CHVAi</h2>
+                <h2 className="font-display text-base font-bold">Ask CHVAi · 8 Agents</h2>
                 <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                  AI Research Assistant
+                  CHV-Scout · Verify · Pulse · Shield · Guard
                 </p>
               </div>
             </div>
 
             <p className="mt-4 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-              Evaluate project evidence coverage, missing data disclosures, and safety warnings via
-              server-side Gemini — separating Observed Facts, Estimates, and Suggestions.
+              Orkestrasi 8 Agen AI CHVAi memisahkan Observed Facts, Model Estimates, Draft Tasks,
+              dan Missing Data secara transparan lewat Gemini server-side.
             </p>
           </div>
 

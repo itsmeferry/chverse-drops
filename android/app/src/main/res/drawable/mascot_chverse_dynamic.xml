@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Hood & Body: adapts to Material You colorPrimaryContainer -->
+    <item>
+        <bitmap
+            android:src="@drawable/mascot_layer_hood_mask"
+            android:tint="?attr/colorPrimaryContainer" />
+    </item>
+    <!-- Inner Hood Trim: adapts to Material You colorPrimary -->
+    <item>
+        <bitmap
+            android:src="@drawable/mascot_layer_trim_mask"
+            android:tint="?attr/colorPrimary" />
+    </item>
+    <!-- Eyes -->
+    <item>
+        <bitmap android:src="@drawable/mascot_layer_eyes" />
+    </item>
+    <!-- Official CHVerse Drops Forehead Emblem -->
+    <item>
+        <bitmap android:src="@drawable/mascot_layer_emblem" />
+    </item>
+</layer-list>

@@ -18,7 +18,8 @@ Be precise, conservative, security-first, and transparent. Do not claim work was
 ## 2. Project identity
 
 - Product: **CHVerse Drops**
-- Application ID: `com.chverse.drops`
+- Application ID: `com.chversedrops.fsw` *(Owner-authorized update from `com.chverse.drops` on `2026-12-11`; debug suffix `.debug`)*
+- Tagline: `Your Multi-Agent Airdrop Intelligence Companion.`
 - Audience: global
 - Platform: native Android phone/tablet app
 - UI toolkit: Kotlin + Jetpack Compose + Material 3
@@ -203,8 +204,5 @@ Do not report “all tests passed” unless test output is provided. If the tool
 ## 12. Current checkpoint
 
 - Phase 01 blueprint: PASS — prepared and documented.
-- Owner approval of the Phase 01 product checkpoint: PENDING.
-- Repository cleanup and governance work: approved and completed separately.
-- Android application implementation: NOT STARTED.
-- Phase 02: LOCKED until the owner explicitly approves the Phase 01 checkpoint and separately authorizes Phase 02.
-- Do not infer approval of Android implementation from approval of repository cleanup, licensing, or documentation work.
+- Owner-authorized Phase 02.5 identity & architecture update (`2026-12-11`): Application ID updated to `com.chversedrops.fsw`, tagline/descriptions updated, official mascot pack integrated, and `CHVAi` expanded to the 8-Agent `CHV-*` mesh (`CHV-Scout`, `CHV-Verify`, `CHV-Pulse`, `CHV-Shield`, `CHV-Flow`, `CHV-Track`, `CHV-Guard`, `CHV-Core`).
+- Phase 02 APK & Web baseline executed and awaiting Owner on-device sign-off before Phase 03.
