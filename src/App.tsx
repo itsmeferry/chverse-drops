@@ -4,6 +4,7 @@ import { AppShell, NavDestination } from './components/AppShell';
 import { ChvAiView } from './components/ChvAiView';
 import { ExploreView } from './components/ExploreView';
 import { HomeView } from './components/HomeView';
+import { OnboardingFlow } from './components/OnboardingFlow';
 import { PhishingGuardModal } from './components/PhishingGuardModal';
 import { ProjectDetailSheet } from './components/ProjectDetailSheet';
 import {
@@ -36,6 +37,7 @@ import {
 } from './theme/materialYou';
 
 const STORAGE_KEYS = {
+  onboardingCompleted: 'chverse_onboarding_completed_v2',
   tasks: 'chverse_tasks_v2',
   tracker: 'chverse_tracker_v2',
   themeMode: 'chverse_theme_mode_v2',
@@ -57,6 +59,12 @@ function readJsonStorage<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('onboarding') === '1') {
+      return false;
+    }
+    return readJsonStorage<boolean>(STORAGE_KEYS.onboardingCompleted, false);
+  });
   const [activeDest, setActiveDest] = useState<NavDestination>('home');
   const [selectedProject, setSelectedProject] = useState<AirdropProject | null>(null);
   const [phishingUrl, setPhishingUrl] = useState<{ url: string; label: string } | null>(null);
@@ -199,6 +207,21 @@ export default function App() {
   const completedTaskXp = tasks.filter((t) => t.completed).reduce((sum, t) => sum + t.xp, 0);
   const unreadNotifications = notifications.filter((n) => !n.read).length;
 
+  const handleCompleteOnboarding = () => {
+    setOnboardingCompleted(true);
+    localStorage.setItem(STORAGE_KEYS.onboardingCompleted, JSON.stringify(true));
+  };
+
+  if (!onboardingCompleted) {
+    return (
+      <OnboardingFlow
+        themeMode={themeMode}
+        onChangeThemeMode={setThemeMode}
+        onComplete={handleCompleteOnboarding}
+      />
+    );
+  }
+
   return (
     <AppShell
       activeDest={activeDest}
@@ -279,7 +302,12 @@ export default function App() {
             <ProfileView
               trackedCount={trackerEntries.length}
               completedTasks={tasks.filter((t) => t.completed).length}
+              projectCount={DEMO_PROJECTS.length}
               onNavigate={setActiveDest}
+              onReplayOnboarding={() => {
+                setOnboardingCompleted(false);
+                localStorage.setItem(STORAGE_KEYS.onboardingCompleted, JSON.stringify(false));
+              }}
             />
           )}
 

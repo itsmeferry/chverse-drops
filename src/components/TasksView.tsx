@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Award, Check, Gem, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AirdropProject, TaskItem } from '../data/chverseData';
 
 interface TasksViewProps {
@@ -45,7 +45,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
     setNewTitle('');
   };
 
-  const radius = 26;
+  const radius = 28;
   const circumference = 2 * Math.PI * radius;
   const strokeOffset = circumference - (completionPct / 100) * circumference;
 
@@ -53,16 +53,16 @@ export const TasksView: React.FC<TasksViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">My Tasks</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">My Tasks</h1>
           <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-            Editable personal farming & research checklist. Progress is tracked manually without auto-farming.
+            Editable personal research checklist. Completion is logged manually without auto-farming.
           </p>
         </div>
 
         <div
-          className="inline-flex rounded-xl border p-1"
+          className="inline-flex rounded-full border p-1 shadow-xs"
           style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-low)',
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
           }}
         >
@@ -71,13 +71,12 @@ export const TasksView: React.FC<TasksViewProps> = ({
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className="min-h-[36px] rounded-lg px-3.5 py-1 text-xs font-semibold capitalize transition-colors"
+              className="min-h-[36px] rounded-full px-4 py-1 text-xs font-semibold capitalize transition-colors"
               style={{
-                backgroundColor:
-                  filter === f ? 'var(--md-sys-color-surface-container-lowest)' : 'transparent',
+                backgroundColor: filter === f ? 'var(--md-sys-color-primary)' : 'transparent',
                 color:
                   filter === f
-                    ? 'var(--md-sys-color-primary)'
+                    ? 'var(--md-sys-color-on-primary)'
                     : 'var(--md-sys-color-on-surface-variant)',
               }}
             >
@@ -87,67 +86,66 @@ export const TasksView: React.FC<TasksViewProps> = ({
         </div>
       </div>
 
-      {/* Completion Ring Banner */}
+      {/* Circular Mint Progress Ring Card matching Attachment 1 */}
       <section
-        className="flex flex-wrap items-center justify-between gap-4 border p-5"
+        className="flex flex-wrap items-center justify-between gap-4 border p-5 shadow-xs"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
           borderColor: 'var(--md-sys-color-outline-variant)',
           borderRadius: 'var(--md-shape-card)',
         }}
       >
-        <div className="flex items-center gap-4">
-          <svg width="68" height="68" viewBox="0 0 68 68" className="shrink-0" aria-hidden="true">
+        <div className="flex flex-1 items-center gap-4">
+          <svg width="72" height="72" viewBox="0 0 72 72" className="shrink-0" aria-hidden="true">
             <circle
-              cx="34"
-              cy="34"
+              cx="36"
+              cy="36"
               r={radius}
               fill="none"
               stroke="var(--md-sys-color-surface-container-high)"
-              strokeWidth="6"
+              strokeWidth="6.5"
             />
             <circle
-              cx="34"
-              cy="34"
+              cx="36"
+              cy="36"
               r={radius}
               fill="none"
-              stroke="var(--md-sys-color-primary)"
-              strokeWidth="6"
+              stroke="#10B981"
+              strokeWidth="6.5"
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={strokeOffset}
-              transform="rotate(-90 34 34)"
+              transform="rotate(-90 36 36)"
               style={{ transition: 'stroke-dashoffset 220ms cubic-bezier(0.16, 1, 0.3, 1)' }}
             />
             <text
-              x="34"
-              y="38"
+              x="36"
+              y="40"
               textAnchor="middle"
               className="fill-current font-mono text-xs font-bold"
             >
               {completionPct}%
             </text>
           </svg>
-          <div>
-            <div className="font-display text-base font-bold">Checklist Progress</div>
+          <div className="min-w-0 flex-1">
+            <div className="font-display text-base font-bold">Complete Your Tasks</div>
             <div className="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)] tabular-nums">
-              {completedCount} of {totalCount} tasks completed
+              {completedCount} of {totalCount} tasks
             </div>
-          </div>
-        </div>
-
-        <div className="text-right tabular-nums">
-          <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">Local Task XP</div>
-          <div className="font-display text-xl font-bold text-[var(--md-sys-color-primary)]">
-            {earnedXp} XP
+            <div className="mt-2.5 h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-200"
+                style={{ width: `${completionPct}%` }}
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Create Task Form */}
+      {/* Add Custom Task Form */}
       <form
         onSubmit={handleAdd}
-        className="flex flex-col gap-3 border p-4 sm:flex-row"
+        className="flex flex-col gap-3 border p-4 shadow-xs sm:flex-row"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
           borderColor: 'var(--md-sys-color-outline-variant)',
@@ -158,7 +156,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
           value={newProjectId}
           onChange={(e) => setNewProjectId(e.target.value)}
           aria-label="Select project for new task"
-          className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold outline-none"
+          className="min-h-[44px] rounded-full border px-4 text-xs font-semibold outline-none"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-low)',
             borderColor: 'var(--md-sys-color-outline-variant)',
@@ -177,7 +175,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="Add a custom checklist item..."
           aria-label="New task title"
-          className="min-h-[44px] flex-1 rounded-xl border px-3.5 text-sm outline-none focus:ring-2"
+          className="min-h-[44px] flex-1 rounded-full border px-4 text-sm outline-none focus:ring-2"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-low)',
             borderColor: 'var(--md-sys-color-outline-variant)',
@@ -187,29 +185,28 @@ export const TasksView: React.FC<TasksViewProps> = ({
         <button
           type="submit"
           disabled={!newTitle.trim()}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-opacity disabled:opacity-50"
-          style={{
-            backgroundColor: 'var(--md-sys-color-primary)',
-            color: 'var(--md-sys-color-on-primary)',
-          }}
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-white shadow-xs transition-opacity disabled:opacity-45"
+          style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
         >
           <Plus className="h-4 w-4" />
           <span>Add Task</span>
         </button>
       </form>
 
-      {/* Task List */}
-      <section
-        className="divide-y border"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
-        }}
-      >
+      {/* Task List Cards */}
+      <section className="space-y-2.5">
+        <h2 className="font-display text-base font-bold">Task List</h2>
+
         {visibleTasks.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">
-            No tasks match the selected filter. Add one above or switch filter tabs.
+          <div
+            className="border p-8 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+              borderRadius: 'var(--md-shape-card)',
+            }}
+          >
+            No tasks match this filter yet. Add a task above or switch filters.
           </div>
         ) : (
           visibleTasks.map((task) => {
@@ -217,26 +214,26 @@ export const TasksView: React.FC<TasksViewProps> = ({
             return (
               <div
                 key={task.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
-                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                className="flex flex-wrap items-center justify-between gap-3 border px-4 py-3.5 shadow-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                  borderRadius: '18px',
+                }}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <button
                     type="button"
                     onClick={() => onToggleTask(task.id)}
                     aria-label={`Mark "${task.title}" as ${task.completed ? 'incomplete' : 'complete'}`}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition-colors"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors"
                     style={{
-                      backgroundColor: task.completed
-                        ? 'var(--md-sys-color-secondary)'
-                        : 'transparent',
-                      borderColor: task.completed
-                        ? 'var(--md-sys-color-secondary)'
-                        : 'var(--md-sys-color-outline)',
+                      backgroundColor: task.completed ? '#10B981' : 'transparent',
+                      borderColor: task.completed ? '#10B981' : 'var(--md-sys-color-outline)',
                       color: '#ffffff',
                     }}
                   >
-                    {task.completed && <Check className="h-3.5 w-3.5" />}
+                    {task.completed && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                   </button>
 
                   <div className="min-w-0 flex-1">
@@ -255,17 +252,14 @@ export const TasksView: React.FC<TasksViewProps> = ({
                           type="text"
                           value={editingTitle}
                           onChange={(e) => setEditingTitle(e.target.value)}
-                          className="min-h-[36px] flex-1 rounded-lg border px-2.5 text-sm outline-none"
+                          className="min-h-[36px] flex-1 rounded-full border px-3 text-sm outline-none"
                           style={{ borderColor: 'var(--md-sys-color-primary)' }}
                           autoFocus
                         />
                         <button
                           type="submit"
-                          className="rounded-lg px-3 text-xs font-semibold"
-                          style={{
-                            backgroundColor: 'var(--md-sys-color-primary)',
-                            color: 'var(--md-sys-color-on-primary)',
-                          }}
+                          className="rounded-full px-4 text-xs font-semibold text-white"
+                          style={{ backgroundColor: 'var(--md-sys-color-primary)' }}
                         >
                           Save
                         </button>
@@ -275,18 +269,14 @@ export const TasksView: React.FC<TasksViewProps> = ({
                         <div
                           className={`truncate text-sm font-medium ${
                             task.completed
-                              ? 'line-through text-[var(--md-sys-color-on-surface-variant)]'
+                              ? 'text-[var(--md-sys-color-on-surface-variant)] line-through'
                               : ''
                           }`}
                         >
                           {task.title}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                          <span>{task.projectName}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{task.dueLabel}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">+{task.xp} XP</span>
+                        <div className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                          {task.projectName} · {task.dueLabel}
                         </div>
                       </>
                     )}
@@ -294,7 +284,10 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 </div>
 
                 {!isEditing && (
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="font-mono text-xs font-bold tabular-nums text-[var(--md-sys-color-primary)]">
+                      +{task.xp} XP
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -302,7 +295,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                         setEditingTitle(task.title);
                       }}
                       aria-label={`Edit task ${task.title}`}
-                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[var(--md-sys-color-on-surface-variant)] hover:bg-black/5 dark:hover:bg-white/10"
+                      className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] hover:bg-black/5 dark:hover:bg-white/10"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -310,7 +303,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                       type="button"
                       onClick={() => onDeleteTask(task.id)}
                       aria-label={`Delete task ${task.title}`}
-                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-rose-500 hover:bg-rose-500/10"
+                      className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full text-rose-500 hover:bg-rose-500/10"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -320,6 +313,44 @@ export const TasksView: React.FC<TasksViewProps> = ({
             );
           })
         )}
+      </section>
+
+      {/* Soft Mint "Great Job!" Card + Total Rewards Footer matching Attachment 1 */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+        <div
+          className="flex items-center gap-3.5 border p-4 sm:col-span-7"
+          style={{
+            backgroundColor: 'var(--md-sys-color-secondary-container)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            borderRadius: '20px',
+            color: 'var(--md-sys-color-on-secondary-container)',
+          }}
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs">
+            <Award className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="font-display text-sm font-bold">Great Job!</div>
+            <div className="text-xs tabular-nums opacity-90">
+              You earned +{earnedXp} XP from completed checklist tasks
+            </div>
+          </div>
+        </div>
+
+        <div
+          className="flex items-center justify-between border px-5 py-4 shadow-xs sm:col-span-5"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            borderRadius: '20px',
+          }}
+        >
+          <span className="text-sm font-semibold">Total Rewards</span>
+          <span className="flex items-center gap-1.5 font-mono text-base font-bold tabular-nums text-[var(--md-sys-color-primary)]">
+            <Gem className="h-4 w-4" />
+            <span>{earnedXp} XP</span>
+          </span>
+        </div>
       </section>
     </div>
   );

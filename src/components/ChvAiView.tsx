@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { AlertCircle, Bot, Loader2, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Bot, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import { AirdropProject, ChvAiResponsePayload } from '../data/chverseData';
 
 interface ChvAiViewProps {
   projects: AirdropProject[];
 }
 
-const QUICK_PROMPTS = [
-  'Analyze Nova Network evidence coverage and missing data risks',
-  'Compare Orbit Layer vs MintForge security & transparency posture',
-  'What red flags indicate an unverified or phishing airdrop campaign?',
+const POPULAR_QUESTIONS = [
+  'What are the top sample airdrop signals right now?',
+  'Is Nova Network legit and what data is verified vs missing?',
+  'Compare Orbit Layer vs MintForge security posture',
+  'What red flags indicate an unverified or phishing campaign?',
 ];
 
 export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects }) => {
@@ -23,19 +24,22 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects }) => {
       'CHVAi separates every research response into Observed Facts, Model Estimates, and Actionable Suggestions while explicitly flagging missing data.',
     facts: [
       {
-        statement: 'Nova Network is currently stored as a DEMO provenance sample with 86% opportunity evidence coverage.',
+        statement:
+          'Nova Network is currently stored as a DEMO provenance sample with 86% opportunity evidence coverage.',
         source: 'CHVerse Local Blueprint Registry',
         checkedAt: '2026-12-11 05:45 UTC',
       },
       {
-        statement: 'Zenith Protocol has 28% coverage and therefore displays "Insufficient data" instead of a fabricated score.',
+        statement:
+          'Zenith Protocol has 28% coverage and therefore displays "Insufficient data" instead of a fabricated score.',
         source: 'CHVerse Scoring Guard v1.1',
         checkedAt: '2026-12-09 11:00 UTC',
       },
     ],
     estimates: [
       {
-        statement: 'Estimated snapshot window for sample entry MintForge is ~25 days based on governance cadence.',
+        statement:
+          'Estimated snapshot window for sample entry MintForge is ~25 days based on governance cadence.',
         method: 'Calendar cadence heuristic',
         uncertainty: 'High — official snapshot dates can shift without prior notice.',
       },
@@ -110,128 +114,136 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects }) => {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
+      {/* Radial Ask CHVAi Orb Hero matching Attachment 1 & 2 */}
       <section
-        className="flex flex-col gap-5 border p-6 sm:flex-row sm:items-center sm:justify-between"
+        className="relative overflow-hidden border p-6 text-center shadow-xs sm:p-8"
         style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          background:
+            'radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-tertiary) 10%, transparent) 42%, var(--md-sys-color-surface-container-lowest) 82%)',
           borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
+          borderRadius: '28px',
         }}
       >
-        <div className="flex items-center gap-4">
-          <img
-            src="/src/assets/images/chverse_ai_mascot_1796999519893.jpg"
-            alt="CHVAi Analyst mascot"
-            referrerPolicy="no-referrer"
-            className="h-16 w-16 shrink-0 rounded-2xl object-cover"
-          />
-          <div>
-            <div className="flex items-center gap-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-              <span>CHVAi Research Engine</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono font-semibold text-[var(--md-sys-color-primary)]">
-                {response.mode === 'live-gemini' ? 'GEMINI SERVER PROXY' : 'STRUCTURED PREVIEW'}
-              </span>
-            </div>
-            <h1 className="font-display mt-1 text-2xl font-bold">CHVAi Analyst</h1>
-            <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-              Separates Observed Facts, Model Estimates, Suggestions, and Missing Data transparently.
-            </p>
+        <div className="mx-auto flex max-w-xl flex-col items-center">
+          <div
+            className="flex h-16 w-16 items-center justify-center rounded-2xl shadow-[0_14px_30px_-8px_rgba(37,99,235,0.45)]"
+            style={{
+              background: 'linear-gradient(135deg, #160F80 0%, #2563EB 60%, #00B8D9 100%)',
+            }}
+          >
+            <Sparkles className="h-8 w-8 text-cyan-200" />
           </div>
+
+          <h1 className="font-display mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+            Ask CHVAi
+          </h1>
+          <p className="mt-1.5 text-xs text-[var(--md-sys-color-on-surface-variant)] sm:text-sm">
+            Your AI Research Assistant for Web3 Opportunities
+          </p>
+
+          {/* Context Project Selector */}
+          <div className="mt-4 flex items-center gap-2">
+            <label
+              htmlFor="chvai-project"
+              className="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]"
+            >
+              Project Context:
+            </label>
+            <select
+              id="chvai-project"
+              value={selectedProjectId}
+              onChange={(e) => setSelectedProjectId(e.target.value)}
+              className="min-h-[36px] rounded-full border px-3.5 text-xs font-semibold outline-none"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.provenance})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Pill Search Input with Circular Send Arrow matching Attachment 1 */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAnalyze();
+            }}
+            className="mt-5 flex w-full items-center gap-2 rounded-full border p-1.5 pl-4 shadow-sm"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          >
+            <input
+              type="text"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Ask anything..."
+              aria-label="Ask CHVAi research question"
+              className="min-h-[42px] flex-1 bg-transparent text-sm outline-none"
+            />
+            <button
+              type="submit"
+              disabled={loading || !prompt.trim()}
+              aria-label="Send question to CHVAi"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-transform active:scale-95 disabled:opacity-45"
+              style={{ background: 'linear-gradient(135deg, #00B8D9 0%, #2563EB 100%)' }}
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowRight className="h-4 w-4" />
+              )}
+            </button>
+          </form>
+
+          {errorMsg && (
+            <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-left text-xs text-amber-700 dark:text-amber-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Prompt Composer */}
-      <section
-        className="space-y-4 border p-5"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
-        }}
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label htmlFor="chvai-project" className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">
-            Context Project:
-          </label>
-          <select
-            id="chvai-project"
-            value={selectedProjectId}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="min-h-[40px] rounded-xl border px-3 text-xs font-semibold outline-none"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-            }}
-          >
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.provenance})
-              </option>
-            ))}
-          </select>
+      {/* Popular Questions List matching Attachment 1 */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-base font-bold">Popular Questions</h2>
+          <span className="font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)]">
+            {response.mode === 'live-gemini' ? 'GEMINI SERVER PROXY' : 'STRUCTURED PREVIEW'}
+          </span>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleAnalyze();
-          }}
-          className="flex flex-col gap-3 sm:flex-row"
-        >
-          <input
-            type="text"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask CHVAi to evaluate risk, missing data, or verification steps..."
-            aria-label="Ask CHVAi research question"
-            className="min-h-[48px] flex-1 rounded-xl border px-4 text-sm outline-none focus:ring-2"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-            }}
-          />
-          <button
-            type="submit"
-            disabled={loading || !prompt.trim()}
-            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold transition-opacity disabled:opacity-50"
-            style={{
-              backgroundColor: 'var(--md-sys-color-primary)',
-              color: 'var(--md-sys-color-on-primary)',
-            }}
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            <span>{loading ? 'Analyzing...' : 'Run Analysis'}</span>
-          </button>
-        </form>
-
-        <div className="flex flex-wrap gap-2">
-          {QUICK_PROMPTS.map((qp) => (
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          {POPULAR_QUESTIONS.map((q) => (
             <button
-              key={qp}
+              key={q}
               type="button"
-              onClick={() => handleAnalyze(qp)}
-              className="min-h-[38px] rounded-xl border px-3 py-1.5 text-left text-xs transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              onClick={() => handleAnalyze(q)}
+              className="flex items-center justify-between gap-3 border px-4 py-3.5 text-left text-xs font-medium shadow-xs transition-all hover:-translate-y-0.5"
               style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
                 borderColor: 'var(--md-sys-color-outline-variant)',
-                color: 'var(--md-sys-color-on-surface-variant)',
+                borderRadius: '18px',
               }}
             >
-              {qp}
+              <span className="flex items-center gap-2.5">
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+                <span>{q}</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
             </button>
           ))}
         </div>
-
-        {errorMsg && (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
       </section>
 
-      {/* Structured 3-Part Brief + Missing Data */}
+      {/* Structured 4-Part Analytical Output (Facts / Estimates / Suggestions / Missing Data) */}
       <section className="space-y-4">
         <div
           className="border p-5"
@@ -244,15 +256,14 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects }) => {
         >
           <div className="flex items-center gap-2 text-xs font-semibold">
             <Bot className="h-4 w-4" />
-            <span>Executive Brief</span>
+            <span>Executive Summary</span>
           </div>
           <p className="mt-2 text-sm leading-relaxed">{response.summary}</p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* 1. Observed Facts */}
           <div
-            className="border p-5"
+            className="border p-5 shadow-xs"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
@@ -278,9 +289,8 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects }) => {
             </div>
           </div>
 
-          {/* 2. Model Estimates */}
           <div
-            className="border p-5"
+            className="border p-5 shadow-xs"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
@@ -306,9 +316,8 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects }) => {
             </div>
           </div>
 
-          {/* 3. Actionable Suggestions */}
           <div
-            className="border p-5"
+            className="border p-5 shadow-xs"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
@@ -333,9 +342,8 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects }) => {
             </div>
           </div>
 
-          {/* 4. Missing Data & Why It Matters */}
           <div
-            className="border p-5"
+            className="border p-5 shadow-xs"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',

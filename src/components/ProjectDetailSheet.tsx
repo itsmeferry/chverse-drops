@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ExternalLink, Plus, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ExternalLink, Plus, ShieldCheck, Share2 } from 'lucide-react';
 import {
   AirdropProject,
   formatUtcTimestamp,
   PROVENANCE_META,
   SCORE_DISCLAIMER,
 } from '../data/chverseData';
+import { ProjectAvatar } from './ProjectAvatar';
 
 interface ProjectDetailSheetProps {
   project: AirdropProject | null;
@@ -32,170 +33,190 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-detail-title"
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden shadow-2xl"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
+          borderRadius: '28px',
         }}
       >
-        {/* Header */}
+        {/* Deep Blue Gradient Hero Banner matching Attachment 1 Nova Network Detail */}
         <div
-          className="flex items-start justify-between gap-4 border-b px-6 py-4"
-          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+          className="relative px-5 pb-10 pt-4 text-white"
+          style={{
+            background: 'radial-gradient(circle at 50% 45%, #1D4ED8 0%, #0F2366 68%, #091540 100%)',
+          }}
         >
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className={`font-mono font-semibold ${prov.toneClass}`}>{prov.label}</span>
-              <span className="text-[var(--md-sys-color-on-surface-variant)]" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[var(--md-sys-color-on-surface-variant)]">
-                {project.category} · {project.network}
-              </span>
-            </div>
-            <h2 id="project-detail-title" className="font-display mt-1 text-xl font-bold">
-              {project.name}
-            </h2>
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Back"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-xs hover:bg-white/20"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onInspectUrl(project.officialUrl, `${project.name} Official Portal`)}
+              aria-label="Inspect official link"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-xs hover:bg-white/20"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close project detail"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--md-sys-color-on-surface-variant)] hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="mt-2 flex flex-col items-center justify-center">
+            <ProjectAvatar projectId={project.id} name={project.name} size="lg" />
+          </div>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          {/* Dual Score Strip */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div
-              className="border p-4"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-                borderRadius: 'var(--md-shape-pill)',
-              }}
-            >
-              <div className="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">
-                Opportunity Score
+        {/* Overlapping Curved Content Body */}
+        <div
+          className="-mt-6 flex-1 space-y-5 overflow-y-auto px-6 pb-6 pt-5"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderTopLeftRadius: '26px',
+            borderTopRightRadius: '26px',
+          }}
+        >
+          {/* Title & Provenance Row */}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 id="project-detail-title" className="font-display text-2xl font-bold">
+                  {project.name}
+                </h2>
+                <span className="text-xs text-[var(--md-sys-color-on-surface-variant)]" aria-hidden="true">
+                  ·
+                </span>
+                <span className={`font-mono text-xs font-bold ${prov.toneClass}`}>{prov.label}</span>
               </div>
-              <div className="font-display mt-1 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                {project.opportunityScore.value !== null
-                  ? `${project.opportunityScore.value} / 100`
-                  : 'Insufficient data'}
-              </div>
-              <div className="mt-1 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                {project.opportunityScore.directionNote}
-              </div>
-            </div>
-
-            <div
-              className="border p-4"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-                borderRadius: 'var(--md-shape-pill)',
-              }}
-            >
-              <div className="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">
-                Observed Risk Score
-              </div>
-              <div className="font-display mt-1 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
-                {project.riskScore.value !== null
-                  ? `${project.riskScore.value} / 100`
-                  : 'Insufficient data'}
-              </div>
-              <div className="mt-1 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                {project.riskScore.directionNote}
-              </div>
+              <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                {project.shortTagline}
+              </p>
             </div>
           </div>
 
-          {/* Section Tabs */}
+          {/* Overview / Tasks / Evidence Tabs matching Attachment 1 */}
           <div
-            className="inline-flex rounded-xl border p-1"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-            }}
+            className="flex items-center gap-6 border-b"
+            style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
           >
-            {(['overview', 'tasks', 'evidence'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className="min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition-colors"
-                style={{
-                  backgroundColor:
-                    activeTab === tab ? 'var(--md-sys-color-surface-container-lowest)' : 'transparent',
-                  color:
-                    activeTab === tab
-                      ? 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-on-surface-variant)',
-                }}
-              >
-                {tab}
-              </button>
-            ))}
+            {(['overview', 'tasks', 'evidence'] as const).map((tab) => {
+              const active = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  className={`pb-2.5 text-xs font-semibold capitalize transition-colors ${
+                    active
+                      ? 'border-b-2 border-[var(--md-sys-color-primary)] text-[var(--md-sys-color-primary)]'
+                      : 'text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]'
+                  }`}
+                >
+                  {tab === 'evidence' ? 'Evidence' : tab}
+                </button>
+              );
+            })}
           </div>
 
           {activeTab === 'overview' && (
             <div className="space-y-4">
-              <p className="text-sm leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-                {project.overview}
-              </p>
+              <div>
+                <h3 className="font-display text-sm font-bold">Project Overview</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                  {project.overview}
+                </p>
+              </div>
 
-              <div className="grid grid-cols-3 gap-3 border-y py-3.5 text-center tabular-nums" style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}>
+              {/* 3-Stat Strip matching Attachment 1 */}
+              <div
+                className="grid grid-cols-3 gap-3 border-y py-3.5 text-center tabular-nums"
+                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+              >
                 <div>
-                  <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">Total Raise</div>
+                  <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                    Total Raise
+                  </div>
                   <div className="mt-0.5 text-xs font-bold">
                     {project.totalRaiseDisplay ?? 'Not disclosed'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">Followers</div>
+                  <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                    Followers
+                  </div>
                   <div className="mt-0.5 text-xs font-bold">
                     {project.followersDisplay ?? 'Unknown'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">Deadline</div>
-                  <div className="mt-0.5 text-xs font-bold">
-                    {project.estimatedDeadline ?? 'Unknown'}
+                  <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                    Category
+                  </div>
+                  <div className="mt-0.5 text-xs font-bold">{project.category}</div>
+                </div>
+              </div>
+
+              {/* Separated Opportunity & Risk Indicators */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div
+                  className="border p-3.5"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    borderColor: 'var(--md-sys-color-outline-variant)',
+                    borderRadius: '18px',
+                  }}
+                >
+                  <div className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
+                    Opportunity Score ({project.opportunityScore.dataCoveragePercent}% cov)
+                  </div>
+                  <div className="font-display mt-1 text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {project.opportunityScore.value !== null
+                      ? `${project.opportunityScore.value} / 100`
+                      : 'Insufficient data'}
+                  </div>
+                </div>
+                <div
+                  className="border p-3.5"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    borderColor: 'var(--md-sys-color-outline-variant)',
+                    borderRadius: '18px',
+                  }}
+                >
+                  <div className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
+                    Observed Risk ({project.riskScore.confidenceLevel})
+                  </div>
+                  <div className="font-display mt-1 text-xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                    {project.riskScore.value !== null
+                      ? `${project.riskScore.value} / 100`
+                      : 'Insufficient data'}
                   </div>
                 </div>
               </div>
 
-              <div>
-                <h3 className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">
-                  Key Observations
-                </h3>
-                <ul className="mt-2 space-y-2 text-xs">
-                  {project.keyFeatures.map((feat, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="space-y-2 text-xs">
+                {project.keyFeatures.map((feat, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
 
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => onInspectUrl(project.officialUrl, `${project.name} Official Portal`)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                 >
                   <span>Visit Portal (Phishing Guard)</span>
@@ -204,7 +225,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => onInspectUrl(project.docsUrl, `${project.name} Documentation`)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                 >
                   <span>Inspect Docs</span>
@@ -217,8 +238,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
           {activeTab === 'tasks' && (
             <div className="space-y-3">
               <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                Add research or testnet tasks directly to your editable personal checklist. No automated
-                wallet signing occurs.
+                Add manual research tasks to your editable checklist. Zero automated wallet signing occurs.
               </p>
               {project.suggestedTasks.map((t) => (
                 <div
@@ -227,7 +247,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                   style={{
                     backgroundColor: 'var(--md-sys-color-surface-container-low)',
                     borderColor: 'var(--md-sys-color-outline-variant)',
-                    borderRadius: 'var(--md-shape-pill)',
+                    borderRadius: '18px',
                   }}
                 >
                   <div>
@@ -239,14 +259,14 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => onAddTask(project, t.title, t.xp)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold"
                     style={{
                       backgroundColor: 'var(--md-sys-color-primary-container)',
                       color: 'var(--md-sys-color-on-primary-container)',
                     }}
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Add Task</span>
+                    <span>Add</span>
                   </button>
                 </div>
               ))}
@@ -260,7 +280,7 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                 style={{
                   backgroundColor: 'var(--md-sys-color-surface-container-low)',
                   borderColor: 'var(--md-sys-color-outline-variant)',
-                  borderRadius: 'var(--md-shape-pill)',
+                  borderRadius: '18px',
                 }}
               >
                 <div className="flex items-center gap-2 font-semibold">
@@ -276,36 +296,31 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
                 </div>
               </div>
 
-              <div>
-                <h4 className="font-semibold text-[var(--md-sys-color-on-surface-variant)]">
-                  Cited Evidence Links
-                </h4>
-                {project.opportunityScore.evidenceLinks.length === 0 ? (
-                  <p className="mt-2 text-[var(--md-sys-color-on-surface-variant)]">
-                    No verified evidence links attached yet.
-                  </p>
-                ) : (
-                  <div className="mt-2 space-y-2">
-                    {project.opportunityScore.evidenceLinks.map((link, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => onInspectUrl(link.url, link.label)}
-                        className="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/10"
-                        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                      >
-                        <div>
-                          <div className="font-semibold">{link.label}</div>
-                          <div className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                            Checked {formatUtcTimestamp(link.checkedAtUtc)}
-                          </div>
+              {project.opportunityScore.evidenceLinks.length === 0 ? (
+                <p className="text-[var(--md-sys-color-on-surface-variant)]">
+                  No verified primary links attached yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {project.opportunityScore.evidenceLinks.map((link, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => onInspectUrl(link.url, link.label)}
+                      className="flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left hover:bg-black/5 dark:hover:bg-white/10"
+                      style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                    >
+                      <div>
+                        <div className="font-semibold">{link.label}</div>
+                        <div className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                          Checked {formatUtcTimestamp(link.checkedAtUtc)}
                         </div>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      </div>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <p className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
                 {SCORE_DISCLAIMER}
@@ -314,25 +329,19 @@ export const ProjectDetailSheet: React.FC<ProjectDetailSheetProps> = ({
           )}
         </div>
 
-        {/* Sticky Footer Action */}
+        {/* Bottom Blue Pill CTA matching Attachment 1 */}
         <div
-          className="flex items-center justify-between gap-3 border-t px-6 py-4"
+          className="border-t px-6 py-4"
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
-          <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-            Walletless Tracking · No Keys Required
-          </div>
           <button
             type="button"
             disabled={isTracked}
             onClick={() => onAddToTracker(project)}
-            className="min-h-[44px] rounded-xl px-5 py-2 text-xs font-semibold transition-opacity disabled:opacity-60"
-            style={{
-              backgroundColor: 'var(--md-sys-color-primary)',
-              color: 'var(--md-sys-color-on-primary)',
-            }}
+            className="min-h-[48px] w-full rounded-full px-6 text-sm font-semibold text-white shadow-md transition-opacity disabled:opacity-55"
+            style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
           >
-            {isTracked ? 'Already in Tracker' : 'Add to My Tracker'}
+            {isTracked ? 'Already in My Tracker' : 'Track Airdrop Project'}
           </button>
         </div>
       </div>

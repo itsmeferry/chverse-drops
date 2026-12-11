@@ -17,8 +17,12 @@ work = "2.11.0"
 glance = "1.2.0"
 serialization = "1.9.0"
 coroutines = "1.10.2"
+windowCore = "1.4.0"
+junit = "4.13.2"
 
 [libraries]
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-window-core = { group = "androidx.window", name = "window-core", version.ref = "windowCore" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
