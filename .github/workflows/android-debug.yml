@@ -1,4 +1,4 @@
-name: Android 17 Debug APK Build
+name: Android 17 Debug & Release APK Build
 
 on:
   push:
@@ -12,8 +12,8 @@ permissions:
   contents: write
 
 jobs:
-  android-debug:
-    name: Build & Publish Android 17 Debug APK
+  android-build:
+    name: Build & Publish Android 17 Debug + Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -45,42 +45,120 @@ jobs:
           echo "Installing platforms;android-37.0 and $BUILD_TOOLS"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.0" "$BUILD_TOOLS"
 
+      - name: Configure Release Signing Keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS_SECRET: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD_SECRET: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/chverse-release.jks"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "RELEASE_STORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$RELEASE_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS_SECRET" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD_SECRET" >> "$GITHUB_ENV"
+            echo "RELEASE_SIGNING_MODE=owner-keystore" >> "$GITHUB_ENV"
+          else
+            CI_PASS="chverse-ci-release-signing"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storepass "$CI_PASS" \
+              -keypass "$CI_PASS" \
+              -alias chverse_ci_release \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -dname "CN=CHVerse Drops CI, OU=Mobile, O=CHVerse, C=ID"
+            echo "RELEASE_STORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=chverse_ci_release" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
+            echo "RELEASE_SIGNING_MODE=ci-preview-keystore" >> "$GITHUB_ENV"
+          fi
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 'current'
 
-      - name: Run Unit Tests, Lint & Assemble Debug + Release APK
+      - name: Read Version Name & Validate Stage Rule
+        run: |
+          VERSION_NAME=$(grep -E 'versionName\s*=' android/app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "APP_VERSION=$VERSION_NAME" >> "$GITHUB_ENV"
+          if [[ "$VERSION_NAME" =~ ^0\.0\.[1-9][0-9]*-beta$|^0\.1\.0-beta$ ]]; then
+            echo "RELEASE_CHANNEL=Beta ($VERSION_NAME)" >> "$GITHUB_ENV"
+          elif [[ "$VERSION_NAME" =~ ^0\.[1-9][0-9]*\.[0-9]+-alpha$|^1\.0\.0-alpha$ ]]; then
+            echo "RELEASE_CHANNEL=Alpha ($VERSION_NAME)" >> "$GITHUB_ENV"
+          elif [[ "$VERSION_NAME" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]; then
+            echo "RELEASE_CHANNEL=Production Release ($VERSION_NAME)" >> "$GITHUB_ENV"
+          else
+            echo "Invalid versionName '$VERSION_NAME'. Expected 0.0.1-beta..0.1.0-beta, 0.1.0-alpha..1.0.0-alpha, or 1.0.0+"
+            exit 1
+          fi
+
+      - name: Run Unit Tests, Lint & Assemble Debug + Signed Release APK
         working-directory: android
         run: gradle testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon --stacktrace
 
-      - name: Rename Debug APK
+      - name: Stage Debug & Signed Release APKs
         run: |
-          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK_PATH"
-          cp "$APK_PATH" chverse-drops-debug.apk
-          ls -lh chverse-drops-debug.apk
+          DEBUG_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$DEBUG_APK"
+          test -f "$RELEASE_APK"
+          cp "$DEBUG_APK" "chverse-drops-debug.apk"
+          cp "$RELEASE_APK" "chverse-drops-v${APP_VERSION}-release.apk"
+          cp "$RELEASE_APK" "chverse-drops-release.apk"
+          ls -lh chverse-drops-*.apk
 
-      - name: Upload Debug APK Artifact
+      - name: Upload APK Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: chverse-drops-debug-apk
-          path: chverse-drops-debug.apk
+          name: chverse-drops-apks-v${{ env.APP_VERSION }}
+          path: |
+            chverse-drops-debug.apk
+            chverse-drops-release.apk
+            chverse-drops-v${{ env.APP_VERSION }}-release.apk
           if-no-files-found: error
 
-      - name: Publish Pre-release Debug APK on GitHub Releases
+      - name: Publish Versioned Release & Debug APK on GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="debug-latest"
-          NOTES="Automated Android 17 (API 37) Debug Test APK built from commit ${GITHUB_SHA::7}."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" chverse-drops-debug.apk --clobber
-            gh release edit "$TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+          TAG="v${APP_VERSION}"
+          if [[ "$APP_VERSION" == *"-beta"* || "$APP_VERSION" == *"-alpha"* ]]; then
+            PRE_FLAG="--prerelease"
           else
-            gh release create "$TAG" chverse-drops-debug.apk \
-              --title "CHVerse Drops — Android 17 Debug Test APK" \
+            PRE_FLAG=""
+          fi
+          NOTES=$(printf '%s\n' \
+            "## CHVerse Drops v${APP_VERSION} (${RELEASE_CHANNEL})" \
+            "" \
+            "- Signed Release APK: \`chverse-drops-v${APP_VERSION}-release.apk\` (\`${RELEASE_SIGNING_MODE}\`)" \
+            "- Debug APK: \`chverse-drops-debug.apk\`" \
+            "- Commit: \`${GITHUB_SHA::7}\`" \
+            "- Changelog:" \
+            "  - Full UI & feature parity across Preview, Web, Debug APK, and R8-minified Release APK." \
+            "  - Built-in APK Updater (About CHVerse Drops) with real-time update notifications." \
+            "  - Notification swipe actions (swipe right to remove, swipe left to archive) & Clear All.")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "chverse-drops-v${APP_VERSION}-release.apk" chverse-drops-release.apk chverse-drops-debug.apk --clobber
+            gh release edit "$TAG" --title "CHVerse Drops v${APP_VERSION}" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" "chverse-drops-v${APP_VERSION}-release.apk" chverse-drops-release.apk chverse-drops-debug.apk \
+              --title "CHVerse Drops v${APP_VERSION}" \
               --notes "$NOTES" \
+              $PRE_FLAG \
+              --target "$GITHUB_SHA"
+          fi
+
+          if gh release view "debug-latest" >/dev/null 2>&1; then
+            gh release upload "debug-latest" chverse-drops-debug.apk chverse-drops-release.apk --clobber
+            gh release edit "debug-latest" --notes "Latest CI build v${APP_VERSION} (${GITHUB_SHA::7})." --target "$GITHUB_SHA"
+          else
+            gh release create "debug-latest" chverse-drops-debug.apk chverse-drops-release.apk \
+              --title "CHVerse Drops — Latest Debug & Release Test APKs" \
+              --notes "Latest CI build v${APP_VERSION} (${GITHUB_SHA::7})." \
               --prerelease \
               --target "$GITHUB_SHA"
           fi

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppShell, NavDestination } from './components/AppShell';
 import { ChvAiView } from './components/ChvAiView';
@@ -19,12 +19,14 @@ import { TasksView } from './components/TasksView';
 import { TrackerView } from './components/TrackerView';
 import {
   AirdropProject,
+  APP_VERSION,
   DEFAULT_NOTIFICATIONS,
   DEFAULT_REWARDS,
   DEFAULT_TASKS,
   DEFAULT_TRACKER_ENTRIES,
   DEMO_PROJECTS,
   NotificationItem,
+  ReleaseUpdateInfo,
   TaskItem,
   TrackerEntry,
 } from './data/chverseData';
@@ -39,6 +41,8 @@ const STORAGE_KEYS = {
   onboardingCompleted: 'chverse_onboarding_completed_v2',
   tasks: 'chverse_tasks_v2',
   tracker: 'chverse_tracker_v2',
+  notifications: 'chverse_notifications_v3',
+  notificationConsent: 'chverse_notification_consent_v3',
   themeMode: 'chverse_theme_mode_v2',
   seedId: 'chverse_seed_id_v2',
   seedHex: 'chverse_seed_hex_v2',
@@ -96,8 +100,14 @@ export default function App() {
   const [trackerEntries, setTrackerEntries] = useState<TrackerEntry[]>(() =>
     readJsonStorage<TrackerEntry[]>(STORAGE_KEYS.tracker, DEFAULT_TRACKER_ENTRIES)
   );
-  const [notifications, setNotifications] = useState<NotificationItem[]>(DEFAULT_NOTIFICATIONS);
-  const [notificationConsent, setNotificationConsent] = useState(true);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
+    readJsonStorage<NotificationItem[]>(STORAGE_KEYS.notifications, DEFAULT_NOTIFICATIONS)
+  );
+  const [notificationConsent, setNotificationConsent] = useState<boolean>(() =>
+    readJsonStorage<boolean>(STORAGE_KEYS.notificationConsent, true)
+  );
+  const [updateInfo, setUpdateInfo] = useState<ReleaseUpdateInfo | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
 
   useEffect(() => {
     applyMaterialYouTheme(seedHex, themeMode, shapeDensity);
@@ -124,12 +134,80 @@ export default function App() {
   }, [trackerEntries]);
 
   useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(notifications));
+  }, [notifications]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.notificationConsent, JSON.stringify(notificationConsent));
+  }, [notificationConsent]);
+
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.demoMode, JSON.stringify(demoMode));
   }, [demoMode]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.biometricGuard, JSON.stringify(biometricGuard));
   }, [biometricGuard]);
+
+  const handleCheckUpdates = useCallback(async () => {
+    setIsCheckingUpdate(true);
+    try {
+      const res = await fetch(`/api/releases/latest?current=${encodeURIComponent(APP_VERSION)}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as ReleaseUpdateInfo;
+      setUpdateInfo(data);
+
+      if (data.updateAvailable && notificationConsent) {
+        const notifId = `apk-update-${data.latestVersion}`;
+        setNotifications((prev) => {
+          if (prev.some((n) => n.id === notifId)) return prev;
+          const newItem: NotificationItem = {
+            id: notifId,
+            category: 'Updates',
+            title: `Update APK Tersedia: v${data.latestVersion}`,
+            message: `Versi ${data.channel} terbaru tersedia. Buka menu About & APK Updater untuk mengunduh.`,
+            timestampLabel: 'Just now',
+            read: false,
+            archived: false,
+            actionTarget: 'about',
+            actionUrl: data.apkDownloadUrl ?? data.releaseUrl,
+          };
+          return [newItem, ...prev];
+        });
+
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            new Notification(`CHVerse Drops v${data.latestVersion} Tersedia`, {
+              body: `Update ${data.channel} terbaru siap diunduh lewat aplikasi.`,
+              icon: '/chverse_launcher_master.png',
+            });
+          } catch {
+            // Ignore browser notification restrictions inside iframes
+          }
+        }
+      }
+    } catch {
+      // Offline or unreachable server; preserve existing state
+    } finally {
+      setIsCheckingUpdate(false);
+    }
+  }, [notificationConsent]);
+
+  useEffect(() => {
+    handleCheckUpdates();
+    const timer = window.setInterval(handleCheckUpdates, 120_000);
+    return () => window.clearInterval(timer);
+  }, [handleCheckUpdates]);
+
+  const handleToggleNotificationConsent = () => {
+    setNotificationConsent((prev) => {
+      const next = !prev;
+      if (next && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => undefined);
+      }
+      return next;
+    });
+  };
 
   const handleNavigate = (dest: NavDestination) => {
     if (PRIMARY_TABS.includes(dest)) {
@@ -225,7 +303,7 @@ export default function App() {
   };
 
   const completedTaskXp = tasks.filter((t) => t.completed).reduce((sum, t) => sum + t.xp, 0);
-  const unreadNotifications = notifications.filter((n) => !n.read).length;
+  const unreadNotifications = notifications.filter((n) => !n.read && !n.archived).length;
 
   const handleCompleteOnboarding = () => {
     setOnboardingCompleted(true);
@@ -309,10 +387,26 @@ export default function App() {
             <NotificationsView
               notifications={notifications}
               consentEnabled={notificationConsent}
-              onToggleConsent={() => setNotificationConsent((c) => !c)}
+              onToggleConsent={handleToggleNotificationConsent}
               onMarkAllRead={() =>
-                setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+                setNotifications((prev) =>
+                  prev.map((n) => (!n.archived ? { ...n, read: true } : n))
+                )
               }
+              onClearAll={() =>
+                setNotifications((prev) => prev.filter((n) => n.archived))
+              }
+              onRemoveNotification={(id) =>
+                setNotifications((prev) => prev.filter((n) => n.id !== id))
+              }
+              onArchiveNotification={(id) =>
+                setNotifications((prev) =>
+                  prev.map((n) =>
+                    n.id === id ? { ...n, archived: !n.archived, read: true } : n
+                  )
+                )
+              }
+              onOpenUpdater={() => handleNavigate('about')}
               onBack={handleSecondaryBack}
             />
           )}
@@ -357,7 +451,7 @@ export default function App() {
               biometricGuard={biometricGuard}
               onToggleBiometricGuard={() => setBiometricGuard((b) => !b)}
               notificationConsent={notificationConsent}
-              onToggleNotificationConsent={() => setNotificationConsent((c) => !c)}
+              onToggleNotificationConsent={handleToggleNotificationConsent}
               onBack={handleSecondaryBack}
             />
           )}
@@ -369,7 +463,15 @@ export default function App() {
             />
           )}
 
-          {activeDest === 'about' && <AboutView onBack={handleSecondaryBack} />}
+          {activeDest === 'about' && (
+            <AboutView
+              updateInfo={updateInfo}
+              isCheckingUpdate={isCheckingUpdate}
+              onCheckUpdate={handleCheckUpdates}
+              onInspectUrl={(url, label) => setPhishingUrl({ url, label })}
+              onBack={handleSecondaryBack}
+            />
+          )}
         </motion.div>
       </AnimatePresence>
 

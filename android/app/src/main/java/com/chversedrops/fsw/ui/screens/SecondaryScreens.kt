@@ -2,6 +2,7 @@ package com.chversedrops.fsw.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,37 +28,55 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Diamond
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +89,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chversedrops.fsw.BuildConfig
 import com.chversedrops.fsw.R
@@ -81,9 +102,12 @@ import com.chversedrops.fsw.core.designsystem.theme.ChverseSeedPalette
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
 import com.chversedrops.fsw.core.designsystem.theme.ThemeMode
 import com.chversedrops.fsw.data.local.UserPreferencesState
+import com.chversedrops.fsw.data.update.ApkUpdateInfo
+import com.chversedrops.fsw.data.update.ChverseUpdateManager
 import com.chversedrops.fsw.domain.model.CHV_AGENTS_REGISTRY
 import com.chversedrops.fsw.domain.model.NotificationItem
 import com.chversedrops.fsw.domain.model.RewardEvent
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,7 +143,6 @@ fun ProfileScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Centered Researcher Avatar + 3-Stat Strip
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -177,7 +200,6 @@ fun ProfileScreen(
                 }
             }
 
-            // Grouped Menu Card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -212,7 +234,7 @@ fun ProfileScreen(
                         ProfileMenuRow(
                             icon = Icons.Rounded.Notifications,
                             title = "Notifications",
-                            subtitle = "Manage alert opt-in and freshness updates",
+                            subtitle = "Manage alert opt-in, archive & APK updates",
                             badge = if (unreadNotifications > 0) "$unreadNotifications new" else null,
                             onClick = onOpenNotifications,
                         )
@@ -232,16 +254,15 @@ fun ProfileScreen(
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProfileMenuRow(
-                            icon = Icons.Rounded.Info,
-                            title = "About CHVerse Drops",
-                            subtitle = "Package ID, licenses & non-financial notice",
+                            icon = Icons.Rounded.SystemUpdate,
+                            title = "About & APK Updater",
+                            subtitle = "v${BuildConfig.VERSION_NAME} · Pembaruan aplikasi & info",
                             onClick = onOpenAbout,
                         )
                     }
                 }
             }
 
-            // Soft Rose Replay Onboarding Pill
             item {
                 Surface(
                     onClick = onReplayOnboarding,
@@ -479,7 +500,7 @@ fun SettingsScreen(
                         )
                         SettingsSwitchRow(
                             title = "Notifications Opt-In",
-                            subtitle = "Consent required for airdrop alerts",
+                            subtitle = "Real-time APK update & airdrop alerts",
                             checked = prefs.notificationsConsent,
                             onCheckedChange = onToggleNotifications,
                         )
@@ -539,15 +560,21 @@ fun NotificationsScreen(
     consentEnabled: Boolean,
     onToggleConsent: (Boolean) -> Unit,
     onMarkAllRead: () -> Unit,
+    onClearAll: () -> Unit,
+    onRemoveNotification: (String) -> Unit,
+    onArchiveNotification: (String) -> Unit,
+    onOpenUpdater: () -> Unit,
     onBack: () -> Unit,
 ) {
     var category by remember { mutableStateOf("All") }
-    val filtered = if (category == "All") {
-        notifications
-    } else {
-        notifications.filter { it.category.label == category }
+    val activeNotifications = notifications.filter { !it.archived }
+    val archivedNotifications = notifications.filter { it.archived }
+    val filtered = when (category) {
+        "Archived" -> archivedNotifications
+        "All" -> activeNotifications
+        else -> activeNotifications.filter { it.category.label == category }
     }
-    val hasUnread = notifications.any { !it.read }
+    val hasUnread = activeNotifications.any { !it.read }
 
     Scaffold(
         topBar = {
@@ -570,13 +597,14 @@ fun NotificationsScreen(
         ) {
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedButton(
                         onClick = { onToggleConsent(!consentEnabled) },
                         shape = CircleShape,
-                        modifier = Modifier.weight(1f),
                     ) {
                         Text("Alerts: ${if (consentEnabled) "Opted In" else "Paused"}")
                     }
@@ -584,9 +612,21 @@ fun NotificationsScreen(
                         onClick = onMarkAllRead,
                         enabled = hasUnread,
                         shape = CircleShape,
-                        modifier = Modifier.weight(1f),
                     ) {
                         Text("Mark All Read")
+                    }
+                    OutlinedButton(
+                        onClick = onClearAll,
+                        enabled = activeNotifications.isNotEmpty(),
+                        shape = CircleShape,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ClearAll,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Clear All")
                     }
                 }
             }
@@ -606,56 +646,194 @@ fun NotificationsScreen(
                             label = { Text(tab) },
                         )
                     }
+                    FilterChip(
+                        selected = category == "Archived",
+                        onClick = { category = "Archived" },
+                        shape = CircleShape,
+                        label = { Text("Archived (${archivedNotifications.size})") },
+                    )
+                }
+            }
+
+            item {
+                Text(
+                    text = if (category == "Archived") {
+                        "Geser kanan untuk hapus permanen · Geser kiri untuk pulihkan"
+                    } else {
+                        "Geser kanan untuk hapus · Geser kiri untuk arsipkan"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (filtered.isEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(ChverseRadius.card),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsNone,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(36.dp),
+                            )
+                            Text(
+                                text = if (category == "Archived") "Belum ada notifikasi di arsip" else "Tidak ada notifikasi aktif",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = if (category == "Archived") {
+                                    "Notifikasi yang diarsipkan akan tersimpan di sini."
+                                } else {
+                                    "Semua pemberitahuan terbaru dan info update APK akan muncul di sini."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                 }
             }
 
             items(filtered, key = { it.id }) { item ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(ChverseRadius.card),
-                    border = if (!item.read) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-                    } else null,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    ),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Notifications,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
+                val dismissState = rememberSwipeToDismissBoxState(
+                    confirmValueChange = { value ->
+                        when (value) {
+                            SwipeToDismissBoxValue.StartToEnd -> {
+                                onRemoveNotification(item.id)
+                                true
+                            }
+                            SwipeToDismissBoxValue.EndToStart -> {
+                                onArchiveNotification(item.id)
+                                true
+                            }
+                            SwipeToDismissBoxValue.Settled -> false
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = "${item.category.label} · ${item.timestampLabel}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = item.message,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    },
+                )
+
+                SwipeToDismissBox(
+                    state = dismissState,
+                    backgroundContent = {
+                        val direction = dismissState.dismissDirection
+                        val bgColor by animateColorAsState(
+                            targetValue = when (direction) {
+                                SwipeToDismissBoxValue.StartToEnd -> ChverseStatusColors.staleContainer
+                                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.primaryContainer
+                                SwipeToDismissBoxValue.Settled -> MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            label = "swipeBg",
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(ChverseRadius.card))
+                                .background(bgColor)
+                                .padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = when (direction) {
+                                SwipeToDismissBoxValue.StartToEnd -> Arrangement.Start
+                                SwipeToDismissBoxValue.EndToStart -> Arrangement.End
+                                SwipeToDismissBoxValue.Settled -> Arrangement.SpaceBetween
+                            },
+                        ) {
+                            if (direction == SwipeToDismissBoxValue.StartToEnd) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Hapus",
+                                    tint = ChverseStatusColors.stale,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Hapus",
+                                    color = ChverseStatusColors.stale,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            } else if (direction == SwipeToDismissBoxValue.EndToStart) {
+                                Text(
+                                    text = if (item.archived) "Pulihkan" else "Arsipkan",
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = if (item.archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                                    contentDescription = "Arsipkan",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (item.openUpdater) {
+                                    Modifier.clickable { onOpenUpdater() }
+                                } else Modifier,
+                            ),
+                        shape = RoundedCornerShape(ChverseRadius.card),
+                        border = if (!item.read && !item.archived) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                        } else null,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (item.openUpdater) Icons.Rounded.SystemUpdate else Icons.Rounded.Notifications,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = "${item.category.label} · ${item.timestampLabel}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = item.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -884,11 +1062,37 @@ fun CommunityScreen(onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(
+    updateInfo: ApkUpdateInfo,
+    isCheckingUpdate: Boolean,
+    onCheckUpdate: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingLink by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var isDownloading by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+    var updaterError by remember { mutableStateOf<String?>(null) }
+
+    pendingLink?.let { (url, label) ->
+        PhishingGuardDialog(
+            url = url,
+            label = label,
+            onDismiss = { pendingLink = null },
+            onConfirmOpen = { safeUrl ->
+                pendingLink = null
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+                }
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("About CHVerse", fontWeight = FontWeight.Bold) },
+                title = { Text("About CHVerse Drops", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -902,8 +1106,330 @@ fun AboutScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            // Centered Brand Hero matching Screenshot 1 layout
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color(0xFF160F80),
+                        tonalElevation = 4.dp,
+                        modifier = Modifier.size(84.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.chverse_foreground),
+                            contentDescription = "CHVerse Drops icon",
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "CHVerse Drops",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(id = R.string.app_tagline),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(id = R.string.app_description_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+
+            // 3-Row Identity Card (Versi / Aplikasi ID / Pemilik)
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Column {
+                        AboutInfoRow(label = "Versi", value = BuildConfig.VERSION_NAME)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        AboutInfoRow(label = "Aplikasi ID", value = BuildConfig.APPLICATION_ID)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    pendingLink = "https://github.com/itsmeferry/chverse-drops" to "GitHub Repository (itsmeferry)"
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Pemilik",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = "itsmeferry",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = "Open repository",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // APK Updater Card matching Screenshot 1 (NASHIRA reference)
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "Pembaruan Aplikasi (Update APK)",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Versi terpasang: v${updateInfo.currentVersion}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = "Terakhir dicek: ${updateInfo.checkedAtLabel}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                shape = CircleShape,
+                                color = if (updateInfo.updateAvailable) {
+                                    ChverseStatusColors.verifiedContainer
+                                } else {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                },
+                            ) {
+                                Text(
+                                    text = when {
+                                        isCheckingUpdate -> "Memeriksa..."
+                                        isDownloading -> "Mengunduh..."
+                                        updateInfo.updateAvailable -> "Update Tersedia"
+                                        else -> "Sudah Versi Terbaru"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (updateInfo.updateAvailable) {
+                                        ChverseStatusColors.verified
+                                    } else {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    },
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
+
+                        // Inner Changelog Box
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "Apa yang Baru (v${updateInfo.latestVersion})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                updateInfo.changelog.forEach { bullet ->
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CheckCircleOutline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier
+                                                .padding(top = 2.dp)
+                                                .size(16.dp),
+                                        )
+                                        Text(
+                                            text = bullet,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(vertical = 2.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                )
+                                Text(
+                                    text = if (updateInfo.updateAvailable) {
+                                        "Siap pasang CHVerse Drops v${updateInfo.latestVersion} (${updateInfo.channelLabel})."
+                                    } else {
+                                        "Terpasang CHVerse Drops v${updateInfo.currentVersion} · Kanal ${updateInfo.channelLabel}."
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+
+                        if (isDownloading) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                LinearProgressIndicator(
+                                    progress = { downloadProgress },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(CircleShape),
+                                )
+                                Text(
+                                    text = "Mengunduh APK ${(downloadProgress * 100).toInt()}%...",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+
+                        updaterError?.let { err ->
+                            Text(
+                                text = err,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChverseStatusColors.stale,
+                            )
+                        }
+
+                        val canDownload = updateInfo.updateAvailable && !updateInfo.apkDownloadUrl.isNullOrBlank()
+                        Button(
+                            onClick = {
+                                updaterError = null
+                                if (canDownload) {
+                                    val dlUrl = updateInfo.apkDownloadUrl!!
+                                    val fileName = updateInfo.apkFileName ?: "chverse-drops-v${updateInfo.latestVersion}-release.apk"
+                                    isDownloading = true
+                                    downloadProgress = 0f
+                                    scope.launch {
+                                        val res = ChverseUpdateManager.downloadAndInstallApk(
+                                            context = context,
+                                            downloadUrl = dlUrl,
+                                            fileName = fileName,
+                                            onProgress = { pct -> downloadProgress = pct },
+                                        )
+                                        isDownloading = false
+                                        res.onFailure {
+                                            updaterError = it.message ?: "Gagal mengunduh APK pembaruan."
+                                        }
+                                    }
+                                } else {
+                                    onCheckUpdate()
+                                }
+                            },
+                            enabled = !isCheckingUpdate && !isDownloading,
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                        ) {
+                            if (isCheckingUpdate || isDownloading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (canDownload) Icons.Rounded.Download else Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = when {
+                                    isCheckingUpdate -> "Memeriksa Pembaruan..."
+                                    isDownloading -> "Mengunduh APK..."
+                                    canDownload -> "Unduh & Pasang v${updateInfo.latestVersion}"
+                                    else -> "Cek Pembaruan Sekarang"
+                                },
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Versioning Rules Summary Card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -914,47 +1440,15 @@ fun AboutScreen(onBack: () -> Unit) {
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(56.dp),
-                            ) {
-                                CHVerseDynamicMascot(
-                                    modifier = Modifier.padding(6.dp),
-                                    contentDescription = "CHVerse Mascot",
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "CHVerse Drops (${BuildConfig.VERSION_NAME})",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    text = BuildConfig.APPLICATION_ID,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
                         Text(
-                            text = stringResource(id = R.string.app_tagline),
+                            text = "Skema Rilis Versi CHVerse Drops",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = stringResource(id = R.string.app_description_short),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Text(
-                            text = stringResource(id = R.string.app_description_full),
+                            text = "• Beta: 0.0.1-beta sampai 0.1.0-beta\n• Alpha: 0.1.0-alpha sampai 1.0.0-alpha\n• Release: 1.0.0 sampai seterusnya",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1022,5 +1516,27 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AboutInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }

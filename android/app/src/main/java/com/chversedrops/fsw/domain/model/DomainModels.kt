@@ -101,6 +101,8 @@ data class NotificationItem(
     val message: String,
     val timestampLabel: String,
     val read: Boolean,
+    val archived: Boolean = false,
+    val openUpdater: Boolean = false,
 )
 
 data class RewardEvent(

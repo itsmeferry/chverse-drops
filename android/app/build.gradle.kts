@@ -12,16 +12,42 @@ android {
         applicationId = "com.chversedrops.fsw"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "2.1.0-android17"
+        versionCode = 4
+        versionName = "0.0.1-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField(
+            "String",
+            "CHVAI_API_URL",
+            "\"https://ais-pre-3gjgeogchwkehepuyy3xqf-1018832284369.asia-east1.run.app/api/chvai\"",
+        )
+        buildConfigField(
+            "String",
+            "GITHUB_RELEASES_API",
+            "\"https://api.github.com/repos/itsmeferry/chverse-drops/releases\"",
+        )
+    }
+
+    signingConfigs {
+        val storePath = System.getenv("RELEASE_STORE_FILE")?.takeIf { it.isNotBlank() }
+        val storePass = System.getenv("RELEASE_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        val alias = System.getenv("RELEASE_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+        val keyPass = System.getenv("RELEASE_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+        if (storePath != null && storePass != null && alias != null && keyPass != null) {
+            create("release") {
+                storeFile = file(storePath)
+                storePassword = storePass
+                keyAlias = alias
+                keyPassword = keyPass
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

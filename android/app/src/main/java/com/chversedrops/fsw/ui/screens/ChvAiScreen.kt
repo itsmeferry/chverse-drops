@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +62,7 @@ import com.chversedrops.fsw.core.designsystem.components.CHVerseDynamicMascot
 import com.chversedrops.fsw.core.designsystem.components.iconRes
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
+import com.chversedrops.fsw.data.remote.ChvAiRemoteClient
 import com.chversedrops.fsw.domain.model.AgentTraceStatus
 import com.chversedrops.fsw.domain.model.AirdropProject
 import com.chversedrops.fsw.domain.model.ChvAgentId
@@ -73,7 +76,6 @@ private val POPULAR_QUESTIONS = listOf(
     "What indicates an unverified campaign?",
 )
 
-// TODO(Phase 05): Connect server-side HTTPS CHVAi endpoint. No API secrets permitted in Android client.
 @Composable
 fun ChvAiScreen(
     projects: List<AirdropProject> = emptyList(),
@@ -86,12 +88,28 @@ fun ChvAiScreen(
     val addedDrafts = remember { mutableStateListOf<String>() }
 
     val selectedProject = projects.firstOrNull { it.id == selectedProjectId } ?: projects.firstOrNull()
-    val brief = remember(activeQuestion, selectedProject, isFullAudit) {
-        ChvAiOrchestratorPreview.synthesize(
+    var brief by remember {
+        mutableStateOf(
+            ChvAiOrchestratorPreview.synthesize(
+                query = activeQuestion,
+                project = selectedProject,
+                isFullAudit = isFullAudit,
+            ),
+        )
+    }
+    var isLiveGemini by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(activeQuestion, selectedProject?.id, isFullAudit) {
+        isLoading = true
+        val res = ChvAiRemoteClient.analyze(
             query = activeQuestion,
             project = selectedProject,
             isFullAudit = isFullAudit,
         )
+        brief = res.brief
+        isLiveGemini = res.isLiveGemini
+        isLoading = false
     }
 
     LazyColumn(
@@ -221,11 +239,31 @@ fun ChvAiScreen(
 
         // 8 CHV-* Agents Active Execution Trace Strip
         item {
-            Text(
-                text = "8 CHVerse Specialist Agents (CHV-* Mesh)",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "8 CHVerse Specialist Agents (CHV-* Mesh)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(
+                        text = if (isLiveGemini) "LIVE GEMINI 4 HYDROGEN" else "MULTI-AGENT PREVIEW",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier

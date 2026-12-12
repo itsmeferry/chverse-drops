@@ -1,10 +1,16 @@
 package com.chversedrops.fsw
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.chversedrops.fsw.core.designsystem.components.ChverseTopAppBar
@@ -39,8 +48,11 @@ import com.chversedrops.fsw.core.designsystem.components.FloatingPillNavBar
 import com.chversedrops.fsw.core.designsystem.components.TopLevelDestination
 import com.chversedrops.fsw.core.designsystem.theme.ChverseDropsTheme
 import com.chversedrops.fsw.data.local.UserPreferencesState
-import com.chversedrops.fsw.domain.model.DEFAULT_NOTIFICATIONS
+import com.chversedrops.fsw.data.update.ApkUpdateInfo
+import com.chversedrops.fsw.data.update.ChverseUpdateManager
 import com.chversedrops.fsw.domain.model.DEFAULT_REWARDS
+import com.chversedrops.fsw.domain.model.NotificationCategory
+import com.chversedrops.fsw.domain.model.NotificationItem
 import com.chversedrops.fsw.domain.model.TrackerStatus
 import com.chversedrops.fsw.ui.onboarding.OnboardingScreen
 import com.chversedrops.fsw.ui.screens.AboutScreen
@@ -55,6 +67,7 @@ import com.chversedrops.fsw.ui.screens.RewardsScreen
 import com.chversedrops.fsw.ui.screens.SettingsScreen
 import com.chversedrops.fsw.ui.screens.TasksScreen
 import com.chversedrops.fsw.ui.screens.TrackerScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class SecondaryDestination {
@@ -68,8 +81,11 @@ private enum class SecondaryDestination {
 }
 
 class MainActivity : ComponentActivity() {
+    private var launchOpenUpdater by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        launchOpenUpdater = intent?.getBooleanExtra(ChverseUpdateManager.EXTRA_OPEN_UPDATER, false) == true
         enableEdgeToEdge()
         val container = (application as? ChverseApp)?.container
             ?: com.chversedrops.fsw.di.AppContainer(applicationContext)
@@ -110,6 +126,8 @@ class MainActivity : ComponentActivity() {
                         projects = projects,
                         tasks = tasks,
                         trackerEntries = trackerEntries,
+                        launchOpenUpdater = launchOpenUpdater,
+                        onConsumeOpenUpdater = { launchOpenUpdater = false },
                         onToggleDemo = { enabled ->
                             scope.launch { container.preferencesStorage.setDemoMode(enabled) }
                         },
@@ -130,6 +148,9 @@ class MainActivity : ComponentActivity() {
                         },
                         onToggleNotifications = { enabled ->
                             scope.launch { container.preferencesStorage.setNotificationsConsent(enabled) }
+                        },
+                        onSaveNotifications = { updated ->
+                            scope.launch { container.preferencesStorage.saveNotifications(updated) }
                         },
                         onReplayOnboarding = {
                             scope.launch { container.preferencesStorage.setOnboardingCompleted(false) }
@@ -171,6 +192,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(ChverseUpdateManager.EXTRA_OPEN_UPDATER, false)) {
+            launchOpenUpdater = true
+        }
+    }
 }
 
 @Composable
@@ -179,12 +207,15 @@ private fun ChverseMainAppShell(
     projects: List<com.chversedrops.fsw.domain.model.AirdropProject>,
     tasks: List<com.chversedrops.fsw.domain.model.TaskItem>,
     trackerEntries: List<com.chversedrops.fsw.domain.model.TrackerEntry>,
+    launchOpenUpdater: Boolean,
+    onConsumeOpenUpdater: () -> Unit,
     onToggleDemo: (Boolean) -> Unit,
     onSelectThemeMode: (com.chversedrops.fsw.core.designsystem.theme.ThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onSelectSeed: (com.chversedrops.fsw.core.designsystem.theme.ChverseSeedPalette) -> Unit,
     onToggleBiometric: (Boolean) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
+    onSaveNotifications: (List<NotificationItem>) -> Unit,
     onReplayOnboarding: () -> Unit,
     onToggleTask: (String) -> Unit,
     onAddTask: (String, String, String, Int) -> Unit,
@@ -198,13 +229,75 @@ private fun ChverseMainAppShell(
     onUpdateTrackerNotes: (String, String) -> Unit,
     onDeleteTrackerEntry: (String) -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var activeTab by rememberSaveable { mutableStateOf(TopLevelDestination.HOME) }
     var secondaryDest by rememberSaveable { mutableStateOf(SecondaryDestination.NONE) }
     var secondaryOrigin by rememberSaveable { mutableStateOf(SecondaryDestination.NONE) }
     var selectedProjectId by rememberSaveable { mutableStateOf<String?>(null) }
-    var notifications by remember { mutableStateOf(DEFAULT_NOTIFICATIONS) }
 
-    val unreadCount = notifications.count { !it.read }
+    var updateInfo by remember { mutableStateOf(ApkUpdateInfo()) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { }
+
+    LaunchedEffect(prefs.notificationsConsent) {
+        if (prefs.notificationsConsent && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    suspend fun runRealtimeUpdateCheck() {
+        if (isCheckingUpdate) return
+        isCheckingUpdate = true
+        val latest = ChverseUpdateManager.checkLatestRelease()
+        updateInfo = latest
+        isCheckingUpdate = false
+
+        if (latest.updateAvailable && prefs.notificationsConsent) {
+            val notifId = "apk-update-${latest.latestVersion}"
+            val alreadyInFeed = prefs.notifications.any { it.id == notifId }
+            if (!alreadyInFeed) {
+                val updateNotif = NotificationItem(
+                    id = notifId,
+                    category = NotificationCategory.UPDATES,
+                    title = "Update APK Tersedia: v${latest.latestVersion}",
+                    message = "Versi ${latest.channelLabel} terbaru tersedia. Ketuk untuk mengunduh & pasang langsung.",
+                    timestampLabel = "Just now",
+                    read = false,
+                    archived = false,
+                    openUpdater = true,
+                )
+                onSaveNotifications(listOf(updateNotif) + prefs.notifications)
+                ChverseUpdateManager.postSystemUpdateNotification(context, latest)
+            }
+        }
+    }
+
+    LaunchedEffect(launchOpenUpdater) {
+        if (launchOpenUpdater) {
+            secondaryDest = SecondaryDestination.ABOUT
+            onConsumeOpenUpdater()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            runRealtimeUpdateCheck()
+            delay(120_000L)
+        }
+    }
+
+    val notifications = prefs.notifications
+    val unreadCount = notifications.count { !it.read && !it.archived }
     val selectedProject = selectedProjectId?.let { id -> projects.firstOrNull { it.id == id } }
     val widthClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
     val isExpanded = widthClass != WindowWidthSizeClass.COMPACT
@@ -290,8 +383,24 @@ private fun ChverseMainAppShell(
                     consentEnabled = prefs.notificationsConsent,
                     onToggleConsent = onToggleNotifications,
                     onMarkAllRead = {
-                        notifications = notifications.map { it.copy(read = true) }
+                        onSaveNotifications(
+                            notifications.map { if (!it.archived) it.copy(read = true) else it },
+                        )
                     },
+                    onClearAll = {
+                        onSaveNotifications(notifications.filter { it.archived })
+                    },
+                    onRemoveNotification = { targetId ->
+                        onSaveNotifications(notifications.filterNot { it.id == targetId })
+                    },
+                    onArchiveNotification = { targetId ->
+                        onSaveNotifications(
+                            notifications.map { n ->
+                                if (n.id == targetId) n.copy(archived = !n.archived, read = true) else n
+                            },
+                        )
+                    },
+                    onOpenUpdater = { navigateSecondary(SecondaryDestination.ABOUT) },
                     onBack = { navigateBackFromSecondary() },
                 )
             }
@@ -306,7 +415,12 @@ private fun ChverseMainAppShell(
                 CommunityScreen(onBack = { navigateBackFromSecondary() })
             }
             secondaryDest == SecondaryDestination.ABOUT -> {
-                AboutScreen(onBack = { navigateBackFromSecondary() })
+                AboutScreen(
+                    updateInfo = updateInfo,
+                    isCheckingUpdate = isCheckingUpdate,
+                    onCheckUpdate = { scope.launch { runRealtimeUpdateCheck() } },
+                    onBack = { navigateBackFromSecondary() },
+                )
             }
             else -> {
                 Row(modifier = Modifier.fillMaxSize()) {

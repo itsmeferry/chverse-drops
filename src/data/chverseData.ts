@@ -76,6 +76,9 @@ export interface NotificationItem {
   message: string;
   timestampLabel: string;
   read: boolean;
+  archived?: boolean;
+  actionTarget?: 'about' | 'explore' | 'tasks';
+  actionUrl?: string;
 }
 
 export interface RewardEvent {
@@ -86,12 +89,70 @@ export interface RewardEvent {
   source: 'Task' | 'Check-in' | 'Research';
 }
 
+export interface ReleaseUpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  channel: 'Beta' | 'Alpha' | 'Release';
+  updateAvailable: boolean;
+  checkedAtIso: string;
+  publishedAtIso: string | null;
+  releaseUrl: string;
+  apkDownloadUrl: string | null;
+  apkFileName: string | null;
+  apkSizeBytes: number | null;
+  changelog: string[];
+  source: 'github-releases' | 'local-baseline';
+}
+
+export const APP_VERSION = '0.0.1-beta';
+export const APP_OWNER = 'itsmeferry';
+export const APP_GITHUB_URL = 'https://github.com/itsmeferry/chverse-drops';
 export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
 export const APP_TAGLINE = 'Your Multi-Agent Airdrop Intelligence Companion.';
 export const APP_DESCRIPTION_SHORT =
   'CHVerse Drops adalah platform Web3 Airdrop Intelligence bertenaga sistem multi-agent AI untuk menemukan, memverifikasi sumber, menilai peluang vs risiko secara transparan, serta mengatur progres riset airdrop secara aman tanpa wajib menghubungkan wallet.';
 export const APP_DESCRIPTION_FULL =
   'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops memadukan mesin UI adaptif Android 17 Material You dengan orkestrasi 8 Agen AI CHVAi yang memisahkan Observed Facts, Model Estimates, dan Missing Data. Dilengkapi pelacakan tugas manual, Project Tracker, serta perlindungan Phishing Guard—sepenuhnya walletless-first tanpa pernah meminta seed phrase atau private key.';
+
+export const DEFAULT_VERSION_CHANGELOG: string[] = [
+  'Penyelarasan UI & fitur 100% antara Preview, Web, Debug APK, dan Release APK.',
+  'Sistem pembaruan APK otomatis (Beta 0.0.1 -> Alpha 0.1.0 -> Rilis 1.0.0+) dengan notifikasi real-time.',
+  'Gestur swipe kanan (hapus) & swipe kiri (arsipkan) serta tombol Clear All pada notifikasi.',
+];
+
+interface ParsedChverseVersion {
+  stageRank: number; // 0 = beta, 1 = alpha, 2 = release
+  major: number;
+  minor: number;
+  patch: number;
+  channel: 'Beta' | 'Alpha' | 'Release';
+}
+
+export function parseChverseVersion(raw: string): ParsedChverseVersion | null {
+  const cleaned = raw.trim().replace(/^v/i, '');
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-(beta|alpha))?$/i.exec(cleaned);
+  if (!match) return null;
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]);
+  const suffix = match[4]?.toLowerCase();
+  const stageRank = suffix === 'beta' ? 0 : suffix === 'alpha' ? 1 : 2;
+  const channel: 'Beta' | 'Alpha' | 'Release' =
+    suffix === 'beta' ? 'Beta' : suffix === 'alpha' ? 'Alpha' : 'Release';
+  return { stageRank, major, minor, patch, channel };
+}
+
+export function compareChverseVersions(a: string, b: string): number {
+  const pa = parseChverseVersion(a);
+  const pb = parseChverseVersion(b);
+  if (!pa && !pb) return 0;
+  if (!pa) return -1;
+  if (!pb) return 1;
+  if (pa.stageRank !== pb.stageRank) return pa.stageRank - pb.stageRank;
+  if (pa.major !== pb.major) return pa.major - pb.major;
+  if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+  return pa.patch - pb.patch;
+}
 
 export type ChvAgentId =
   | 'chv-scout'

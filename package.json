@@ -1,7 +1,7 @@
 {
   "name": "chverse-drops",
   "private": true,
-  "version": "2.1.0",
+  "version": "0.0.1-beta",
   "description": "CHVerse Drops — Your Multi-Agent Airdrop Intelligence Companion (com.chversedrops.fsw).",
   "type": "module",
   "scripts": {

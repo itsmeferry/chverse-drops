@@ -41,6 +41,15 @@
     public *;
 }
 
+# WorkManager & Update Worker reflection init
+-keepclassmembers class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class com.chversedrops.fsw.data.update.** { *; }
+-keep class com.chversedrops.fsw.data.remote.** { *; }
+-keep class com.chversedrops.fsw.core.common.** { *; }
+-keep class androidx.core.content.FileProvider { *; }
+
 # Preserve entry points
 -keep class com.chversedrops.fsw.ChverseApp { *; }
 -keep class com.chversedrops.fsw.MainActivity { *; }

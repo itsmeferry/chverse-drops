@@ -4,7 +4,7 @@
 Web3 AI-Powered Airdrop Research Platform · Material You Dynamic Color · Android 17 Native (`com.chversedrops.fsw`)
 
 [![Source Code License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.1.0--android17%20(code%203)-0284C7.svg)](android/app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/Version-0.0.1--beta%20(code%204)-0284C7.svg)](android/app/build.gradle.kts)
 [![Android Target](https://img.shields.io/badge/Android-17%20(API%2037)-10B981.svg)](android/app/build.gradle.kts)
 [![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive%201.5.0-6366F1.svg)](src/theme/materialYou.ts)
 [![8-Agent CHVAi](https://img.shields.io/badge/AI-8--Agent%20CHVAi%20Mesh-00B8D9.svg)](server.ts)
@@ -162,7 +162,7 @@ Native Android follows **Clean Architecture** (`ui` / `domain` / `data` / `di` /
 
 | Component | Version / Coordinate | Purpose |
 | :--- | :--- | :--- |
-| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 3`, `2.1.0-android17`) |
+| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 4`, `0.0.1-beta`) |
 | **Android SDK** | `compileSdk = 37`, `targetSdk = 37`, `minSdk = 26` | Full Android 17 (API 37) targeting, JDK 21 |
 | **Build System** | AGP `9.1.1`, Gradle `9.3.1`, Kotlin `2.3.10` | Built-in Kotlin + Compose Compiler plugin |
 | **Compose & Material 3** | Compose BOM `2026.12.00`, Material3 `1.5.0`, Adaptive `1.3.0` | `MaterialExpressiveTheme`, `MotionScheme.expressive()`, adaptive rail |
@@ -263,14 +263,22 @@ Output APK paths:
 
 ---
 
-## 10. CI/CD Workflows & Debug APK Releases
+## 10. Versioning Rules, CI/CD Workflows & APK Releases
 
+### 3-Stage Versioning Rules
+1. **Beta Channel**: `0.0.1-beta` through `0.1.0-beta`
+2. **Alpha Channel**: `0.1.0-alpha` through `1.0.0-alpha`
+3. **Production Release**: `1.0.0` onward
+
+All in-app APK update checks (`AppVersionRule.kt` & `/api/releases/latest`) strictly rank `Beta < Alpha < Release` alongside numeric `major.minor.patch`, triggering real-time in-app & OS notifications with direct APK download & installation inside **About CHVerse Drops**.
+
+### CI/CD Workflows
 1. **Web Quality Checks (`.github/workflows/quality.yml`)** — Triggers on push/PR to `main`; runs Node.js 22 `npm install`, `npm run lint`, and `npm run build`.
-2. **Android 17 Debug APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**` on `main` or manual dispatch; installs JDK 21 + `platforms;android-37.0`, runs `gradle testDebugUnitTest lintDebug assembleDebug`, uploads `chverse-drops-debug-apk`, and updates the **`debug-latest`** GitHub pre-release:
-   - **Pre-Release Page**: [github.com/itsmeferry/chverse-drops/releases/tag/debug-latest](https://github.com/itsmeferry/chverse-drops/releases/tag/debug-latest)
-   - **Direct Debug APK**: [`chverse-drops-debug.apk`](https://github.com/itsmeferry/chverse-drops/releases/download/debug-latest/chverse-drops-debug.apk)
+2. **Android 17 Debug & Signed Release APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**` on `main` or manual dispatch; installs JDK 21 + `platforms;android-37.0`, enforces the 3-stage version format, signs Release APK using `RELEASE_KEYSTORE_BASE64` (or a CI preview keystore if not yet set), runs `gradle testDebugUnitTest lintDebug assembleDebug assembleRelease`, and publishes both `chverse-drops-v<version>-release.apk` and `chverse-drops-debug.apk` on GitHub Releases (`v<version>` & `debug-latest`):
+   - **Releases Page**: [github.com/itsmeferry/chverse-drops/releases](https://github.com/itsmeferry/chverse-drops/releases)
+   - **Latest Pre-Release Assets**: [releases/tag/debug-latest](https://github.com/itsmeferry/chverse-drops/releases/tag/debug-latest)
 
-> If upgrading from the legacy package ID `com.chverse.drops.debug`, uninstall the older APK first if you do not want both debug apps installed side-by-side with `com.chversedrops.fsw.debug`.
+> **Persistent OTA Keystore Secrets**: Set `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` in GitHub Repository Secrets so future Release APKs share the same signing certificate for seamless in-place updates.
 
 ---
 

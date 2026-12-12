@@ -288,19 +288,176 @@ async function startServer() {
       });
 
       const parsed = JSON.parse(result.text || '{}');
+      const normalizedTraces =
+        Array.isArray(parsed.agentTraces) && parsed.agentTraces.length > 0
+          ? parsed.agentTraces.map((trace: { agentName?: string; role?: string; status?: string; finding?: string }) => {
+              const rawStatus = String(trace.status ?? '').toUpperCase();
+              const status = rawStatus.includes('GUARD')
+                ? 'GUARDED'
+                : rawStatus.includes('STANDBY')
+                  ? 'STANDBY'
+                  : 'COMPLETED';
+              return {
+                agentName: String(trace.agentName ?? 'CHV-Agent'),
+                role: String(trace.role ?? 'Specialist'),
+                status,
+                finding: String(trace.finding ?? ''),
+              };
+            })
+          : buildFallbackTraces(auditMode === 'full-audit');
+
       res.json({
         mode: 'live-gemini',
         orchestrationMode: auditMode,
-        agentTraces: Array.isArray(parsed.agentTraces) && parsed.agentTraces.length > 0
-          ? parsed.agentTraces
-          : buildFallbackTraces(auditMode === 'full-audit'),
-        suggestedTasks: Array.isArray(parsed.suggestedTasks) ? parsed.suggestedTasks : [],
         ...parsed,
+        agentTraces: normalizedTraces,
+        suggestedTasks: Array.isArray(parsed.suggestedTasks) ? parsed.suggestedTasks : [],
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown Gemini server error';
       res.status(502).json({
         error: `CHVAi backend error: ${message}`,
+      });
+    }
+  });
+
+  const CURRENT_APP_VERSION = '0.0.1-beta';
+  const REPO_SLUG = 'itsmeferry/chverse-drops';
+  let releaseCache: { fetchedAt: number; releases: unknown[] } | null = null;
+
+  const parseSemver = (raw: string) => {
+    const cleaned = raw.trim().replace(/^v/i, '');
+    const m = /^(\d+)\.(\d+)\.(\d+)(?:-(beta|alpha))?$/i.exec(cleaned);
+    if (!m) return null;
+    const suffix = m[4]?.toLowerCase();
+    return {
+      version: cleaned,
+      stageRank: suffix === 'beta' ? 0 : suffix === 'alpha' ? 1 : 2,
+      channel: suffix === 'beta' ? 'Beta' : suffix === 'alpha' ? 'Alpha' : 'Release',
+      major: Number(m[1]),
+      minor: Number(m[2]),
+      patch: Number(m[3]),
+    };
+  };
+
+  const compareSemver = (a: string, b: string) => {
+    const pa = parseSemver(a);
+    const pb = parseSemver(b);
+    if (!pa && !pb) return 0;
+    if (!pa) return -1;
+    if (!pb) return 1;
+    if (pa.stageRank !== pb.stageRank) return pa.stageRank - pb.stageRank;
+    if (pa.major !== pb.major) return pa.major - pb.major;
+    if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+    return pa.patch - pb.patch;
+  };
+
+  const extractChangelogBullets = (body: string | undefined): string[] => {
+    if (!body) {
+      return [
+        'Penyelarasan UI & fitur 100% antara Preview, Web, Debug APK, dan Release APK.',
+        'Sistem pembaruan APK otomatis (Beta 0.0.1 -> Alpha 0.1.0 -> Rilis 1.0.0+) dengan notifikasi real-time.',
+        'Gestur swipe kanan (hapus) & swipe kiri (arsipkan) serta tombol Clear All pada notifikasi.',
+      ];
+    }
+    const bullets = body
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /^[-*•]\s+/.test(line))
+      .map((line) => line.replace(/^[-*•]\s+/, '').replace(/`/g, '').trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    return bullets.length > 0
+      ? bullets
+      : [
+          'Pembaruan sistem CHVerse Drops & optimalisasi stabilitas.',
+        ];
+  };
+
+  app.get('/api/releases/latest', async (req, res) => {
+    const currentVersion =
+      typeof req.query.current === 'string' && req.query.current.trim()
+        ? req.query.current.trim().replace(/^v/i, '')
+        : CURRENT_APP_VERSION;
+    const checkedAtIso = new Date().toISOString();
+
+    try {
+      const now = Date.now();
+      let releases: any[] = [];
+      if (releaseCache && now - releaseCache.fetchedAt < 60_000) {
+        releases = releaseCache.releases as any[];
+      } else {
+        const ghRes = await fetch(`https://api.github.com/repos/${REPO_SLUG}/releases?per_page=20`, {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': 'chverse-drops-updater',
+          },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (ghRes.ok) {
+          releases = (await ghRes.json()) as any[];
+          releaseCache = { fetchedAt: now, releases };
+        }
+      }
+
+      const validReleases = releases
+        .map((rel) => ({ rel, parsed: parseSemver(String(rel?.tag_name ?? '')) }))
+        .filter((item): item is { rel: any; parsed: NonNullable<ReturnType<typeof parseSemver>> } => Boolean(item.parsed))
+        .sort((x, y) => compareSemver(y.parsed.version, x.parsed.version));
+
+      const best = validReleases[0];
+      if (!best) {
+        res.json({
+          currentVersion,
+          latestVersion: CURRENT_APP_VERSION,
+          channel: 'Beta',
+          updateAvailable: compareSemver(CURRENT_APP_VERSION, currentVersion) > 0,
+          checkedAtIso,
+          publishedAtIso: null,
+          releaseUrl: `https://github.com/${REPO_SLUG}/releases`,
+          apkDownloadUrl: `https://github.com/${REPO_SLUG}/releases/download/v${CURRENT_APP_VERSION}/chverse-drops-v${CURRENT_APP_VERSION}-release.apk`,
+          apkFileName: `chverse-drops-v${CURRENT_APP_VERSION}-release.apk`,
+          apkSizeBytes: null,
+          changelog: extractChangelogBullets(undefined),
+          source: 'local-baseline',
+        });
+        return;
+      }
+
+      const assets: any[] = Array.isArray(best.rel.assets) ? best.rel.assets : [];
+      const releaseAsset =
+        assets.find((a) => typeof a?.name === 'string' && a.name.endsWith('-release.apk')) ??
+        assets.find((a) => typeof a?.name === 'string' && a.name.endsWith('.apk')) ??
+        null;
+
+      res.json({
+        currentVersion,
+        latestVersion: best.parsed.version,
+        channel: best.parsed.channel,
+        updateAvailable: compareSemver(best.parsed.version, currentVersion) > 0,
+        checkedAtIso,
+        publishedAtIso: best.rel.published_at ?? null,
+        releaseUrl: best.rel.html_url || `https://github.com/${REPO_SLUG}/releases`,
+        apkDownloadUrl: releaseAsset?.browser_download_url ?? null,
+        apkFileName: releaseAsset?.name ?? null,
+        apkSizeBytes: typeof releaseAsset?.size === 'number' ? releaseAsset.size : null,
+        changelog: extractChangelogBullets(best.rel.body),
+        source: 'github-releases',
+      });
+    } catch {
+      res.json({
+        currentVersion,
+        latestVersion: CURRENT_APP_VERSION,
+        channel: 'Beta',
+        updateAvailable: false,
+        checkedAtIso,
+        publishedAtIso: null,
+        releaseUrl: `https://github.com/${REPO_SLUG}/releases`,
+        apkDownloadUrl: `https://github.com/${REPO_SLUG}/releases/download/v${CURRENT_APP_VERSION}/chverse-drops-v${CURRENT_APP_VERSION}-release.apk`,
+        apkFileName: `chverse-drops-v${CURRENT_APP_VERSION}-release.apk`,
+        apkSizeBytes: null,
+        changelog: extractChangelogBullets(undefined),
+        source: 'local-baseline',
       });
     }
   });

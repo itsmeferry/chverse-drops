@@ -73,4 +73,20 @@ class DomainIntegrityTest {
         assertEquals(AgentTraceStatus.GUARDED, guardTrace.status)
         assertTrue(brief.suggestedTasks.isNotEmpty())
     }
+
+    @Test
+    fun `version comparator enforces beta to alpha to release stage order`() {
+        assertTrue(
+            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("0.0.2-beta", "0.0.1-beta"),
+        )
+        assertTrue(
+            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("0.1.0-alpha", "0.1.0-beta"),
+        )
+        assertTrue(
+            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("1.0.0", "1.0.0-alpha"),
+        )
+        assertFalse(
+            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("0.0.9-beta", "0.1.0-alpha"),
+        )
+    }
 }
