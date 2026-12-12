@@ -36,7 +36,7 @@ class MainActivityLaunchTest {
             addCategory(Intent.CATEGORY_LAUNCHER)
             setPackage(app.packageName)
         }
-        val resolved = pm.queryIntentActivities(launchIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        val resolved = pm.queryIntentActivities(launchIntent, 0)
         val mainEntry = resolved.firstOrNull {
             it.activityInfo.name == MainActivity::class.java.name
         }
