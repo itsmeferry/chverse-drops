@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.ts'
+      - 'capacitor.config.ts'
       - '.github/workflows/android-debug.yml'
   workflow_dispatch:
 
@@ -19,6 +25,24 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Web & Capacitor Dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Build Web Bundle & Sync Capacitor Android
+        env:
+          VITE_API_BASE_URL: https://ais-pre-vbs26ryudctlis3p2bozln-355610371621.asia-southeast1.run.app
+        run: npm run build && npx cap sync android
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -149,10 +173,10 @@ jobs:
             "## CHVerse Drops v${APP_VERSION} (${RELEASE_CHANNEL})" \
             "" \
             "### Apa yang Baru" \
-            "- Tampilan Web, Preview & APK Release kini 100% identik (tipografi Outfit & Plus Jakarta Sans, persistent top bar & pill bottom nav, border kartu 1dp, dan filter pill seragam)." \
-            "- Animasi maskot CHVerse kini aktif pada Onboarding Stage 1 selaras dengan Web & Preview." \
-            "- Proporsi ikon launcher adaptive di homescreen disempurnakan agar seimbang dan tidak kebesaran." \
-            "- Signing keystore CI persisten agar pembaruan versi berikutnya bebas konflik paket (hapus versi v0.0.1-beta / v0.0.2-beta sekali sebelum memasang v0.0.3-beta)." \
+            "- Migrasi ke arsitektur Hybrid Web-to-Native Capacitor agar Preview, Web, dan Android APK Release 100% identik dari satu kode sumber (src/)." \
+            "- Integrasi tombol Back fisik Android, Chrome Custom Tabs (@capacitor/browser), StatusBar adaptif, Haptics, dan safe-area inset penuh." \
+            "- Fallback cek update real-time langsung ke GitHub Releases API saat berjalan dalam mode APK standalone." \
+            "- Mempertahankan ikon launcher adaptive, applicationId com.chversedrops.fsw, dan persistent CI release signing keystore." \
             "" \
             "Build artifacts: \`chverse-drops-v${APP_VERSION}-release.apk\` (\`${RELEASE_SIGNING_MODE}\`), \`chverse-drops-debug.apk\`, commit \`${GITHUB_SHA::7}\`.")
           if gh release view "$TAG" >/dev/null 2>&1; then

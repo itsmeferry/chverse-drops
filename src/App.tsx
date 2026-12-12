@@ -20,20 +20,33 @@ import { TrackerView } from './components/TrackerView';
 import {
   AirdropProject,
   APP_VERSION,
+  compareChverseVersions,
   ConnectedSocialHandles,
   DEFAULT_CONNECTED_SOCIALS,
   DEFAULT_NOTIFICATIONS,
   DEFAULT_REWARDS,
   DEFAULT_TASKS,
   DEFAULT_TRACKER_ENTRIES,
+  DEFAULT_VERSION_CHANGELOG,
   DEMO_PROJECTS,
   NotificationItem,
+  parseChverseVersion,
   ReleaseUpdateInfo,
   SocialConnectPlatformId,
   TaskItem,
   TrackerEntry,
   validateExternalUrl,
 } from './data/chverseData';
+import {
+  GITHUB_RELEASES_LATEST_API,
+  GITHUB_RELEASES_LIST_API,
+  resolveApiUrl,
+} from './lib/apiConfig';
+import {
+  openExternalUrl,
+  registerNativeBackButton,
+  syncNativeStatusBar,
+} from './lib/capacitorBridge';
 import {
   applyMaterialYouTheme,
   CHVERSE_SEED_PRESETS,
@@ -68,6 +81,115 @@ function readJsonStorage<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+interface GitHubReleaseAssetPayload {
+  name?: string;
+  browser_download_url?: string;
+  size?: number;
+}
+
+interface GitHubReleasePayload {
+  tag_name?: string;
+  html_url?: string;
+  published_at?: string;
+  body?: string;
+  assets?: GitHubReleaseAssetPayload[];
+}
+
+function extractReleaseChangelogBullets(markdownBody: string): string[] {
+  const ignoredPrefixes = [
+    'signed release apk',
+    'debug apk',
+    'commit:',
+    'changelog:',
+    'sha-256',
+    'package id',
+    'build:',
+  ];
+  const bullets = markdownBody
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• '))
+    .map((line) => line.replace(/^[-*•]\s+/, '').replace(/`/g, '').trim())
+    .filter((line) => {
+      if (!line) return false;
+      const lower = line.toLowerCase();
+      return !ignoredPrefixes.some((prefix) => lower.startsWith(prefix));
+    })
+    .slice(0, 4);
+
+  return bullets.length > 0 ? bullets : DEFAULT_VERSION_CHANGELOG;
+}
+
+async function fetchGithubReleasesFallback(currentVersion: string): Promise<ReleaseUpdateInfo | null> {
+  const candidates: GitHubReleasePayload[] = [];
+  const headers = { Accept: 'application/vnd.github+json' };
+
+  const latestRes = await fetch(GITHUB_RELEASES_LATEST_API, { headers }).catch(() => null);
+  if (latestRes?.ok) {
+    const item = (await latestRes.json()) as GitHubReleasePayload;
+    if (item?.tag_name) candidates.push(item);
+  }
+
+  const listRes = await fetch(GITHUB_RELEASES_LIST_API, { headers }).catch(() => null);
+  if (listRes?.ok) {
+    const items = (await listRes.json()) as GitHubReleasePayload[];
+    if (Array.isArray(items)) {
+      candidates.push(...items);
+    }
+  }
+
+  if (candidates.length === 0) return null;
+
+  let best: {
+    release: GitHubReleasePayload;
+    version: string;
+    channel: 'Beta' | 'Alpha' | 'Release';
+  } | null = null;
+
+  for (const rel of candidates) {
+    const rawTag = (rel.tag_name ?? '').trim();
+    const parsed = parseChverseVersion(rawTag);
+    if (!parsed) continue;
+    const normalized = rawTag.replace(/^v/i, '');
+    if (!best || compareChverseVersions(normalized, best.version) > 0) {
+      best = { release: rel, version: normalized, channel: parsed.channel };
+    }
+  }
+
+  if (!best) return null;
+
+  const assets = best.release.assets ?? [];
+  const preferredAsset =
+    assets.find(
+      (a) =>
+        typeof a.browser_download_url === 'string' &&
+        a.browser_download_url.startsWith('https://') &&
+        ((a.name ?? '').endsWith('-release.apk') || (a.name ?? '').endsWith('release.apk')),
+    ) ??
+    assets.find(
+      (a) =>
+        typeof a.browser_download_url === 'string' &&
+        a.browser_download_url.startsWith('https://') &&
+        (a.name ?? '').endsWith('.apk'),
+    );
+
+  const parsedCurrent = parseChverseVersion(currentVersion);
+  return {
+    currentVersion,
+    latestVersion: best.version,
+    channel: best.channel ?? parsedCurrent?.channel ?? 'Beta',
+    updateAvailable: compareChverseVersions(best.version, currentVersion) > 0,
+    checkedAtIso: new Date().toISOString(),
+    publishedAtIso: best.release.published_at ?? null,
+    releaseUrl: best.release.html_url ?? 'https://github.com/itsmeferry/chverse-drops/releases',
+    apkDownloadUrl: preferredAsset?.browser_download_url ?? null,
+    apkFileName: preferredAsset?.name ?? null,
+    apkSizeBytes: typeof preferredAsset?.size === 'number' ? preferredAsset.size : null,
+    changelog: extractReleaseChangelogBullets(best.release.body ?? ''),
+    source: 'github-releases',
+  };
 }
 
 export default function App() {
@@ -128,6 +250,10 @@ export default function App() {
 
   useEffect(() => {
     applyMaterialYouTheme(seedHex, themeMode, shapeDensity);
+    const resolvedDark =
+      themeMode === 'dark' ||
+      (themeMode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    void syncNativeStatusBar(resolvedDark);
     localStorage.setItem(STORAGE_KEYS.themeMode, JSON.stringify(themeMode));
     localStorage.setItem(STORAGE_KEYS.seedId, JSON.stringify(seedId));
     localStorage.setItem(STORAGE_KEYS.seedHex, JSON.stringify(seedHex));
@@ -137,7 +263,10 @@ export default function App() {
   useEffect(() => {
     if (themeMode !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = () => applyMaterialYouTheme(seedHex, 'system', shapeDensity);
+    const handler = () => {
+      applyMaterialYouTheme(seedHex, 'system', shapeDensity);
+      void syncNativeStatusBar(mq.matches);
+    };
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
   }, [seedHex, shapeDensity, themeMode]);
@@ -181,9 +310,28 @@ export default function App() {
   const handleCheckUpdates = useCallback(async () => {
     setIsCheckingUpdate(true);
     try {
-      const res = await fetch(`/api/releases/latest?current=${encodeURIComponent(APP_VERSION)}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as ReleaseUpdateInfo;
+      let data: ReleaseUpdateInfo | null = null;
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+      try {
+        const res = await fetch(
+          resolveApiUrl(`/api/releases/latest?current=${encodeURIComponent(APP_VERSION)}`),
+          { signal: controller.signal },
+        );
+        if (res.ok) {
+          data = (await res.json()) as ReleaseUpdateInfo;
+        }
+      } catch {
+        // Backend unreachable or offline; fall back directly to GitHub Releases API below
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+
+      if (!data) {
+        data = await fetchGithubReleasesFallback(APP_VERSION);
+      }
+      if (!data) return;
+
       setUpdateInfo(data);
 
       if (data.updateAvailable && notificationConsent) {
@@ -216,7 +364,7 @@ export default function App() {
         }
       }
     } catch {
-      // Offline or unreachable server; preserve existing state
+      // Offline or unreachable network; preserve existing state
     } finally {
       setIsCheckingUpdate(false);
     }
@@ -239,23 +387,58 @@ export default function App() {
     });
   };
 
-  const handleNavigate = (dest: NavDestination) => {
-    if (PRIMARY_TABS.includes(dest)) {
-      setBackOrigin(dest);
-    } else if (activeDest === 'profile') {
-      setBackOrigin('profile');
-    } else if (PRIMARY_TABS.includes(activeDest)) {
-      setBackOrigin(activeDest);
-    }
-    setActiveDest(dest);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const handleNavigate = useCallback(
+    (dest: NavDestination) => {
+      if (PRIMARY_TABS.includes(dest)) {
+        setBackOrigin(dest);
+      } else if (activeDest === 'profile') {
+        setBackOrigin('profile');
+      } else if (PRIMARY_TABS.includes(activeDest)) {
+        setBackOrigin(activeDest);
+      }
+      setActiveDest(dest);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [activeDest],
+  );
 
-  const handleSecondaryBack = () => {
+  const handleSecondaryBack = useCallback(() => {
     const target = activeDest === 'profile' ? 'home' : backOrigin;
     setActiveDest(target === activeDest ? 'home' : target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [activeDest, backOrigin]);
+
+  useEffect(() => {
+    return registerNativeBackButton(() => {
+      if (phishingUrl !== null) {
+        setPhishingUrl(null);
+        return true;
+      }
+      if (selectedProject !== null) {
+        setSelectedProject(null);
+        return true;
+      }
+      if (!onboardingCompleted) {
+        return false;
+      }
+      if (!PRIMARY_TABS.includes(activeDest)) {
+        handleSecondaryBack();
+        return true;
+      }
+      if (activeDest !== 'home') {
+        handleNavigate('home');
+        return true;
+      }
+      return false;
+    });
+  }, [
+    activeDest,
+    handleNavigate,
+    handleSecondaryBack,
+    onboardingCompleted,
+    phishingUrl,
+    selectedProject,
+  ]);
 
   const handleCycleThemeMode = () => {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : prev === 'dark' ? 'system' : 'light'));
@@ -353,11 +536,7 @@ export default function App() {
       setPhishingUrl({ url, label });
       return;
     }
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-    anchor.click();
+    void openExternalUrl(url);
   };
 
   const completedTaskXp = tasks.filter((t) => t.completed).reduce((sum, t) => sum + t.xp, 0);

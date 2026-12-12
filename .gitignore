@@ -15,3 +15,11 @@ coverage/
 .vscode/
 *.iml
 .aistudio/
+
+# Capacitor generated Android sync artifacts (rebuilt via npm run cap:sync)
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor.settings.gradle
+android/app/capacitor.build.gradle
+android/capacitor-cordova-android-plugins/

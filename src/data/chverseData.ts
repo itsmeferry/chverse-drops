@@ -104,7 +104,7 @@ export interface ReleaseUpdateInfo {
   source: 'github-releases' | 'local-baseline';
 }
 
-export const APP_VERSION = '0.0.3-beta';
+export const APP_VERSION = '0.0.4-beta';
 export const APP_OWNER = 'itsmeferry';
 export const APP_GITHUB_URL = 'https://github.com/itsmeferry/chverse-drops';
 export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
@@ -115,9 +115,9 @@ export const APP_DESCRIPTION_FULL =
   'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops memadukan mesin UI adaptif Android 17 Material You dengan orkestrasi 8 Agen AI CHVAi yang memisahkan Observed Facts, Model Estimates, dan Missing Data. Dilengkapi pelacakan tugas manual, Project Tracker, serta perlindungan Phishing Guard—sepenuhnya walletless-first tanpa pernah meminta seed phrase atau private key.';
 
 export const DEFAULT_VERSION_CHANGELOG: string[] = [
-  'Tampilan Web, Preview & APK Release kini 100% identik (tipografi Outfit & Plus Jakarta Sans, persistent top bar & pill bottom nav, border kartu 1dp, dan filter pill seragam).',
-  'Animasi maskot CHVerse kini aktif pada Onboarding Stage 1 selaras dengan Web & Preview.',
-  'Proporsi ikon launcher adaptive di homescreen disempurnakan agar seimbang & signing keystore CI persisten bebas konflik paket.',
+  'Migrasi ke arsitektur Hybrid Web-to-Native Capacitor agar Preview, Web, dan Android APK Release 100% identik dari satu kode sumber.',
+  'Integrasi tombol Back fisik Android, Chrome Custom Tabs (@capacitor/browser), StatusBar adaptif, Haptics, serta safe-area inset penuh.',
+  'Fallback cek update real-time langsung ke GitHub Releases API saat mode APK standalone.',
 ];
 
 interface ParsedChverseVersion {

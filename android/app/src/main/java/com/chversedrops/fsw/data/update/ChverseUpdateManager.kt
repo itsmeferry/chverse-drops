@@ -43,9 +43,9 @@ data class ApkUpdateInfo(
 )
 
 private val DEFAULT_CHANGELOG = listOf(
-    "Tampilan Web, Preview & APK Release kini 100% identik (tipografi Outfit & Plus Jakarta Sans, persistent top bar & pill bottom nav, border kartu 1dp, dan filter pill seragam).",
-    "Animasi maskot CHVerse kini aktif pada Onboarding Stage 1 selaras dengan Web & Preview.",
-    "Proporsi ikon launcher adaptive di homescreen disempurnakan agar seimbang & signing keystore CI persisten bebas konflik paket.",
+    "Migrasi ke arsitektur Hybrid Web-to-Native Capacitor agar Preview, Web, dan Android APK Release 100% identik dari satu kode sumber.",
+    "Integrasi tombol Back fisik Android, Chrome Custom Tabs (@capacitor/browser), StatusBar adaptif, Haptics, serta safe-area inset penuh.",
+    "Fallback cek update real-time langsung ke GitHub Releases API saat mode APK standalone.",
 )
 
 private fun formatNowLabel(): String =

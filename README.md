@@ -1,16 +1,17 @@
 # CHVerse Drops
 
 **Your Multi-Agent Airdrop Intelligence Companion.**  
-Web3 AI-Powered Airdrop Research Platform · Material You Dynamic Color · Android 17 Native (`com.chversedrops.fsw`)
+Web3 AI-Powered Airdrop Research Platform · Material You Dynamic Color · Hybrid Capacitor Android 17 (`com.chversedrops.fsw`)
 
 [![Source Code License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.0.3--beta%20(code%206)-0284C7.svg)](android/app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/Version-0.0.4--beta%20(code%207)-0284C7.svg)](android/app/build.gradle.kts)
 [![Android Target](https://img.shields.io/badge/Android-17%20(API%2037.2)-10B981.svg)](android/app/build.gradle.kts)
-[![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive%201.5.0-6366F1.svg)](src/theme/materialYou.ts)
+[![Capacitor](https://img.shields.io/badge/Hybrid-Capacitor%208-119EFF.svg)](capacitor.config.ts)
+[![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive-6366F1.svg)](src/theme/materialYou.ts)
 [![8-Agent CHVAi](https://img.shields.io/badge/AI-8--Agent%20CHVAi%20Mesh-00B8D9.svg)](server.ts)
 [![Node.js](https://img.shields.io/badge/Web-React%2019%20%C2%B7%20Express%20%C2%B7%20Vite%208-0EA5E9.svg)](package.json)
 
-**CHVerse Drops** is a dual-platform (Interactive Web Workspace + Native Android 17 Jetpack Compose) Web3 airdrop research, provenance auditing, and progress-tracking platform. It equips researchers with separated explainable scores, strict source provenance labels, an 8-agent AI analysis mesh (**CHVAi**), and a **theme-reactive dynamic mascot** — built walletless-first without ever promising rewards, profit, eligibility, or token value.
+**CHVerse Drops** is a **Hybrid Web-to-Native Capacitor** (Google AI Studio Preview, Web Workspace & Android 17 APK rendered identically from `src/`) Web3 airdrop research, provenance auditing, and progress-tracking platform. It equips researchers with separated explainable scores, strict source provenance labels, an 8-agent AI analysis mesh (**CHVAi**), and a **theme-reactive dynamic mascot** — built walletless-first without ever promising rewards, profit, eligibility, or token value.
 
 ---
 
@@ -40,7 +41,7 @@ Web3 AI-Powered Airdrop Research Platform · Material You Dynamic Color · Andro
 - **Official Community, Exchanges & Web3 Partners**: Integrated registry featuring **CHVerse Official Social Media** (10 official channels), **22 Official Exchange Partners** with region filters (`All`, `Global`, `Indonesia`, `SEA`) and official logos, plus **8 Web3 Ecosystem Partners**.
 - **Manual Editable Tasks & Project Tracker**: Organize personal research checklists and participation stages (`Researching`, `Farming`, `Snapshot`, `Claimable`, `Closed`) with local XP progression — zero auto-farming claims.
 - **HTTPS-Only Phishing Guard**: Every outbound domain passes `validateExternalUrl` (Web) or `UrlPhishingGuard` (Android) inside an explicit confirmation modal (`PhishingGuardModal` / `PhishingGuardDialog`) before leaving the app.
-- **Dual-Platform UI Parity**: 6-stage onboarding flow, adaptive Navigation Rail / Floating Capsule Bottom Bar, and synchronized design tokens across React 19 + Tailwind CSS v4 and Jetpack Compose Material 3 Expressive.
+- **Unified Hybrid UI Parity (`Preview = Web = Release APK`)**: Single source of truth in `src/` (6-stage onboarding flow with animated mascot, responsive Desktop Navigation Rail / Mobile Floating Capsule Bottom Bar, and Material You Dynamic Color) synchronized into the Android shell via Capacitor 8 (`cap:sync`).
 
 ---
 
@@ -156,21 +157,20 @@ Per [`docs/product/MASTER_BUILDER.md`](docs/product/MASTER_BUILDER.md) §4 and [
 
 ---
 
-## 7. Android 17 Native Architecture (`android/`)
+## 7. Android 17 Hybrid Capacitor Architecture (`android/`)
 
-Native Android follows **Clean Architecture** (`ui` / `domain` / `data` / `di` / `core`) with MVVM / unidirectional `StateFlow`, `ChverseApp` manual constructor DI (`AppContainer`), Predictive Back (`enableOnBackInvokedCallback="true"`), Edge-to-Edge (`enableEdgeToEdge()`), and Material 3 Expressive (`MaterialExpressiveTheme`).
+Starting in **`v0.0.4-beta`**, Android runs **Capacitor 8** (`BridgeActivity` + `enableEdgeToEdge()`) wrapping the single production React + Tailwind bundle (`dist/`), guaranteeing 100% visual & behavioral parity across Google AI Studio Preview, Web, and Android APK Release while integrating `@capacitor/app` (hardware Back navigation), `@capacitor/browser` (Chrome Custom Tabs), `@capacitor/status-bar`, and `@capacitor/haptics` behind safe `Capacitor.isNativePlatform()` checks.
 
 ### Verified Toolchain & Libraries (`android/build.gradle.kts` & `android/app/build.gradle.kts`)
 
 | Component | Version / Coordinate | Purpose |
 | :--- | :--- | :--- |
-| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 6`, `0.0.3-beta`) |
-| **Android SDK & JVM** | `compileSdk = 37 (minorApiLevel = 2)`, `targetSdk = 37`, `minSdk = 26` | Android 17 Minor 2 targeting, JDK 21 runtime · JVM 17 bytecode target |
-| **Build System** | AGP `9.5.3`, Gradle `9.9.4` (`gradle-wrapper.properties`), Kotlin `2.5.0` | Built-in Kotlin + Compose Compiler + Serialization plugins |
-| **Compose & Material 3** | Compose BOM `2026.12.00`, Material3 `1.5.0`, Adaptive `1.3.0`, Window `1.5.1` | `MaterialExpressiveTheme`, `MotionScheme.expressive()`, adaptive rail |
-| **Persistence & Background** | Room `2.8.5`, DataStore `1.3.0`, WorkManager `2.12.0`, Glance `1.2.0` | Preferences, local state, widget & background scaffolding |
-| **Platform & Runtime** | Core-KTX `1.19.1`, Activity `1.13.0`, Lifecycle `2.11.1`, Navigation `2.10.2` | Edge-to-Edge, Predictive Back, Compose navigation |
-| **Capabilities & Serialization** | Biometric `1.4.0`, Browser `1.10.0`, WebKit `1.18.0`, SplashScreen `1.2.0`, Serialization `1.13.0`, Coroutines `1.11.0` | Biometric lock, Custom Tabs, WebKit readiness, splash, JSON |
+| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 7`, `0.0.4-beta`) |
+| **Capacitor Runtime** | `@capacitor/core`, `@capacitor/android` `^8.7.1` | `BridgeActivity` shell (`androidScheme: 'https'`) + Edge-to-Edge |
+| **Capacitor Plugins** | `app`, `browser`, `status-bar`, `haptics` (`^8.0.2+`) | Hardware Back, Custom Tabs, StatusBar theming, tactile feedback |
+| **Android SDK & JVM** | `compileSdk = 37 (minorApiLevel = 2)`, `targetSdk = 37`, `minSdk = 26` | Android 17 Minor 2 targeting, JDK 21 runtime & JVM 21 bytecode target |
+| **Build System** | AGP `9.5.3`, Gradle `9.9.4` (`gradle-wrapper.properties`) | Kotlin & Java 21 Capacitor build configuration |
+| **Platform & Runtime** | Core-KTX `1.19.1`, AppCompat `1.8.0`, Activity `1.13.0`, WebKit `1.18.0`, SplashScreen `1.2.0`, Coroutines `1.11.0` | Edge-to-Edge `BridgeActivity`, APK updater helper, WebView runtime |
 | **Unit Testing** | JUnit `4.13.2`, Robolectric `4.18.1`, AndroidX Test Core/Runner `1.7.0`, `org.json:json:20260814` (`testImplementation`) | `DomainIntegrityTest` + `MainActivityLaunchTest` |
 
 ---
@@ -180,35 +180,37 @@ Native Android follows **Clean Architecture** (`ui` / `domain` / `data` / `di` /
 ```text
 chverse-drops/
 ├── .github/workflows/
-│   ├── android-debug.yml                  # CI: unit tests, lintDebug, assembleDebug & GitHub Release
+│   ├── android-debug.yml                  # CI: Vite build, cap sync, unit tests, lintDebug, Debug + Release APK & GitHub Release
 │   └── quality.yml                        # CI: Node 22 tsc lint & vite build
-├── android/                               # Native Android 17 (API 37) Kotlin + Jetpack Compose project
-│   ├── app/proguard-rules.pro             # R8 / ProGuard keep rules for Release APK builds
+├── capacitor.config.ts                    # Capacitor Hybrid config (com.chversedrops.fsw, dist/, androidScheme: https)
+├── android/                               # Android 17 (API 37) Capacitor BridgeActivity shell
+│   ├── variables.gradle                   # Capacitor Android SDK & AndroidX versions
+│   ├── app/proguard-rules.pro             # R8 / ProGuard keep rules (Capacitor + CHVerse)
 │   ├── app/src/main/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/chversedrops/fsw/
-│   │   │   ├── ChverseApp.kt              # Application container initialization
-│   │   │   ├── MainActivity.kt            # Adaptive shell, Predictive BackHandler & unified top bar
-│   │   │   ├── core/common/               # UrlPhishingGuard
-│   │   │   ├── core/designsystem/         # ChverseTheme, CHVerseDynamicMascot, FloatingPillNavBar, AppearancePicker
-│   │   │   ├── data/                      # PreferencesStorage (DataStore) & DemoRepositories
-│   │   │   ├── di/                        # AppContainer manual constructor DI
-│   │   │   ├── domain/                    # Pure Kotlin models (8-agent registry, provenance, scores) & interfaces
-│   │   │   └── ui/                        # OnboardingScreen & feature screens (Home, Explore, ChvAi, Tasks, Tracker, Secondary)
-│   │   └── res/                           # 8 agent drawables, 4 mascot layers, 11 mascot palettes, keep.xml, 600DPI mipmaps
+│   │   │   ├── ChverseApp.kt              # Notification channel setup
+│   │   │   ├── MainActivity.kt            # Capacitor BridgeActivity with enableEdgeToEdge()
+│   │   │   ├── core/common/               # AppVersionRule & UrlPhishingGuard
+│   │   │   ├── data/update/               # ChverseUpdateManager
+│   │   │   └── domain/                    # Pure Kotlin models (provenance, scores, 8-agent specs)
+│   │   └── res/                           # Adaptive/mipmap launcher icons, FileProvider & keep.xml
 │   └── app/src/test/java/com/chversedrops/fsw/
 │       ├── DomainIntegrityTest.kt         # Provenance, phishing guard & 8-agent mesh unit tests
-│       └── MainActivityLaunchTest.kt      # Robolectric launch & RESUMED lifecycle verification
+│       └── MainActivityLaunchTest.kt      # Robolectric BridgeActivity launch verification
 ├── public/
 │   ├── agents/                            # 8 crisp circular RGBA PNG icons (CHV-Scout .. CHV-Core)
 │   ├── mascot/                            # 4 transparent mascot layers + animated WebP + default PNG
 │   └── chverse_launcher_master.png
 ├── src/
 │   ├── components/                        # DynamicMascot, AppShell, HomeView, ExploreView, ChvAiView, TasksView, TrackerView, SecondaryViews, OnboardingFlow, PhishingGuardModal, ProjectDetailSheet, ProjectAvatar, AppearanceVisualPicker
+│   ├── lib/
+│   │   ├── apiConfig.ts                   # VITE_API_BASE_URL resolver for Preview vs APK builds
+│   │   └── capacitorBridge.ts             # Capacitor.isNativePlatform()-guarded App/Browser/StatusBar/Haptics
 │   ├── data/chverseData.ts                # 8-agent specs, provenance meta, demo dataset & URL validator
 │   ├── theme/materialYou.ts               # Tonal palette + mascot hood/trim/glow generator
 │   ├── App.tsx
-│   ├── index.css                          # Tailwind CSS v4 + Material You & mascot CSS custom properties
+│   ├── index.css                          # Tailwind CSS v4 + safe-area insets + Material You custom properties
 │   └── main.tsx
 ├── docs/                                  # Product constitution, ADRs, architecture & asset license
 ├── collaboration/                         # Multi-agent review & Phase 02 validation logs
@@ -251,18 +253,19 @@ npm start         # Serve production build via server.ts
 
 > **Note:** Without `GEMINI_API_KEY`, `POST /api/chvai` safely operates in `demo-preview` mode and returns deterministic 8-agent output.
 
-### Native Android 17 Build (Android Studio / Local SDK 37.2)
+### Hybrid Android 17 Build (Capacitor Sync + Local SDK 37.2)
 
-**Requirements:** JDK `21` (compiled to JVM 17 bytecode), Android SDK `platforms;android-37.2`, Build Tools `37.0.0`, Gradle `9.9.4`.
+**Requirements:** Node.js `22+`, JDK `21`, Android SDK `platforms;android-37.2`, Build Tools `37.0.0`, Gradle `9.9.4`.
 
 ```bash
+npm run cap:sync
 cd android
 gradle testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
 ```
 
 Output APK paths:
 - Debug: `android/app/build/outputs/apk/debug/app-debug.apk`
-- Release: `android/app/build/outputs/apk/release/app-release-unsigned.apk`
+- Release: `android/app/build/outputs/apk/release/app-release.apk` (or `app-release-unsigned.apk` without signing env vars)
 
 ---
 
@@ -277,11 +280,11 @@ All in-app APK update checks (`AppVersionRule.kt` & `/api/releases/latest`) stri
 
 ### CI/CD Workflows
 1. **Web Quality Checks (`.github/workflows/quality.yml`)** — Triggers on push/PR to `main`; runs Node.js 22 `npm install`, `npm run lint`, and `npm run build`.
-2. **Android 17 Debug & Signed Release APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**` on `main` or manual dispatch; installs JDK 21 + Gradle `9.9.4` + `platforms;android-37.2`, enforces the 3-stage version format, signs Release APK using `RELEASE_KEYSTORE_BASE64` (or reuses a cached persistent CI keystore `chverse-ci-release-keystore-v1` so every Release APK from `v0.0.3-beta` onward shares the same signing certificate), runs `gradle testDebugUnitTest lintDebug assembleDebug assembleRelease`, and publishes both `chverse-drops-v<version>-release.apk` and `chverse-drops-debug.apk` on GitHub Releases (`v<version>` & `debug-latest`):
+2. **Android 17 Debug & Signed Release APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**`, `src/**`, `public/**`, `index.html`, `package.json`, `vite.config.ts`, `capacitor.config.ts`, or the workflow file on `main` (or manual dispatch); builds the Vite web bundle with `VITE_API_BASE_URL` and runs `npx cap sync android`, installs JDK 21 + Gradle `9.9.4` + `platforms;android-37.2`, enforces the 3-stage version format, signs Release APK using `RELEASE_KEYSTORE_BASE64` (or reuses cached persistent CI keystore `chverse-ci-release-keystore-v1`), runs `gradle testDebugUnitTest lintDebug assembleDebug assembleRelease`, and publishes both `chverse-drops-v<version>-release.apk` and `chverse-drops-debug.apk` on GitHub Releases (`v<version>` & `debug-latest`):
    - **Releases Page**: [github.com/itsmeferry/chverse-drops/releases](https://github.com/itsmeferry/chverse-drops/releases)
    - **Latest Pre-Release Assets**: [releases/tag/debug-latest](https://github.com/itsmeferry/chverse-drops/releases/tag/debug-latest)
 
-> **Persistent OTA Keystore & Clean Upgrade Note**: When upgrading from `v0.0.1-beta` or `v0.0.2-beta` (which used per-run ephemeral CI keys), uninstall the old APK once before installing `v0.0.3-beta`. From `v0.0.3-beta` onward, the cached persistent CI keystore (or owner-configured `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` secrets) keeps the signing certificate identical so all future OTA updates install in place without package conflicts.
+> **Persistent OTA Keystore & Clean Upgrade Note**: When upgrading from `v0.0.1-beta` or `v0.0.2-beta` (which used per-run ephemeral CI keys), uninstall the old APK once before installing `v0.0.3-beta` or newer. From `v0.0.3-beta` onward, the cached persistent CI keystore (or owner-configured `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` secrets) keeps the signing certificate identical so all future OTA updates install in place without package conflicts.
 
 ---
 

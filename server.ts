@@ -11,6 +11,18 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
+  // Allow Capacitor WebView origins (`https://localhost`, `capacitor://localhost`) to reach stateless /api/* endpoints
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Accept');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   const docsDir = path.resolve(process.cwd(), 'docs');
   const referencePreviewDir = path.resolve(process.cwd(), 'reference/preview');
 
@@ -321,7 +333,7 @@ async function startServer() {
     }
   });
 
-  const CURRENT_APP_VERSION = '0.0.3-beta';
+  const CURRENT_APP_VERSION = '0.0.4-beta';
   const REPO_SLUG = 'itsmeferry/chverse-drops';
   let releaseCache: { fetchedAt: number; releases: unknown[] } | null = null;
 
@@ -354,9 +366,9 @@ async function startServer() {
 
   const extractChangelogBullets = (body: string | undefined): string[] => {
     const defaultBullets = [
-      'Tampilan Web, Preview & APK Release kini 100% identik (tipografi Outfit & Plus Jakarta Sans, persistent top bar & pill bottom nav, border kartu 1dp, dan filter pill seragam).',
-      'Animasi maskot CHVerse kini aktif pada Onboarding Stage 1 selaras dengan Web & Preview.',
-      'Proporsi ikon launcher adaptive di homescreen disempurnakan agar seimbang & signing keystore CI persisten bebas konflik paket.',
+      'Migrasi ke arsitektur Hybrid Web-to-Native Capacitor agar Preview, Web, dan Android APK Release 100% identik dari satu kode sumber.',
+      'Integrasi tombol Back fisik Android, Chrome Custom Tabs (@capacitor/browser), StatusBar adaptif, Haptics, serta safe-area inset penuh.',
+      'Fallback cek update real-time langsung ke GitHub Releases API saat mode APK standalone.',
     ];
     if (!body) {
       return defaultBullets;

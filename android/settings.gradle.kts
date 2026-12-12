@@ -13,7 +13,7 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         mavenCentral()
@@ -22,3 +22,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "CHVerseDrops"
 include(":app")
+
+if (file("capacitor.settings.gradle").exists()) {
+    apply(from = "capacitor.settings.gradle")
+}

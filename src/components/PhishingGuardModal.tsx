@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { AlertTriangle, ExternalLink, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { validateExternalUrl } from '../data/chverseData';
+import { isNativeCapacitor, openExternalUrl } from '../lib/capacitorBridge';
 
 interface PhishingGuardModalProps {
   url: string | null;
@@ -116,7 +117,13 @@ export const PhishingGuardModal: React.FC<PhishingGuardModalProps> = ({ url, lab
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={onClose}
+              onClick={(e) => {
+                if (isNativeCapacitor()) {
+                  e.preventDefault();
+                  void openExternalUrl(url);
+                }
+                onClose();
+              }}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition hover:opacity-90"
               style={{
                 backgroundColor: 'var(--md-sys-color-primary)',

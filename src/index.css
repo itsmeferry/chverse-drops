@@ -67,6 +67,28 @@
   display: none;
 }
 
+.chverse-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.chverse-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.chverse-safe-bottom-nav {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.chverse-safe-main-pb {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1024px) {
+  .chverse-safe-main-pb {
+    padding-bottom: 3rem;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

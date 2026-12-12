@@ -14,6 +14,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import { triggerLightHaptic } from '../lib/capacitorBridge';
 import { ThemeMode } from '../theme/materialYou';
 import { ProfileMascotAvatar } from './DynamicMascot';
 
@@ -85,7 +86,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     >
       {/* Unified Top Bar — Matched across Mobile Web & Android */}
       <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-200"
+        className="chverse-safe-top sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-200"
         style={{
           backgroundColor:
             'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 90%, transparent)',
@@ -173,7 +174,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       </header>
 
       {/* Main Adaptive Shell: Desktop Navigation Rail + Responsive Canvas */}
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 pb-28 pt-5 sm:px-6 lg:grid-cols-12 lg:pb-12">
+      <div className="chverse-safe-main-pb mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 pt-5 sm:px-6 lg:grid-cols-12">
         {/* Desktop Navigation Sidebar (Material 3 Adaptive Rail/Drawer) */}
         <aside className="hidden lg:col-span-3 lg:block">
           <div className="sticky top-20 space-y-5">
@@ -303,12 +304,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Floating White Pill Bottom Navbar — Identical to Native Android FloatingPillNavBar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-[390px] rounded-full border px-3 py-2 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.16)] backdrop-blur-xl transition-all lg:hidden"
+        className="chverse-safe-bottom-nav fixed left-4 right-4 z-40 mx-auto max-w-[390px] rounded-full border px-3 py-2 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.16)] backdrop-blur-xl transition-all lg:hidden"
         style={{
           backgroundColor:
             'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 95%, transparent)',
           borderColor: 'var(--md-sys-color-outline-variant)',
-          marginBottom: 'env(safe-area-inset-bottom, 0px)',
         }}
       >
         <div className="grid grid-cols-5 items-center justify-items-center gap-1">
@@ -319,7 +319,10 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => onNavigate(tab.id)}
+                onClick={() => {
+                  void triggerLightHaptic();
+                  onNavigate(tab.id);
+                }}
                 aria-label={tab.label}
                 aria-current={isActive ? 'page' : undefined}
                 title={tab.label}

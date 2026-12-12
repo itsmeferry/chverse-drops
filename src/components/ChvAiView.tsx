@@ -17,6 +17,7 @@ import {
   CHV_AGENTS,
   ChvAiResponsePayload,
 } from '../data/chverseData';
+import { resolveApiUrl } from '../lib/apiConfig';
 import { DynamicMascot } from './DynamicMascot';
 
 interface ChvAiViewProps {
@@ -164,7 +165,7 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
     const projectContext = projects.find((p) => p.id === selectedProjectId) ?? null;
 
     try {
-      const res = await fetch('/api/chvai', {
+      const res = await fetch(resolveApiUrl('/api/chvai'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

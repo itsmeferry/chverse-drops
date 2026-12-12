@@ -4,6 +4,25 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.0.4-beta] (Build `7`) — 2026-12-12
+
+### Changed
+- **Hybrid Web-to-Native Capacitor Architecture (`100% Unified Preview = Web = Release APK`)**:
+  - Migrated the Android app shell (`MainActivity.kt`) from duplicate Jetpack Compose UI screens to Capacitor `BridgeActivity` (`@capacitor/core`, `@capacitor/android`) rendering the exact production React 19 + Tailwind CSS v4 bundle (`dist/`) directly via `npx cap sync android`.
+  - Removed duplicate native Compose screens, theme files, DataStore/WorkManager repositories (`ui/`, `core/designsystem/`, `data/repository/`, `data/local/`, `data/remote/`, `di/`, `domain/repository/`) while preserving `applicationId = "com.chversedrops.fsw"`, all adaptive/mipmap launcher icons, `AndroidManifest.xml` permissions, and `DomainModels.kt` / `UrlPhishingGuard.kt` / `AppVersionRule.kt` unit tests.
+  - Configured `capacitor.config.ts` (`androidScheme: 'https'`) and upgraded Android compilation to `JavaVersion.VERSION_21` / `JvmTarget.JVM_21` alongside Android 17 Minor 2 (`compileSdk = 37.2`, `minSdk = 26`).
+
+### Added
+- **Capacitor Native Bridge (`src/lib/capacitorBridge.ts`) & Safe Browser Guards**:
+  - Added `Capacitor.isNativePlatform()`-guarded integrations for `@capacitor/app` (hardware Android Back button handling across modals, secondary routes, and tabs), `@capacitor/browser` (Chrome Custom Tabs for external HTTPS links & APK downloads via `PhishingGuardModal`), `@capacitor/status-bar` (synced to Light/Dark/System Material You modes), and `@capacitor/haptics` (subtle tab feedback).
+  - Applied `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` safe-area padding across `AppShell.tsx`, `OnboardingFlow.tsx`, and `index.css` paired with `enableEdgeToEdge()`.
+- **APK API Resolver & Standalone GitHub Releases Update Fallback (`src/lib/apiConfig.ts`)**:
+  - Added `resolveApiUrl(path)` reading `VITE_API_BASE_URL` for APK builds (`https://...`) while using relative `/api/*` paths in AI Studio Preview and Web.
+  - Added direct GitHub Releases API fallback in `src/App.tsx` (`/releases/latest` + prerelease `/releases` semver selector) plus CORS headers for `/api` in `server.ts`.
+  - Updated `.github/workflows/android-debug.yml` to run Node.js 22 `npm run build` + `npx cap sync android` prior to Gradle `testDebugUnitTest lintDebug assembleDebug assembleRelease` while keeping `chverse-ci-release-keystore-v1` signing keystore persistence intact.
+
+---
+
 ## [0.0.3-beta] (Build `6`) — 2026-12-12
 
 ### Changed
