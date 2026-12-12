@@ -25,5 +25,5 @@ android/app/capacitor.build.gradle
 android/capacitor-cordova-android-plugins/
 
 # Server persistent database runtime files
-data/
+/data/
 

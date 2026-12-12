@@ -22,12 +22,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 data class ApkUpdateInfo(
     val currentVersion: String = BuildConfig.VERSION_NAME,
@@ -35,6 +37,8 @@ data class ApkUpdateInfo(
     val channelLabel: String = AppVersionRule.parse(BuildConfig.VERSION_NAME)?.channel?.label ?: "Beta",
     val updateAvailable: Boolean = false,
     val checkedAtLabel: String = formatNowLabel(),
+    val checkedAtIso: String = formatNowIso(),
+    val publishedAtIso: String? = null,
     val releaseUrl: String = "https://github.com/itsmeferry/chverse-drops/releases",
     val apkDownloadUrl: String? = null,
     val apkFileName: String? = null,
@@ -43,19 +47,26 @@ data class ApkUpdateInfo(
 )
 
 private val DEFAULT_CHANGELOG = listOf(
-    "Migrasi ke arsitektur Hybrid Web-to-Native Capacitor agar Preview, Web, dan Android APK Release 100% identik dari satu kode sumber.",
-    "Integrasi tombol Back fisik Android, Chrome Custom Tabs (@capacitor/browser), StatusBar adaptif, Haptics, serta safe-area inset penuh.",
-    "Fallback cek update real-time langsung ke GitHub Releases API saat mode APK standalone.",
+    "OTA updater mengunduh dan memasang Release APK langsung di dalam aplikasi tanpa mengalihkan ke browser atau paket debug.",
+    "Perbaikan akses login wallet & Developer Console di APK Release dengan mesin on-device fallback agar bebas error Failed to fetch.",
+    "Antarmuka Material You adaptif dengan deteksi ukuran layar, notch/safe-area, keyboard, dan endpoint Server API yang dapat dikonfigurasi.",
 )
 
 private fun formatNowLabel(): String =
     SimpleDateFormat("dd MMM yyyy, HH.mm", Locale.getDefault()).format(Date())
+
+private fun formatNowIso(): String =
+    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }.format(Date())
 
 object ChverseUpdateManager {
 
     const val CHANNEL_ID = "chverse_app_updates"
     const val EXTRA_OPEN_UPDATER = "extra_open_updater"
     private const val UPDATE_NOTIFICATION_ID = 17001
+    private const val MAX_HTTPS_REDIRECTS = 6
+    private const val MIN_VALID_APK_BYTES = 100_000L
 
     fun ensureNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -68,7 +79,7 @@ object ChverseUpdateManager {
                     "CHVerse APK Updates",
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Real-time notifications when a newer Beta, Alpha, or Release APK is available."
+                    description = "Real-time notifications when a newer signed Release APK is available."
                 }
                 manager.createNotificationChannel(channel)
             }
@@ -100,7 +111,7 @@ object ChverseUpdateManager {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.chverse_foreground)
             .setContentTitle("Update APK Tersedia: v${info.latestVersion}")
-            .setContentText("Versi ${info.channelLabel} terbaru siap diunduh & dipasang langsung.")
+            .setContentText("Versi ${info.channelLabel} Release APK siap diunduh & dipasang langsung.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
@@ -114,6 +125,7 @@ object ChverseUpdateManager {
     suspend fun checkLatestRelease(): ApkUpdateInfo = withContext(Dispatchers.IO) {
         val currentVersion = BuildConfig.VERSION_NAME
         val checkedLabel = formatNowLabel()
+        val checkedIso = formatNowIso()
         runCatching {
             val url = URL("${BuildConfig.GITHUB_RELEASES_API}?per_page=20")
             val conn = (url.openConnection() as HttpURLConnection).apply {
@@ -130,6 +142,7 @@ object ChverseUpdateManager {
                     currentVersion = currentVersion,
                     latestVersion = currentVersion,
                     checkedAtLabel = checkedLabel,
+                    checkedAtIso = checkedIso,
                 )
             }
 
@@ -140,6 +153,7 @@ object ChverseUpdateManager {
             var bestTagVersion: String? = null
             var bestChannelLabel = "Beta"
             var bestHtmlUrl = "https://github.com/itsmeferry/chverse-drops/releases"
+            var bestPublishedAt: String? = null
             var bestBody = ""
             var bestAssetUrl: String? = null
             var bestAssetName: String? = null
@@ -160,16 +174,22 @@ object ChverseUpdateManager {
                             val name = asset.optString("name", "")
                             val downloadUrl = asset.optString("browser_download_url", "")
                             if (!downloadUrl.startsWith("https://")) continue
-                            val isReleaseMatch = if (BuildConfig.DEBUG) {
-                                name.endsWith("-debug.apk") || name.endsWith("debug.apk")
-                            } else {
-                                name.endsWith("-release.apk") || name.endsWith("release.apk")
-                            }
-                            if (isReleaseMatch || (chosenUrl == null && name.endsWith(".apk"))) {
+
+                            val lowerName = name.lowercase(Locale.ROOT)
+                            // OTA Updater strictly excludes debug APKs and selects signed release builds only.
+                            if (!lowerName.endsWith(".apk") || lowerName.contains("debug")) continue
+
+                            val isVersionedRelease = lowerName.contains(parsed.normalized.lowercase(Locale.ROOT)) &&
+                                lowerName.endsWith("-release.apk")
+                            val isReleaseMatch = isVersionedRelease ||
+                                lowerName.endsWith("-release.apk") ||
+                                lowerName.endsWith("release.apk")
+
+                            if (isReleaseMatch || chosenUrl == null) {
                                 chosenUrl = downloadUrl
                                 chosenName = name
                                 chosenSize = asset.optLong("size", 0L).takeIf { it > 0L }
-                                if (isReleaseMatch) break
+                                if (isVersionedRelease) break
                             }
                         }
                     }
@@ -177,6 +197,7 @@ object ChverseUpdateManager {
                     bestTagVersion = parsed.normalized
                     bestChannelLabel = parsed.channel.label
                     bestHtmlUrl = rel.optString("html_url", bestHtmlUrl)
+                    bestPublishedAt = rel.optString("published_at", "").takeIf { it.isNotBlank() }
                     bestBody = rel.optString("body", "")
                     bestAssetUrl = chosenUrl
                     bestAssetName = chosenName
@@ -189,6 +210,7 @@ object ChverseUpdateManager {
                     currentVersion = currentVersion,
                     latestVersion = currentVersion,
                     checkedAtLabel = checkedLabel,
+                    checkedAtIso = checkedIso,
                 )
             } else {
                 ApkUpdateInfo(
@@ -197,6 +219,8 @@ object ChverseUpdateManager {
                     channelLabel = bestChannelLabel,
                     updateAvailable = AppVersionRule.isNewer(bestTagVersion, currentVersion),
                     checkedAtLabel = checkedLabel,
+                    checkedAtIso = checkedIso,
+                    publishedAtIso = bestPublishedAt,
                     releaseUrl = bestHtmlUrl,
                     apkDownloadUrl = bestAssetUrl,
                     apkFileName = bestAssetName,
@@ -209,7 +233,132 @@ object ChverseUpdateManager {
                 currentVersion = currentVersion,
                 latestVersion = currentVersion,
                 checkedAtLabel = checkedLabel,
+                checkedAtIso = checkedIso,
             )
+        }
+    }
+
+    fun canInstallPackages(context: Context): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            context.packageManager.canRequestPackageInstalls()
+    }
+
+    fun buildUnknownSourcesIntent(context: Context): Intent {
+        return Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}"),
+        )
+    }
+
+    private fun openHttpsConnectionFollowingRedirects(rawUrl: String): HttpURLConnection {
+        var currentUrl = rawUrl
+        for (hop in 0..MAX_HTTPS_REDIRECTS) {
+            if (!currentUrl.startsWith("https://")) {
+                error("Non-HTTPS APK download redirect blocked by security policy.")
+            }
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 15_000
+                readTimeout = 45_000
+                setRequestProperty("User-Agent", "CHVerseDrops/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
+            }
+            val code = conn.responseCode
+            if (code in setOf(301, 302, 303, 307, 308)) {
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (location.isNullOrBlank()) {
+                    error("Redirect download tanpa header Location.")
+                }
+                currentUrl = URL(URL(currentUrl), location).toString()
+                continue
+            }
+            return conn
+        }
+        error("Terlalu banyak redirect saat mengunduh Release APK.")
+    }
+
+    suspend fun downloadApkFile(
+        context: Context,
+        downloadUrl: String,
+        fileName: String,
+        onProgress: (progressPct: Int, downloadedBytes: Long, totalBytes: Long) -> Unit,
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!downloadUrl.startsWith("https://")) {
+                error("URL unduhan APK non-HTTPS diblokir oleh kebijakan keamanan.")
+            }
+            if (fileName.lowercase(Locale.ROOT).contains("debug")) {
+                error("Paket debug tidak diizinkan oleh OTA Updater. Pilih Release APK resmi.")
+            }
+
+            val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                .ifBlank { "chverse-drops-release.apk" }
+            val tempFile = File(updatesDir, "$safeFileName.part")
+            val targetFile = File(updatesDir, safeFileName)
+            if (tempFile.exists()) tempFile.delete()
+            if (targetFile.exists()) targetFile.delete()
+
+            val conn = openHttpsConnectionFollowingRedirects(downloadUrl)
+            try {
+                val status = conn.responseCode
+                if (status !in 200..299) {
+                    error("Gagal mengunduh Release APK (HTTP $status)")
+                }
+
+                val totalBytes = conn.contentLengthLong.coerceAtLeast(0L)
+                var downloaded = 0L
+                var lastEmitPct = -1
+                var lastEmitAt = 0L
+
+                conn.inputStream.use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+
+                            val pct = if (totalBytes > 0L) {
+                                ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                            } else {
+                                0
+                            }
+                            val now = System.currentTimeMillis()
+                            if (pct != lastEmitPct && (now - lastEmitAt >= 120L || pct == 100)) {
+                                lastEmitPct = pct
+                                lastEmitAt = now
+                                onProgress(pct, downloaded, totalBytes)
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                onProgress(100, downloaded, totalBytes.takeIf { it > 0L } ?: downloaded)
+
+                if (downloaded < MIN_VALID_APK_BYTES) {
+                    tempFile.delete()
+                    error("File APK hasil unduhan tidak lengkap (${downloaded} byte).")
+                }
+
+                val header = ByteArray(2)
+                val headerRead = FileInputStream(tempFile).use { it.read(header) }
+                if (headerRead < 2 || header[0] != 0x50.toByte() || header[1] != 0x4B.toByte()) {
+                    tempFile.delete()
+                    error("File yang diunduh bukan paket APK Android yang valid.")
+                }
+
+                if (!tempFile.renameTo(targetFile)) {
+                    tempFile.copyTo(targetFile, overwrite = true)
+                    tempFile.delete()
+                }
+                targetFile
+            } finally {
+                conn.disconnect()
+            }
         }
     }
 
@@ -218,62 +367,28 @@ object ChverseUpdateManager {
         downloadUrl: String,
         fileName: String,
         onProgress: (Float) -> Unit,
-    ): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            if (!downloadUrl.startsWith("https://")) {
-                error("Non-HTTPS APK download URL blocked by security policy.")
-            }
-            val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-            val targetFile = File(updatesDir, safeFileName)
-            if (targetFile.exists()) targetFile.delete()
-
-            val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                setRequestProperty("User-Agent", "CHVerseDrops/${BuildConfig.VERSION_NAME}")
-            }
-            val status = conn.responseCode
-            if (status !in 200..299) {
-                conn.disconnect()
-                error("Gagal mengunduh APK (HTTP $status)")
-            }
-
-            val totalBytes = conn.contentLengthLong.coerceAtLeast(1L)
-            var downloaded = 0L
-            conn.inputStream.use { input ->
-                FileOutputStream(targetFile).use { output ->
-                    val buffer = ByteArray(16 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read <= 0) break
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        onProgress((downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f))
-                    }
-                    output.flush()
-                }
-            }
-            conn.disconnect()
-            onProgress(1f)
-
+    ): Result<Unit> {
+        val downloadResult = downloadApkFile(
+            context = context,
+            downloadUrl = downloadUrl,
+            fileName = fileName,
+            onProgress = { pct, _, _ -> onProgress((pct / 100f).coerceIn(0f, 1f)) },
+        )
+        return downloadResult.mapCatching { apkFile ->
             withContext(Dispatchers.Main) {
-                launchApkInstaller(context, targetFile)
+                launchApkInstaller(context, apkFile)
             }
+            Unit
         }
     }
 
-    fun launchApkInstaller(context: Context, apkFile: File) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            val permissionIntent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}"),
-            ).apply {
+    fun launchApkInstaller(context: Context, apkFile: File): Boolean {
+        if (!canInstallPackages(context)) {
+            val permissionIntent = buildUnknownSourcesIntent(context).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(permissionIntent)
-            return
+            return false
         }
 
         val apkUri = FileProvider.getUriForFile(
@@ -287,6 +402,7 @@ object ChverseUpdateManager {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(installIntent)
+        return true
     }
 
     private fun parseBullets(markdownBody: String): List<String> {

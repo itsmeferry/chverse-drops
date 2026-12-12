@@ -249,7 +249,7 @@ export const HubView: React.FC<HubViewProps> = ({
             {revealOpen && (
               <div className="mt-3">
                 {revealedMnemonic ? (
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
                     {revealedMnemonic.split(/\s+/).map((w, idx) => (
                       <div
                         key={idx}
@@ -306,7 +306,7 @@ export const HubView: React.FC<HubViewProps> = ({
       {/* Material You Utility Grid for All 6 Secondary Modules */}
       <section className="space-y-3">
         <h2 className="font-display text-base font-bold">Modul Ekosistem</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
           {hubModules.map((mod) => {
             const Icon = mod.icon;
             return (

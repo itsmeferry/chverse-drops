@@ -4,7 +4,7 @@
 Wallet-Gated Non-Custodial Research · 8-Agent CHVAi 2-Stage Pipeline · Material You Dynamic Color · Hybrid Capacitor Android 17 (`com.chversedrops.fsw`)
 
 [![Source Code License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.1.0--beta%20(code%208)-0284C7.svg)](package.json)
+[![Version](https://img.shields.io/badge/Version-0.1.1--beta%20(code%209)-0284C7.svg)](package.json)
 [![Android Target](https://img.shields.io/badge/Android-17%20(API%2037.2)-10B981.svg)](android/app/build.gradle.kts)
 [![Capacitor](https://img.shields.io/badge/Hybrid-Capacitor%208-119EFF.svg)](capacitor.config.ts)
 [![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive-6366F1.svg)](src/theme/materialYou.ts)
@@ -31,12 +31,12 @@ Wallet-Gated Non-Custodial Research · 8-Agent CHVAi 2-Stage Pipeline · Materia
 
 ## 1. Core Capabilities (V2 Architecture)
 
-- **Onboarding Carousel & Wallet Auth Gate (`OnboardingFlow.tsx` → `WalletAuthGate.tsx`)**: Auto + manual onboarding carousel showcasing the CHVerse mascot and 8 orbiting agents, followed by **Create New Wallet** (100% client-side 12-word BIP-39 + 6-digit PIN `PBKDF2`/`AES-GCM-256` with **Create & Backup Phrase** or **Backup Nanti → Home**), **Import Wallet** (12/24 words), **Connect External Wallet** (EIP-1193 + deep-links with SIWE `POST /api/auth/nonce` & `POST /api/auth/verify`), and **Dev Login**.
+- **Onboarding Carousel & Wallet Auth Gate (`OnboardingFlow.tsx` → `WalletAuthGate.tsx`)**: Auto + manual onboarding carousel showcasing the CHVerse mascot and 8 orbiting agents, followed by **Create New Wallet** (100% client-side 12-word BIP-39 + 6-digit PIN `PBKDF2`/`AES-GCM-256` with **Create & Backup Phrase** or **Backup Nanti → Home**), **Import Wallet** (12/24 words), **Connect External Wallet** (EIP-1193 + deep-links with SIWE + on-device EIP-191 fallback), **Dev Login**, and configurable **Server API** endpoint testing.
 - **Bento Home Discovery (`HomeView.tsx`)**: Highlights the top opportunity pick, live CHVAi & My Work summaries, category filters, and `PASSED` curated airdrops protected by `CHV-Guard`.
 - **CHVAi 8-Agent Radar & Manual Audit (`ChvAiView.tsx`)**: Semi-circular SVG radar gauge, live `Active Sources` & `Tasks Tracked` metrics, plus real-time 8-agent auditing returning `LAYAK DIKERJAKAN`, `PANTAU DULU`, or `TIDAK LAYAK / BERBAHAYA` verdicts and one-tap **Save to My Work**.
-- **My Work & Proactive Reminders (`MyWorkView.tsx`)**: Top search bar, status filters, horizontal project headers, checklists, TX/notes tracking, and `CHV-Track` proactive reminders (`/api/work*`, `/api/reminders*`).
-- **Ecosystem Hub & 6 Modules (`HubView.tsx`, `SecondaryViews.tsx`)**: Deferred wallet backup reveal, **Profile**, **Rewards**, **Notifications**, **Community** (Alpha Feed, Leaderboard, Diskusi, 22 Exchange & 8 Web3 Partners), **Settings** (Material You palettes + System/Light/Dark/AMOLED), **About & OTA**, and PIN-protected **Dev Console** (`DevConsoleModal.tsx`).
-- **Theme-Reactive Dynamic Mascot & 100% Parity**: 4-layer Material You dynamic mascot (`DynamicMascot.tsx`) and Capacitor 8 hybrid rendering (`Preview = Web = Release APK`).
+- **My Work & Proactive Reminders (`MyWorkView.tsx`)**: Top search bar, status filters, horizontal project headers, checklists, TX/notes tracking, and `CHV-Track` proactive reminders (`/api/work*`, `/api/reminders*`, with automatic standalone on-device persistence).
+- **Ecosystem Hub & 6 Modules (`HubView.tsx`, `SecondaryViews.tsx`)**: Deferred wallet backup reveal, **Profile**, **Rewards**, **Notifications**, **Community** (Alpha Feed, Leaderboard, Diskusi, 22 Exchange & 8 Web3 Partners), **Settings** (Material You palettes, System/Light/Dark/AMOLED, & Server API Endpoint), **About & In-App Release OTA** (direct in-app Release APK download + native Android installer), and PIN-protected **Dev Console** (`DevConsoleModal.tsx`).
+- **Dynamic Cross-Device Ergonomics & 100% Parity**: 4-layer Material You dynamic mascot (`DynamicMascot.tsx`), keyboard-aware floating navigation (`useDeviceProfile.ts`), safe-area insets, and Capacitor 8 hybrid rendering (`Preview = Web = Release APK`).
 
 ---
 
@@ -83,12 +83,12 @@ CHVerse Drops enforces a structured 4-stage versioning standard across `package.
 | Phase | `versionName` Range | Increment | Purpose |
 | :--- | :--- | :--- | :--- |
 | **Alpha** | `0.0.1-alpha` – `0.0.9-alpha` | `+0.0.1` | Internal developer testing; features incomplete. |
-| **Beta** | `0.1.0-beta` – `0.9.0-beta` *(hotfix: `0.2.1-beta`)* | `+0.1.0` *(+`0.0.1` hotfix)* | Feature-complete public/limited testing (current: **`0.1.0-beta`**, `versionCode = 8`). |
+| **Beta** | `0.1.0-beta` – `0.9.0-beta` *(hotfix: `0.1.1-beta`)* | `+0.1.0` *(+`0.0.1` hotfix)* | Feature-complete public/limited testing (current: **`0.1.1-beta`**, `versionCode = 9`). |
 | **RC** | `1.0.1-rc` – `1.0.9-rc` | `+0.0.1` | Feature freeze; critical bug fixes only before stable release. |
 | **Stable** | `1.1.0` *(post-release: `1.1.1`, `1.2.0`, `2.0.1-rc` → `2.1.0`)* | `+0.0.1` / `+0.1.0` | Production release. |
 
-- **`versionCode`**: Strictly increments **`+1`** on every APK build (`7` → **`8`**).
-- **Git Tags**: Strictly `v`-prefixed (`v0.1.0-beta`, `v1.0.1-rc`, `v1.1.0`).
+- **`versionCode`**: Strictly increments **`+1`** on every APK build (`8` → **`9`**).
+- **Git Tags**: Strictly `v`-prefixed (`v0.1.1-beta`, `v1.0.1-rc`, `v1.1.0`).
 - **Full Documentation**: [`docs/architecture/APP_VERSION_RULE.md`](docs/architecture/APP_VERSION_RULE.md) & [`docs/architecture/CHVERSE_DROPS_V2_BLUEPRINT.md`](docs/architecture/CHVERSE_DROPS_V2_BLUEPRINT.md).
 
 ---
@@ -97,11 +97,11 @@ CHVerse Drops enforces a structured 4-stage versioning standard across `package.
 
 - **Backend (`server.ts`, `server/db.ts`, `server/chvaiEngine.ts`)**:
   - Atomic JSON persistence at `data/chverse-db.json` (tables: `usersWallets`, `airdrops`, `customSources`, `userWorkProgress`, `reminders`, `auditLogs`, `workerState`, `adminConfig`).
-  - Uses server-side `@google/genai` (`gemini-4-hydrogen`) when `GEMINI_API_KEY` is configured, with full deterministic 2-stage fallback offline.
-  - Exposes `/api/auth/*`, `/api/drops`, `/api/chvai/audit`, `/api/chvai/worker/*`, `/api/work*`, `/api/reminders*`, `/api/admin/*`, and `/api/releases/latest`.
+  - Uses server-side `@google/genai` (`gemini-4-hydrogen`) when `GEMINI_API_KEY` is configured, with full deterministic 2-stage fallback offline and client-side `localFallbackApi.ts` resilience.
+  - Exposes `/api/health`, `/api/auth/*`, `/api/drops`, `/api/chvai/audit`, `/api/chvai/worker/*`, `/api/work*`, `/api/reminders*`, `/api/admin/*`, and `/api/releases/latest`.
 - **Android 17 (`android/`)**:
-  - Capacitor 8 `BridgeActivity` (`com.chversedrops.fsw`, `minSdk = 26`, `compileSdk = 37.2`, `targetSdk = 37`, Java/JVM `21`, Gradle `9.9.4`).
-  - Reads backend URL cleanly via `API_BASE_URL` / Vite `VITE_API_BASE_URL` (zero hardcoded preview URLs).
+  - Capacitor 8 `BridgeActivity` (`com.chversedrops.fsw`, `minSdk = 26`, `compileSdk = 37.2`, `targetSdk = 37`, Java/JVM `21`, Gradle `9.9.4`) with `ChverseUpdaterPlugin` for direct in-app Release APK downloading & installation.
+  - Reads backend URL dynamically via runtime `Server API` settings, `VITE_API_BASE_URL`, or public fallback with seamless on-device offline mode.
 
 ---
 

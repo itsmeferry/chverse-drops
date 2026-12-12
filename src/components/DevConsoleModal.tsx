@@ -16,7 +16,17 @@ import {
   CustomSourceRecord,
   CustomSourceType,
 } from '../data/chverseData';
-import { resolveApiUrl } from '../lib/apiConfig';
+import { ApiConnectivityError, apiRequestJson } from '../lib/apiConfig';
+import {
+  localAdminAddSource,
+  localAdminClaimOrLogin,
+  localAdminDeleteSource,
+  localAdminGetDropsAndSources,
+  localAdminSetReferral,
+  localAdminToggleSource,
+  localGetDevAuthStatus,
+  localRunDiscoveryWorker,
+} from '../lib/localFallbackApi';
 
 interface DevConsoleModalProps {
   open: boolean;
@@ -57,28 +67,45 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
   }, [initialAdminToken]);
 
   const loadAdminData = async (token: string) => {
-    const headers = { Authorization: `Bearer ${token}` };
-    const [dropsRes, sourcesRes] = await Promise.all([
-      fetch(resolveApiUrl('/api/admin/drops'), { headers }),
-      fetch(resolveApiUrl('/api/admin/sources'), { headers }),
-    ]);
-    if (dropsRes.status === 401 || sourcesRes.status === 401) {
-      setAdminToken(null);
-      onAdminTokenChange?.(null);
+    if (token.startsWith('local-')) {
+      const localData = localAdminGetDropsAndSources();
+      setDrops(localData.drops);
+      const drafts: Record<string, string> = {};
+      for (const item of localData.drops) {
+        drafts[item.id] = item.devReferralUrl ?? '';
+      }
+      setRefDrafts(drafts);
+      setSources(localData.sources);
       return;
     }
-    if (dropsRes.ok) {
-      const dd = (await dropsRes.json()) as { drops: AirdropDrop[] };
+
+    const headers = { Authorization: `Bearer ${token}` };
+    try {
+      const [dd, sd] = await Promise.all([
+        apiRequestJson<{ drops: AirdropDrop[] }>('/api/admin/drops', { headers }),
+        apiRequestJson<{ sources: CustomSourceRecord[] }>('/api/admin/sources', { headers }),
+      ]);
       setDrops(dd.drops ?? []);
       const drafts: Record<string, string> = {};
       for (const item of dd.drops ?? []) {
         drafts[item.id] = item.devReferralUrl ?? '';
       }
       setRefDrafts(drafts);
-    }
-    if (sourcesRes.ok) {
-      const sd = (await sourcesRes.json()) as { sources: CustomSourceRecord[] };
       setSources(sd.sources ?? []);
+    } catch (err) {
+      if (err instanceof ApiConnectivityError) {
+        const localData = localAdminGetDropsAndSources();
+        setDrops(localData.drops);
+        const drafts: Record<string, string> = {};
+        for (const item of localData.drops) {
+          drafts[item.id] = item.devReferralUrl ?? '';
+        }
+        setRefDrafts(drafts);
+        setSources(localData.sources);
+      } else {
+        setAdminToken(null);
+        onAdminTokenChange?.(null);
+      }
     }
   };
 
@@ -90,13 +117,16 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
       void loadAdminData(adminToken);
       return;
     }
-    fetch(resolveApiUrl('/api/admin/auth/status'))
-      .then((r) => r.json())
-      .then((d: { needsSetup?: boolean; usingEnvPin?: boolean }) => {
+    apiRequestJson<{ needsSetup?: boolean; usingEnvPin?: boolean }>('/api/admin/auth/status')
+      .then((d) => {
         setNeedsSetup(Boolean(d.needsSetup));
         setUsingEnvPin(Boolean(d.usingEnvPin));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        const st = localGetDevAuthStatus();
+        setNeedsSetup(st.needsSetup);
+        setUsingEnvPin(false);
+      });
   }, [adminToken, open]);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -105,15 +135,13 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
     setAuthError(null);
     const endpoint = needsSetup ? '/api/admin/auth/claim' : '/api/admin/auth/login';
     try {
-      const res = await fetch(resolveApiUrl(endpoint), {
+      const data = await apiRequestJson<{ adminToken?: string }>(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pin: pinInput.trim() }),
       });
-      const data = (await res.json()) as { adminToken?: string; error?: string };
-      if (!res.ok || !data.adminToken) {
-        setAuthError(data.error || 'Otentikasi developer gagal.');
-        return;
+      if (!data.adminToken) {
+        throw new ApiConnectivityError('Token admin kosong.');
       }
       setAdminToken(data.adminToken);
       onAdminTokenChange?.(data.adminToken);
@@ -121,7 +149,23 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
       setPinInput('');
       await loadAdminData(data.adminToken);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Gagal menghubungi server admin.');
+      if (err instanceof ApiConnectivityError) {
+        try {
+          const localRes = await localAdminClaimOrLogin(pinInput.trim(), needsSetup);
+          setAdminToken(localRes.adminToken);
+          onAdminTokenChange?.(localRes.adminToken);
+          setNeedsSetup(false);
+          setPinInput('');
+          await loadAdminData(localRes.adminToken);
+          return;
+        } catch (localErr) {
+          setAuthError(
+            localErr instanceof Error ? localErr.message : 'Otentikasi developer lokal gagal.',
+          );
+          return;
+        }
+      }
+      setAuthError(err instanceof Error ? err.message : 'Otentikasi developer gagal.');
     } finally {
       setAuthLoading(false);
     }
@@ -130,70 +174,138 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
   const handleSaveReferral = async (dropId: string) => {
     if (!adminToken) return;
     setConsoleMsg(null);
-    const res = await fetch(resolveApiUrl(`/api/admin/drops/${dropId}/referral`), {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
-      body: JSON.stringify({ devReferralUrl: (refDrafts[dropId] ?? '').trim() }),
-    });
-    const data = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setConsoleMsg(data.error || 'Gagal menyimpan referral URL.');
+    const nextUrl = (refDrafts[dropId] ?? '').trim();
+
+    if (adminToken.startsWith('local-')) {
+      try {
+        localAdminSetReferral(dropId, nextUrl);
+        setSavedDropId(dropId);
+        setTimeout(() => setSavedDropId(null), 1800);
+        await loadAdminData(adminToken);
+        await onDataMutated();
+      } catch (err) {
+        setConsoleMsg(err instanceof Error ? err.message : 'Gagal menyimpan referral URL.');
+      }
       return;
     }
-    setSavedDropId(dropId);
-    setTimeout(() => setSavedDropId(null), 1800);
-    await loadAdminData(adminToken);
-    await onDataMutated();
+
+    try {
+      await apiRequestJson(`/api/admin/drops/${dropId}/referral`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ devReferralUrl: nextUrl }),
+      });
+      setSavedDropId(dropId);
+      setTimeout(() => setSavedDropId(null), 1800);
+      await loadAdminData(adminToken);
+      await onDataMutated();
+    } catch (err) {
+      if (err instanceof ApiConnectivityError) {
+        localAdminSetReferral(dropId, nextUrl);
+        setSavedDropId(dropId);
+        setTimeout(() => setSavedDropId(null), 1800);
+        await loadAdminData(adminToken);
+        await onDataMutated();
+        return;
+      }
+      setConsoleMsg(err instanceof Error ? err.message : 'Gagal menyimpan referral URL.');
+    }
   };
 
   const handleAddSource = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminToken || !newSourceLabel.trim() || !newSourceUrl.trim()) return;
     setConsoleMsg(null);
-    const res = await fetch(resolveApiUrl('/api/admin/sources'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
-      body: JSON.stringify({
-        label: newSourceLabel.trim(),
-        url: newSourceUrl.trim(),
-        sourceType: newSourceType,
-      }),
-    });
-    const data = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setConsoleMsg(data.error || 'Gagal menambah custom source.');
+
+    if (adminToken.startsWith('local-')) {
+      try {
+        localAdminAddSource(newSourceLabel, newSourceUrl, newSourceType);
+        setNewSourceLabel('');
+        setNewSourceUrl('');
+        await loadAdminData(adminToken);
+      } catch (err) {
+        setConsoleMsg(err instanceof Error ? err.message : 'Gagal menambah custom source.');
+      }
       return;
     }
-    setNewSourceLabel('');
-    setNewSourceUrl('');
-    await loadAdminData(adminToken);
+
+    try {
+      await apiRequestJson('/api/admin/sources', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          label: newSourceLabel.trim(),
+          url: newSourceUrl.trim(),
+          sourceType: newSourceType,
+        }),
+      });
+      setNewSourceLabel('');
+      setNewSourceUrl('');
+      await loadAdminData(adminToken);
+    } catch (err) {
+      if (err instanceof ApiConnectivityError) {
+        try {
+          localAdminAddSource(newSourceLabel, newSourceUrl, newSourceType);
+          setNewSourceLabel('');
+          setNewSourceUrl('');
+          await loadAdminData(adminToken);
+          return;
+        } catch (localErr) {
+          setConsoleMsg(localErr instanceof Error ? localErr.message : 'Gagal menambah custom source.');
+          return;
+        }
+      }
+      setConsoleMsg(err instanceof Error ? err.message : 'Gagal menambah custom source.');
+    }
   };
 
   const handleToggleSource = async (src: CustomSourceRecord) => {
     if (!adminToken) return;
-    await fetch(resolveApiUrl(`/api/admin/sources/${src.id}`), {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
-      body: JSON.stringify({ isActive: !src.isActive }),
-    });
+    if (adminToken.startsWith('local-')) {
+      localAdminToggleSource(src.id);
+      await loadAdminData(adminToken);
+      return;
+    }
+    try {
+      await apiRequestJson(`/api/admin/sources/${src.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ isActive: !src.isActive }),
+      });
+    } catch (err) {
+      if (err instanceof ApiConnectivityError) {
+        localAdminToggleSource(src.id);
+      }
+    }
     await loadAdminData(adminToken);
   };
 
   const handleDeleteSource = async (id: string) => {
     if (!adminToken) return;
-    await fetch(resolveApiUrl(`/api/admin/sources/${id}`), {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+    if (adminToken.startsWith('local-')) {
+      localAdminDeleteSource(id);
+      await loadAdminData(adminToken);
+      return;
+    }
+    try {
+      await apiRequestJson(`/api/admin/sources/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+    } catch (err) {
+      if (err instanceof ApiConnectivityError) {
+        localAdminDeleteSource(id);
+      }
+    }
     await loadAdminData(adminToken);
   };
 
@@ -202,14 +314,16 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
     setRunningWorker(true);
     setConsoleMsg(null);
     try {
-      const res = await fetch(resolveApiUrl('/api/chvai/worker/run'), {
-        method: 'POST',
-      });
-      if (res.ok) {
-        setConsoleMsg('CHV-Scout worker selesai memindai custom sources & memperbarui feed Drops.');
-        await loadAdminData(adminToken);
-        await onDataMutated();
+      if (adminToken.startsWith('local-')) {
+        localRunDiscoveryWorker();
+      } else {
+        await apiRequestJson('/api/chvai/worker/run', { method: 'POST' }).catch(() => {
+          localRunDiscoveryWorker();
+        });
       }
+      setConsoleMsg('CHV-Scout worker selesai memindai custom sources & memperbarui feed Drops.');
+      await loadAdminData(adminToken);
+      await onDataMutated();
     } finally {
       setRunningWorker(false);
     }

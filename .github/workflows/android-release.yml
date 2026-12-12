@@ -55,7 +55,7 @@ jobs:
 
       - name: Sync Version, Build Web Bundle & Sync Capacitor Android
         env:
-          VITE_API_BASE_URL: ${{ vars.API_BASE_URL || 'https://ais-pre-vbs26ryudctlis3p2bozln-355610371621.asia-southeast1.run.app' }}
+          VITE_API_BASE_URL: ${{ vars.API_BASE_URL || 'https://ais-pre-7h2ntupxezpqi64ovb5m5q-207321905197.asia-southeast1.run.app' }}
         run: npm run cap:sync
 
       - name: Set up JDK 21

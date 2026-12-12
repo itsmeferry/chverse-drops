@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
@@ -13,6 +14,7 @@ import {
   Lock,
   Plus,
   RotateCcw,
+  Server,
   ShieldCheck,
   Terminal,
   Trash2,
@@ -23,8 +25,21 @@ import {
   WalletKeystoreRecord,
   WalletSession,
 } from '../data/chverseData';
-import { resolveApiUrl } from '../lib/apiConfig';
+import {
+  ApiConnectivityError,
+  apiRequestJson,
+  getCustomApiBaseUrl,
+  getEffectiveApiBaseUrl,
+  probeServerHealth,
+  setCustomApiBaseUrl,
+} from '../lib/apiConfig';
 import { isNativeCapacitor, triggerLightHaptic } from '../lib/capacitorBridge';
+import {
+  localDevLogin,
+  localGetDevAuthStatus,
+  localRequestNonce,
+  localVerifyWalletSignature,
+} from '../lib/localFallbackApi';
 import {
   clearSavedKeystore,
   connectAndSignExternalWallet,
@@ -82,6 +97,16 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
   const [devPin, setDevPin] = useState('');
   const [devNeedsSetup, setDevNeedsSetup] = useState(false);
   const [devUsingEnvPin, setDevUsingEnvPin] = useState(false);
+  const [devStandaloneMode, setDevStandaloneMode] = useState(false);
+
+  // Server Endpoint config panel
+  const [serverPanelOpen, setServerPanelOpen] = useState(false);
+  const [serverDraftUrl, setServerDraftUrl] = useState(() => getCustomApiBaseUrl());
+  const [serverProbeState, setServerProbeState] = useState<{
+    checking: boolean;
+    status: 'idle' | 'online' | 'standalone';
+    detail?: string;
+  }>({ checking: false, status: 'idle' });
 
   const detectedProviders = useMemo(() => detectInjectedWalletProviders(), []);
   const seedWords = useMemo(() => draftWallet.mnemonic.split(/\s+/), [draftWallet]);
@@ -106,48 +131,75 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
   useEffect(() => {
     setErrorMsg(null);
     if (mode !== 'dev') return;
-    fetch(resolveApiUrl('/api/admin/auth/status'))
-      .then((r) => r.json())
-      .then((d: { needsSetup?: boolean; usingEnvPin?: boolean }) => {
+    apiRequestJson<{ needsSetup?: boolean; usingEnvPin?: boolean }>('/api/admin/auth/status')
+      .then((d) => {
         setDevNeedsSetup(Boolean(d.needsSetup));
         setDevUsingEnvPin(Boolean(d.usingEnvPin));
+        setDevStandaloneMode(false);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        const localStatus = localGetDevAuthStatus();
+        setDevNeedsSetup(localStatus.needsSetup);
+        setDevUsingEnvPin(false);
+        setDevStandaloneMode(true);
+      });
   }, [mode]);
 
-  const requestNonce = async (walletAddress: string) => {
-    const res = await fetch(resolveApiUrl('/api/auth/nonce'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ walletAddress }),
-    });
-    const data = (await res.json()) as { message?: string; error?: string };
-    if (!res.ok || !data.message) {
-      throw new Error(data.error || 'Gagal meminta nonce autentikasi dari server.');
+  const requestNonce = async (walletAddress: string): Promise<{ message: string; isLocalNonce: boolean }> => {
+    try {
+      const data = await apiRequestJson<{ message?: string }>('/api/auth/nonce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ walletAddress }),
+      });
+      if (data.message) {
+        return { message: data.message, isLocalNonce: false };
+      }
+      throw new ApiConnectivityError('Nonce kosong dari server.');
+    } catch (err) {
+      if (err instanceof ApiConnectivityError) {
+        const local = localRequestNonce(walletAddress);
+        return { message: local.message, isLocalNonce: true };
+      }
+      throw err;
     }
-    return { message: data.message };
   };
 
   const verifyWithBackend = async (
     walletAddress: string,
     signature: string,
     walletType: 'external' | 'in_app',
+    isLocalNonce = false,
   ) => {
-    const res = await fetch(resolveApiUrl('/api/auth/verify'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ walletAddress, signature, walletType }),
-    });
-    const data = (await res.json()) as Partial<WalletSession> & { error?: string };
-    if (!res.ok || !data.sessionToken || !data.walletAddress) {
-      throw new Error(data.error || 'Verifikasi tanda tangan wallet gagal.');
+    if (isLocalNonce) {
+      const session = localVerifyWalletSignature(walletAddress, signature, walletType);
+      onAuthenticated(session);
+      return;
     }
-    onAuthenticated({
-      walletAddress: data.walletAddress,
-      walletType,
-      sessionToken: data.sessionToken,
-      authenticatedAtUtc: data.authenticatedAtUtc ?? new Date().toISOString(),
-    });
+    try {
+      const data = await apiRequestJson<Partial<WalletSession>>('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ walletAddress, signature, walletType }),
+      });
+      if (!data.sessionToken || !data.walletAddress) {
+        throw new ApiConnectivityError('Respons verifikasi tidak lengkap.');
+      }
+      onAuthenticated({
+        walletAddress: data.walletAddress,
+        walletType,
+        sessionToken: data.sessionToken,
+        authenticatedAtUtc: data.authenticatedAtUtc ?? new Date().toISOString(),
+      });
+    } catch (err) {
+      if (err instanceof ApiConnectivityError) {
+        // Retry cleanly via on-device EIP-191 SIWE challenge + verification
+        const retrySession = localVerifyWalletSignature(walletAddress, signature, walletType);
+        onAuthenticated(retrySession);
+        return;
+      }
+      throw err;
+    }
   };
 
   const validateNewPins = (): boolean => {
@@ -169,9 +221,9 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
       const saved = await encryptAndSaveKeystore(walletObj.address, walletObj.mnemonic, pin);
       setSavedKeystore(saved);
       markWalletBackupPending(walletObj.address, backupPending);
-      const { message } = await requestNonce(walletObj.address);
+      const { message, isLocalNonce } = await requestNonce(walletObj.address);
       const signature = await walletObj.wallet.signMessage(message);
-      await verifyWithBackend(walletObj.address, signature, 'in_app');
+      await verifyWithBackend(walletObj.address, signature, 'in_app', isLocalNonce);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat sesi wallet.');
     } finally {
@@ -235,9 +287,9 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
     setLoading(true);
     try {
       const unlocked = await unlockSavedKeystore(savedKeystore, unlockPin);
-      const { message } = await requestNonce(unlocked.address);
+      const { message, isLocalNonce } = await requestNonce(unlocked.address);
       const signature = await unlocked.signMessage(message);
-      await verifyWithBackend(unlocked.address, signature, 'in_app');
+      await verifyWithBackend(unlocked.address, signature, 'in_app', isLocalNonce);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'PIN salah atau sesi gagal diverifikasi.');
     } finally {
@@ -250,12 +302,17 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
     if (!picked) return;
     setLoading(true);
     setErrorMsg(null);
+    let lastLocalNonceFlag = false;
     try {
       const { walletAddress, signature } = await connectAndSignExternalWallet(
         picked.provider,
-        requestNonce,
+        async (addr) => {
+          const r = await requestNonce(addr);
+          lastLocalNonceFlag = r.isLocalNonce;
+          return { message: r.message };
+        },
       );
-      await verifyWithBackend(walletAddress, signature, 'external');
+      await verifyWithBackend(walletAddress, signature, 'external', lastLocalNonceFlag);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Koneksi wallet eksternal dibatalkan.');
     } finally {
@@ -277,18 +334,16 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
     }
     setLoading(true);
     try {
-      const res = await fetch(resolveApiUrl('/api/auth/dev-login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: cleanedPin, setupIfUnset: devNeedsSetup }),
-      });
-      const data = (await res.json()) as Partial<WalletSession> & {
-        adminToken?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.sessionToken || !data.walletAddress) {
-        setErrorMsg(data.error || 'Login Developer gagal.');
-        return;
+      const data = await apiRequestJson<Partial<WalletSession> & { adminToken?: string }>(
+        '/api/auth/dev-login',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: cleanedPin, setupIfUnset: devNeedsSetup }),
+        },
+      );
+      if (!data.sessionToken || !data.walletAddress) {
+        throw new ApiConnectivityError('Sesi developer tidak valid.');
       }
       onAuthenticated(
         {
@@ -300,9 +355,56 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
         data.adminToken ?? null,
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal menghubungi server.');
+      if (err instanceof ApiConnectivityError) {
+        try {
+          const { session, adminToken } = await localDevLogin(cleanedPin, devNeedsSetup);
+          onAuthenticated(session, adminToken);
+          return;
+        } catch (localErr) {
+          const localStatus = localGetDevAuthStatus();
+          setDevNeedsSetup(localStatus.needsSetup);
+          setDevStandaloneMode(true);
+          setErrorMsg(
+            localErr instanceof Error ? localErr.message : 'Gagal memverifikasi PIN Developer lokal.',
+          );
+          return;
+        }
+      }
+      setErrorMsg(err instanceof Error ? err.message : 'Login Developer gagal.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveAndTestServer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    const saved = setCustomApiBaseUrl(serverDraftUrl);
+    if (!saved.ok) {
+      setServerProbeState({ checking: false, status: 'standalone', detail: saved.error });
+      return;
+    }
+    setServerProbeState({ checking: true, status: 'idle' });
+    const res = await probeServerHealth();
+    setServerProbeState({
+      checking: false,
+      status: res.reachable ? 'online' : 'standalone',
+      detail: res.reachable
+        ? `Terhubung (${res.latencyMs}ms · v${res.version ?? 'API'})`
+        : 'Server tidak terjangkau — mode lokal on-device aktif otomatis.',
+    });
+    if (mode === 'dev') {
+      apiRequestJson<{ needsSetup?: boolean; usingEnvPin?: boolean }>('/api/admin/auth/status')
+        .then((d) => {
+          setDevNeedsSetup(Boolean(d.needsSetup));
+          setDevUsingEnvPin(Boolean(d.usingEnvPin));
+          setDevStandaloneMode(false);
+        })
+        .catch(() => {
+          const localStatus = localGetDevAuthStatus();
+          setDevNeedsSetup(localStatus.needsSetup);
+          setDevStandaloneMode(true);
+        });
     }
   };
 
@@ -335,20 +437,20 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
 
   return (
     <div
-      className="chverse-safe-top chverse-safe-bottom flex min-h-screen flex-col items-center justify-center px-4 py-6 sm:py-8"
+      className="chverse-safe-top chverse-safe-bottom chverse-safe-x flex min-h-dvh flex-col items-center justify-center px-3 py-5 sm:px-6 sm:py-8"
       style={{
         background:
           'linear-gradient(180deg, var(--md-sys-color-surface) 0%, var(--md-sys-color-surface-container-low) 100%)',
       }}
     >
       <div className="w-full max-w-xl space-y-4">
-        {/* Top Row with Replay Onboarding option */}
-        <div className="flex items-center justify-between">
+        {/* Top Row with Replay Onboarding & Server Endpoint option */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {onReplayOnboarding ? (
             <button
               type="button"
               onClick={onReplayOnboarding}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Onboarding</span>
@@ -356,16 +458,97 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
           ) : (
             <span />
           )}
-          <span className="font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)]">
-            Non-Custodial Gate
-          </span>
+          <button
+            type="button"
+            onClick={() => setServerPanelOpen((v) => !v)}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          >
+            <Server className="h-3.5 w-3.5" />
+            <span>{serverPanelOpen ? 'Tutup Server' : 'Server API'}</span>
+          </button>
         </div>
 
+        {serverPanelOpen && (
+          <form
+            onSubmit={handleSaveAndTestServer}
+            className="space-y-2.5 border p-4 text-xs shadow-xs"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+              borderRadius: '22px',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display font-bold">Endpoint Backend (Opsional)</span>
+              <span className="font-mono text-[10px] text-[var(--md-sys-color-on-surface-variant)]">
+                {getEffectiveApiBaseUrl() ? 'Custom / Remote' : 'Relative Origin'}
+              </span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+              Kosongkan untuk menggunakan default atau isi URL server HTTPS kamu. Jika server sedang offline, autentikasi &amp; data tetap berjalan otomatis di perangkat.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="url"
+                value={serverDraftUrl}
+                onChange={(e) => setServerDraftUrl(e.target.value)}
+                placeholder="https://... (opsional)"
+                className="min-h-[42px] flex-1 rounded-full border px-3.5 font-mono text-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={serverProbeState.checking}
+                  className="min-h-[42px] flex-1 rounded-full px-4 text-xs font-bold whitespace-nowrap sm:flex-initial"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-primary)',
+                    color: 'var(--md-sys-color-on-primary)',
+                  }}
+                >
+                  {serverProbeState.checking ? 'Menguji...' : 'Simpan & Uji'}
+                </button>
+                {serverDraftUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setServerDraftUrl('');
+                      setCustomApiBaseUrl('');
+                      setServerProbeState({
+                        checking: false,
+                        status: 'idle',
+                        detail: 'Direset ke default bawaan.',
+                      });
+                    }}
+                    className="min-h-[42px] rounded-full border px-3.5 text-xs font-semibold"
+                    style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+            {serverProbeState.detail && (
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--md-sys-color-primary)]">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span>{serverProbeState.detail}</span>
+              </div>
+            )}
+          </form>
+        )}
+
         {/* Hero Identity */}
-        <div className="flex items-center gap-4">
-          <DynamicMascot animated className="h-16 w-16 shrink-0" alt="CHVerse Mascot" />
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight">
+        <div className="flex items-center gap-3.5 sm:gap-4">
+          <DynamicMascot animated className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" alt="CHVerse Mascot" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               Akses Wallet CHVerse
             </h1>
             <p className="mt-0.5 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
@@ -376,7 +559,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
 
         {/* Auth Surface */}
         <div
-          className="border p-5 shadow-sm sm:p-6"
+          className="border p-4 shadow-sm sm:p-6"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
@@ -385,7 +568,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
         >
           {/* Mode Tabs */}
           <div
-            className="flex flex-wrap gap-1.5 border-b pb-4"
+            className="no-scrollbar flex gap-1.5 overflow-x-auto border-b pb-3.5"
             style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
           >
             {tabs.map((tab) => {
@@ -399,7 +582,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
                     setMode(tab.id);
                     setErrorMsg(null);
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
                   style={{
                     backgroundColor: active
                       ? 'var(--md-sys-color-primary)'
@@ -950,9 +1133,15 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
                 </h2>
                 <p className="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
                   {devNeedsSetup
-                    ? 'Masuk langsung tanpa wallet. Tetapkan PIN Developer (6–12 digit) untuk pertama kali.'
+                    ? devStandaloneMode
+                      ? 'Mode on-device aktif: buat PIN Developer (6–12 digit angka) tersimpan terenkripsi di perangkat untuk akses langsung.'
+                      : 'Masuk langsung tanpa wallet. Tetapkan PIN Developer (6–12 digit) untuk pertama kali.'
                     : `Bypass pembuatan wallet & buka akses penuh Dev Console (${
-                        devUsingEnvPin ? 'ADMIN_SECRET_PIN aktif' : 'PIN tersimpan di server'
+                        devStandaloneMode
+                          ? 'PIN perangkat lokal aktif'
+                          : devUsingEnvPin
+                            ? 'ADMIN_SECRET_PIN aktif'
+                            : 'PIN tersimpan di server'
                       }).`}
                 </p>
               </div>

@@ -226,7 +226,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         )}
 
         {/* 2 Side-by-Side Bento Cards: CHVAi & My Work */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
           <button
             type="button"
             onClick={() => {

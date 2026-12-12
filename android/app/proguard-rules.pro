@@ -10,6 +10,9 @@
 -keepclasseswithmembers class * {
     @com.getcapacitor.PluginMethod <methods>;
 }
+-keepclasseswithmembers class * {
+    @com.getcapacitor.annotation.ActivityCallback <methods>;
+}
 -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
 
 # Keep domain models & helpers

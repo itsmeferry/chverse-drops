@@ -21,7 +21,8 @@ import {
   WorkerRunState,
   WorkEntry,
 } from '../data/chverseData';
-import { resolveApiUrl } from '../lib/apiConfig';
+import { ApiConnectivityError, apiRequestJson } from '../lib/apiConfig';
+import { localRunManualAudit } from '../lib/localFallbackApi';
 import { DynamicMascot } from './DynamicMascot';
 
 interface ChvAiViewProps {
@@ -146,8 +147,14 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
     setErrorMsg(null);
     setAddedSuccess(false);
 
+    if (sessionToken.startsWith('local-')) {
+      setResult(localRunManualAudit(target));
+      setLoading(false);
+      return;
+    }
+
     try {
-      const res = await fetch(resolveApiUrl('/api/chvai/audit'), {
+      const data = await apiRequestJson<ManualAuditResult>('/api/chvai/audit', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -155,16 +162,15 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
         },
         body: JSON.stringify({ query: target }),
       });
-      const data = (await res.json()) as ManualAuditResult & { error?: string };
-      if (!res.ok) {
-        setErrorMsg(data.error || `Server audit mengembalikan HTTP ${res.status}.`);
-        return;
-      }
       setResult(data);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Gagal menghubungi endpoint audit CHVAi.',
-      );
+      if (err instanceof ApiConnectivityError) {
+        setResult(localRunManualAudit(target));
+      } else {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Gagal memproses audit CHVAi.',
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -235,8 +241,8 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
           />
         </div>
 
-        {/* 2 Side-by-Side Metric Cards */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* 2 Side-by-Side Metric Cards (1 col on ultra-narrow <360px phones) */}
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
           <div
             className="border p-4 shadow-xs"
             style={{

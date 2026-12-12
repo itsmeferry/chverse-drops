@@ -16,8 +16,8 @@ android {
         applicationId = "com.chversedrops.fsw"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.1.0-beta"
+        versionCode = 9
+        versionName = "0.1.1-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val apiBaseUrl = (System.getenv("API_BASE_URL") ?: "").replace("\"", "")

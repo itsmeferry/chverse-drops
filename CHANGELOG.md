@@ -4,6 +4,27 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.1.1-beta] (Build `9`) — 2026-12-12
+
+### Fixed
+- **Strict Release-Only OTA Selection (`ChverseUpdateManager.kt`, `src/App.tsx`, `server.ts`)**:
+  - Excluded all `*-debug.apk` assets from OTA release resolution across Android native updater, frontend GitHub Releases fallback, and `/api/releases/latest`, ensuring the updater exclusively targets signed Release APKs (`chverse-drops-v*-release.apk`).
+- **Release APK Login & API `Failed to fetch` Elimination (`src/lib/apiConfig.ts`, `src/lib/localFallbackApi.ts`, `WalletAuthGate.tsx`, `ChvAiView.tsx`, `DevConsoleModal.tsx`, `src/App.tsx`)**:
+  - Replaced unshared proxy failures (`404`/`302`/CORS `Failed to fetch`) with resilient `apiRequestJson` timeout + JSON validation paired with a full cryptographic on-device fallback engine (`ethers.verifyMessage` EIP-191 verification, salted `PBKDF2` Dev PIN authentication, local audit engine, and `localStorage`-backed My Work / CHV-Track / Dev Console overrides).
+  - Enabled seamless login via **Create New Wallet**, **Import Wallet**, **Connect External Wallet**, and **Dev Login** inside standalone Release APKs even offline or when no remote API backend is reachable.
+
+### Added
+- **In-App Release APK Downloader & Native Package Installer (`ChverseUpdaterPlugin.kt`, `MainActivity.kt`, `src/lib/otaUpdater.ts`, `AboutView`)**:
+  - Built a dedicated Capacitor plugin (`ChverseUpdater`) that downloads signed Release APKs with multi-hop HTTPS redirect handling, ZIP/APK magic-byte (`PK`) verification, live byte/percentage progress streaming directly inside **About & OTA**, automatic `ACTION_MANAGE_UNKNOWN_APP_SOURCES` permission handling, and direct Android `FileProvider` package installation without leaving the app.
+- **Dynamic Server API Configuration (`WalletAuthGate.tsx`, `SettingsView`, `GET /api/health`)**:
+  - Added collapsible **Server API & Sinkronisasi** settings allowing runtime endpoint overrides, live `/api/health` latency probing, and one-tap reset.
+
+### Changed
+- **Adaptive Cross-Device Responsiveness (`src/lib/useDeviceProfile.ts`, `src/index.css`, `AppShell.tsx`, `OnboardingFlow.tsx`, `HomeView.tsx`, `HubView.tsx`, `MyWorkView.tsx`, `SecondaryViews.tsx`)**:
+  - Added reactive viewport, orientation, `visualViewport` soft-keyboard detection (automatically hiding the mobile floating bottom bar while typing), `prefers-reduced-motion` via `<MotionConfig reducedMotion="user">`, horizontal safe-area insets (`.chverse-safe-x`), `min-h-dvh`, and compact-phone (`<360px`) grid adaptation.
+
+---
+
 ## [0.1.0-beta] (Build `8`) — 2026-12-12
 
 ### Added

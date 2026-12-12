@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  AlertTriangle,
   Archive,
   ArchiveRestore,
   ArrowLeft,
@@ -25,12 +26,14 @@ import {
   RefreshCw,
   RotateCcw,
   Send,
+  Server,
   Shield,
   ShieldCheck,
   Sparkles,
   Trash2,
   Trophy,
   Vibrate,
+  Wifi,
 } from 'lucide-react';
 import {
   APP_DESCRIPTION_FULL,
@@ -59,7 +62,14 @@ import {
   WEB3_ECOSYSTEM_PARTNERS,
   WorkEntry,
 } from '../data/chverseData';
-import { triggerLightHaptic } from '../lib/capacitorBridge';
+import {
+  getCustomApiBaseUrl,
+  getEffectiveApiBaseUrl,
+  probeServerHealth,
+  setCustomApiBaseUrl,
+} from '../lib/apiConfig';
+import { isNativeCapacitor, triggerLightHaptic } from '../lib/capacitorBridge';
+import { formatApkBytes, OtaDownloadState } from '../lib/otaUpdater';
 import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
 import { ProfileMascotAvatar } from './DynamicMascot';
@@ -1331,6 +1341,7 @@ export const SettingsView: React.FC<{
   onTogglePhishingGuard: () => void;
   autoCheckUpdatesEnabled: boolean;
   onToggleAutoCheckUpdates: () => void;
+  onServerEndpointChanged?: () => void;
   onReplayOnboarding: () => void;
   onClearLocalCache: () => void;
   onBack?: () => void;
@@ -1351,12 +1362,39 @@ export const SettingsView: React.FC<{
   onTogglePhishingGuard,
   autoCheckUpdatesEnabled,
   onToggleAutoCheckUpdates,
+  onServerEndpointChanged,
   onReplayOnboarding,
   onClearLocalCache,
   onBack,
 }) => {
   const [confirmClearCache, setConfirmClearCache] = useState(false);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
+  const [apiUrlInput, setApiUrlInput] = useState(() => getCustomApiBaseUrl());
+  const [apiFeedback, setApiFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testingApi, setTestingApi] = useState(false);
+
+  const handleSaveApiEndpoint = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = setCustomApiBaseUrl(apiUrlInput);
+    if (!res.ok) {
+      setApiFeedback({ ok: false, text: res.error || 'URL server tidak valid.' });
+      return;
+    }
+    setApiUrlInput(res.normalized);
+    setTestingApi(true);
+    try {
+      const probe = await probeServerHealth(res.normalized || undefined);
+      setApiFeedback({
+        ok: probe.reachable,
+        text: probe.reachable
+          ? `Server terhubung (${probe.latencyMs} ms). Sinkronisasi aktif.`
+          : 'Endpoint disimpan. Server belum merespons — mode on-device tetap menjaga semua fitur berjalan lancar.',
+      });
+      onServerEndpointChanged?.();
+    } finally {
+      setTestingApi(false);
+    }
+  };
 
   const toggleRows = [
     {
@@ -1542,6 +1580,87 @@ export const SettingsView: React.FC<{
         </div>
       </section>
 
+      {/* Server API Endpoint (Dynamic APK / Standalone Network Config) */}
+      <section
+        className="space-y-3 border p-5 shadow-xs"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+          borderRadius: 'var(--md-shape-card)',
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Server className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <h2 className="font-display text-base font-bold">Server API &amp; Sinkronisasi</h2>
+          </div>
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <Wifi className="h-3.5 w-3.5" />
+            <span>On-Device Ready</span>
+          </span>
+        </div>
+
+        <p className="text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+          Atur URL server backend CHVAi secara dinamis. Jika server tidak tersedia atau offline, APK otomatis memakai mesin lokal agar login, audit, &amp; My Work tetap berjalan mulus.
+        </p>
+
+        <form onSubmit={(e) => void handleSaveApiEndpoint(e)} className="space-y-2.5">
+          <input
+            type="url"
+            value={apiUrlInput}
+            onChange={(e) => setApiUrlInput(e.target.value)}
+            placeholder={getEffectiveApiBaseUrl() || 'https://api.domain-kamu.com'}
+            className="min-h-[44px] w-full rounded-xl border px-3.5 font-mono text-xs"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={testingApi}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-xs font-bold disabled:opacity-60"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary)',
+                color: 'var(--md-sys-color-on-primary)',
+              }}
+            >
+              {testingApi && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>Simpan &amp; Uji Koneksi</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCustomApiBaseUrl('');
+                setApiUrlInput('');
+                setApiFeedback({
+                  ok: true,
+                  text: 'Endpoint dikembalikan ke konfigurasi bawaan aplikasi.',
+                });
+                onServerEndpointChanged?.();
+              }}
+              className="min-h-[40px] rounded-full border px-4 text-xs font-semibold"
+              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+            >
+              Reset Default
+            </button>
+          </div>
+        </form>
+
+        {apiFeedback && (
+          <div
+            className={`rounded-2xl border px-3.5 py-2 text-xs font-medium ${
+              apiFeedback.ok
+                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                : 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+            }`}
+          >
+            {apiFeedback.text}
+          </div>
+        )}
+      </section>
+
       {/* Maintenance & Onboarding */}
       <section
         className="space-y-3 border p-5 shadow-xs"
@@ -1645,19 +1764,39 @@ function formatCheckedAt(iso: string): string {
 }
 
 export const AboutView: React.FC<{
+  installedVersion: string;
   updateInfo: ReleaseUpdateInfo | null;
   isCheckingUpdate: boolean;
+  otaDownloadState: OtaDownloadState;
   onCheckUpdate: () => void;
+  onDownloadAndInstall: (url: string, fileName: string) => void;
   onInspectUrl: (url: string, label: string) => void;
   onBack?: () => void;
-}> = ({ updateInfo, isCheckingUpdate, onCheckUpdate, onInspectUrl, onBack }) => {
-  const effectiveVersion = updateInfo?.currentVersion ?? APP_VERSION;
-  const latestVersion = updateInfo?.latestVersion ?? APP_VERSION;
+}> = ({
+  installedVersion,
+  updateInfo,
+  isCheckingUpdate,
+  otaDownloadState,
+  onCheckUpdate,
+  onDownloadAndInstall,
+  onInspectUrl,
+  onBack,
+}) => {
+  const effectiveVersion = installedVersion || updateInfo?.currentVersion || APP_VERSION;
+  const latestVersion = updateInfo?.latestVersion ?? effectiveVersion;
   const updateAvailable = updateInfo?.updateAvailable ?? false;
   const checkedLabel = updateInfo ? formatCheckedAt(updateInfo.checkedAtIso) : 'Baru saja';
   const changelog =
     updateInfo && updateInfo.changelog.length > 0 ? updateInfo.changelog : DEFAULT_VERSION_CHANGELOG;
-  const apkUrl = updateInfo?.apkDownloadUrl ?? null;
+
+  const candidateApkUrl = updateInfo?.apkDownloadUrl ?? null;
+  const candidateApkName = updateInfo?.apkFileName ?? `chverse-drops-v${latestVersion}-release.apk`;
+  const isSafeReleaseApk =
+    Boolean(candidateApkUrl) && !candidateApkName.toLowerCase().includes('debug');
+  const isOtaBusy =
+    otaDownloadState.stage === 'downloading' ||
+    otaDownloadState.stage === 'verifying' ||
+    otaDownloadState.stage === 'installing';
 
   return (
     <div className="space-y-6">
@@ -1738,7 +1877,7 @@ export const AboutView: React.FC<{
             </div>
             <div>
               <h3 className="font-display text-sm font-bold sm:text-base">
-                Pembaruan Aplikasi (OTA Releases)
+                Pembaruan Aplikasi (In-App Release OTA)
               </h3>
               <p className="mt-0.5 text-xs font-semibold">Versi terpasang: v{effectiveVersion}</p>
               <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
@@ -1756,7 +1895,7 @@ export const AboutView: React.FC<{
             {isCheckingUpdate
               ? 'Memeriksa...'
               : updateAvailable
-                ? 'Update Tersedia'
+                ? 'Release Baru Tersedia'
                 : 'Sudah Versi Terbaru'}
           </span>
         </div>
@@ -1768,8 +1907,16 @@ export const AboutView: React.FC<{
             borderColor: 'var(--md-sys-color-outline-variant)',
           }}
         >
-          <div className="text-xs font-bold text-[var(--md-sys-color-primary)]">
-            Changelog (v{latestVersion})
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--md-sys-color-primary)]">
+              Changelog (v{latestVersion})
+            </span>
+            {isSafeReleaseApk && (
+              <span className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                {candidateApkName}
+                {updateInfo?.apkSizeBytes ? ` · ${formatApkBytes(updateInfo.apkSizeBytes)}` : ''}
+              </span>
+            )}
           </div>
           <div className="space-y-2">
             {changelog.map((line, i) => (
@@ -1781,11 +1928,77 @@ export const AboutView: React.FC<{
           </div>
         </div>
 
+        {/* Live In-App Download & Installer Progress */}
+        {otaDownloadState.stage !== 'idle' && (
+          <div
+            className={`space-y-2.5 rounded-[18px] border p-4 text-xs ${
+              otaDownloadState.stage === 'error'
+                ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+                : otaDownloadState.stage === 'permission_required'
+                  ? 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                  : 'border-emerald-500/25 bg-emerald-500/8'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 font-semibold">
+              <span className="flex items-center gap-2">
+                {otaDownloadState.stage === 'error' || otaDownloadState.stage === 'permission_required' ? (
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                ) : isOtaBusy ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--md-sys-color-primary)]" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                )}
+                <span>
+                  {otaDownloadState.stage === 'downloading'
+                    ? 'Mengunduh Release APK di Aplikasi...'
+                    : otaDownloadState.stage === 'verifying'
+                      ? 'Memverifikasi Paket Release...'
+                      : otaDownloadState.stage === 'permission_required'
+                        ? 'Izin Instalasi Diperlukan'
+                        : otaDownloadState.stage === 'installing'
+                          ? 'Menjalankan Pemasang Android...'
+                          : otaDownloadState.stage === 'completed'
+                            ? 'Siap Dipasang'
+                            : 'Unduhan Gagal'}
+                </span>
+              </span>
+              <span className="font-mono tabular-nums">{otaDownloadState.progress}%</span>
+            </div>
+
+            {otaDownloadState.stage !== 'error' && (
+              <div
+                className="h-2 w-full overflow-hidden rounded-full"
+                style={{ backgroundColor: 'var(--md-sys-color-surface-container-high)' }}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-200"
+                  style={{
+                    width: `${Math.max(4, otaDownloadState.progress)}%`,
+                    backgroundColor: 'var(--md-sys-color-primary)',
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-85">
+              <span>{otaDownloadState.message}</span>
+              {otaDownloadState.downloadedBytes > 0 && (
+                <span className="font-mono tabular-nums">
+                  {formatApkBytes(otaDownloadState.downloadedBytes)}
+                  {otaDownloadState.totalBytes > 0
+                    ? ` / ${formatApkBytes(otaDownloadState.totalBytes)}`
+                    : ''}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
             onClick={onCheckUpdate}
-            disabled={isCheckingUpdate}
+            disabled={isCheckingUpdate || isOtaBusy}
             className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs disabled:opacity-60"
             style={{
               backgroundColor: 'var(--md-sys-color-primary-container)',
@@ -1796,21 +2009,43 @@ export const AboutView: React.FC<{
             <span>{isCheckingUpdate ? 'Memeriksa Pembaruan...' : 'Cek Pembaruan Sekarang'}</span>
           </button>
 
-          {apkUrl && (
+          {isSafeReleaseApk && candidateApkUrl && (
             <button
               type="button"
-              onClick={() => onInspectUrl(apkUrl, `Download APK v${latestVersion}`)}
-              className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs"
+              disabled={isOtaBusy}
+              onClick={() => onDownloadAndInstall(candidateApkUrl, candidateApkName)}
+              className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs disabled:opacity-65"
               style={{
                 backgroundColor: 'var(--md-sys-color-primary)',
                 color: 'var(--md-sys-color-on-primary)',
               }}
             >
-              <Download className="h-4 w-4" />
-              <span>Unduh Release APK (v{latestVersion})</span>
+              {isOtaBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              <span>
+                {isOtaBusy
+                  ? `Mengunduh ${otaDownloadState.progress}%...`
+                  : otaDownloadState.stage === 'permission_required'
+                    ? 'Lanjutkan Instalasi APK'
+                    : isNativeCapacitor()
+                      ? `Unduh & Pasang Release (v${latestVersion})`
+                      : `Unduh Release APK (v${latestVersion})`}
+              </span>
             </button>
           )}
         </div>
+
+        {updateInfo?.releaseUrl && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => onInspectUrl(updateInfo.releaseUrl, `GitHub Release v${latestVersion}`)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--md-sys-color-primary)] hover:underline"
+            >
+              <span>Lihat catatan rilis lengkap di GitHub</span>
+              <ExternalLink className="h-3 w-3" />
+            </button>
+          </div>
+        )}
       </section>
 
       <section

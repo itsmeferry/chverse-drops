@@ -195,7 +195,7 @@ export interface ReleaseUpdateInfo {
   source: 'github-releases' | 'local-baseline';
 }
 
-export const APP_VERSION = '0.1.0-beta';
+export const APP_VERSION = '0.1.1-beta';
 export const APP_OWNER = 'itsmeferry';
 export const APP_GITHUB_URL = 'https://github.com/itsmeferry/chverse-drops';
 export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
@@ -206,10 +206,10 @@ export const APP_DESCRIPTION_FULL =
   'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops V2 memadukan bahasa desain Material You adaptif (System, Light, Dark, AMOLED) dengan arsitektur Hybrid Capacitor Android serta orkestrasi 8 Agen AI CHVAi. Pembuatan dan backup wallet berjalan 100% non-custodial di sisi klien (PBKDF2 + AES-GCM), tanpa pernah mengirim seed phrase atau private key ke server.';
 
 export const DEFAULT_VERSION_CHANGELOG: string[] = [
-  'Alur masuk ringkas Get Started -> Create/Import/Connect Wallet -> Home dengan opsi Backup Nanti.',
-  'Navigasi Material You modern: Slide-Over App Drawer, Floating Pill Navbar dinamis, dan mode tema AMOLED pure black.',
-  'Tampilan baru Home Bento Grid, CHVAi Semi-Circular Radar Gauge, My Work horizontal + search bar, serta 6 modul Hub lengkap (Profile, Rewards, Notifications, Community, Settings, About).',
-  'Sinkronisasi aturan rilis versi APK (package.json sebagai sumber kebenaran tunggal v0.1.0-beta).',
+  'In-App Release APK OTA Updater: mengunduh & memasang Release APK resmi langsung di dalam aplikasi (mengecualikan apk debug & tanpa redirect browser).',
+  'Perbaikan Login APK Release (Create New Wallet, Import, Connect, & Dev Login) dengan mesin on-device fallback agar bebas error Failed to fetch.',
+  'Konfigurasi Server API dinamis di halaman login & Settings + uji koneksi /api/health real-time.',
+  'Adaptasi perangkat otomatis: dynamic viewport (dvh), floating navbar pintar saat keyboard aktif, safe-area penuh, serta layout responsif dari ponsel kompak hingga desktop.',
 ];
 
 interface ParsedChverseVersion {
@@ -903,9 +903,9 @@ export const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'notif-3',
     category: 'Updates',
-    title: 'Rilis Beta v0.1.0-beta Siap Sinkronisasi',
+    title: 'Rilis Beta v0.1.1-beta Siap Sinkronisasi',
     message:
-      'Perbarui lewat menu Hub -> About & OTA untuk cek rilis Android APK terbaru dari GitHub Releases.',
+      'Perbarui lewat menu Hub -> About & OTA untuk mengunduh dan memasang Release APK terbaru langsung di dalam aplikasi.',
     timestampLabel: 'Info Rilis',
     read: true,
     actionTarget: 'about',

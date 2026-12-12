@@ -302,14 +302,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <select
                           aria-label={`Ubah status ${work.airdropName}`}
                           value={work.status}
                           onChange={(e) =>
                             void onUpdateWork(work.id, { status: e.target.value as WorkStatus })
                           }
-                          className="min-h-[38px] rounded-full border px-3 text-xs font-semibold"
+                          className="min-h-[40px] rounded-full border px-3 text-xs font-semibold"
                           style={{
                             backgroundColor: 'var(--md-sys-color-surface-container-low)',
                             borderColor: 'var(--md-sys-color-outline-variant)',
@@ -326,7 +326,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                           type="button"
                           onClick={() => onInspectUrl(actionUrl, work.airdropName)}
                           aria-label={`Buka portal ${work.airdropName}`}
-                          className="flex h-[38px] w-[38px] items-center justify-center rounded-full border"
+                          className="flex h-[40px] w-[40px] items-center justify-center rounded-full border"
                           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                         >
                           <ExternalLink className="h-4 w-4" />
@@ -336,7 +336,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                           type="button"
                           onClick={() => void onDeleteWork(work.id)}
                           aria-label={`Hapus ${work.airdropName}`}
-                          className="flex h-[38px] w-[38px] items-center justify-center rounded-full border text-rose-600 hover:bg-rose-500/10 dark:text-rose-300"
+                          className="flex h-[40px] w-[40px] items-center justify-center rounded-full border text-rose-600 hover:bg-rose-500/10 dark:text-rose-300"
                           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -425,7 +425,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                           setNewTaskInputs((prev) => ({ ...prev, [work.id]: e.target.value }))
                         }
                         placeholder="Tambah sub-task manual..."
-                        className="min-h-[40px] flex-1 rounded-full border px-3.5 text-xs"
+                        className="min-h-[42px] min-w-0 flex-1 rounded-full border px-3.5 text-xs"
                         style={{
                           backgroundColor: 'var(--md-sys-color-surface-container-low)',
                           borderColor: 'var(--md-sys-color-outline-variant)',
@@ -433,7 +433,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                       />
                       <button
                         type="submit"
-                        className="inline-flex min-h-[40px] items-center gap-1 rounded-full border px-3.5 text-xs font-semibold"
+                        className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-full border px-3.5 text-xs font-semibold"
                         style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                       >
                         <Plus className="h-3.5 w-3.5" />

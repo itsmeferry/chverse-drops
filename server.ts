@@ -263,6 +263,14 @@ async function startServer() {
     next();
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      version: CURRENT_APP_VERSION,
+      timestampUtc: new Date().toISOString(),
+    });
+  });
+
   const docsDir = path.resolve(process.cwd(), 'docs');
   const referencePreviewDir = path.resolve(process.cwd(), 'reference/preview');
   if (fs.existsSync(docsDir)) app.use('/docs', express.static(docsDir));
@@ -1037,9 +1045,14 @@ async function startServer() {
       }
 
       const assets: any[] = Array.isArray(best.rel.assets) ? best.rel.assets : [];
+      const nonDebugAssets = assets.filter((a) => {
+        const name = typeof a?.name === 'string' ? a.name.toLowerCase() : '';
+        return name.endsWith('.apk') && !name.includes('debug');
+      });
       const releaseAsset =
-        assets.find((a) => typeof a?.name === 'string' && a.name.endsWith('-release.apk')) ??
-        assets.find((a) => typeof a?.name === 'string' && a.name.endsWith('.apk')) ??
+        nonDebugAssets.find((a) => String(a.name).toLowerCase().endsWith('-release.apk')) ??
+        nonDebugAssets.find((a) => String(a.name).toLowerCase().endsWith('release.apk')) ??
+        nonDebugAssets[0] ??
         null;
 
       res.json({

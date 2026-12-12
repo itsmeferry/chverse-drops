@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { CHV_AGENTS } from '../data/chverseData';
 import { triggerLightHaptic } from '../lib/capacitorBridge';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 
 interface OnboardingFlowProps {
   onGetStarted: () => void;
@@ -35,6 +36,8 @@ const ORBITING_AGENTS: Array<{
 export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onGetStarted }) => {
   const [activeSlide, setActiveSlide] = useState<0 | 1>(0);
   const [autoPaused, setAutoPaused] = useState(false);
+  const device = useDeviceProfile();
+  const shortViewport = device.viewportHeight < 700;
 
   useEffect(() => {
     if (autoPaused) return;
@@ -58,7 +61,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onGetStarted }) 
 
   return (
     <div
-      className="chverse-safe-top chverse-safe-bottom relative flex min-h-screen flex-col justify-between overflow-hidden px-4 py-6 sm:px-6 sm:py-8"
+      className="chverse-safe-top chverse-safe-bottom chverse-safe-x relative flex min-h-dvh flex-col justify-between overflow-hidden px-4 py-5 sm:px-6 sm:py-8"
       style={{
         background:
           'radial-gradient(circle at 50% 12%, color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent) 0%, transparent 56%), linear-gradient(180deg, var(--md-sys-color-surface) 0%, var(--md-sys-color-surface-container-low) 100%)',
@@ -116,7 +119,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onGetStarted }) 
                 className="flex flex-col items-center text-center"
               >
                 {/* Official Mascot Artwork Showcase */}
-                <div className="relative flex h-60 w-full items-center justify-center sm:h-68">
+                <div
+                  className={`relative flex w-full items-center justify-center ${
+                    shortViewport ? 'h-48' : 'h-56 sm:h-68'
+                  }`}
+                >
                   <div
                     aria-hidden="true"
                     className="h-44 w-44 rounded-full opacity-55 blur-2xl"
@@ -129,7 +136,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onGetStarted }) 
                     src="/mascot/mascot_chverse_default.png"
                     alt="Maskot Resmi CHVerse Drops"
                     draggable={false}
-                    className="chverse-mascot-float relative z-10 h-52 w-52 object-contain drop-shadow-[0_18px_28px_rgba(2,132,199,0.22)] sm:h-60 sm:w-60"
+                    className={`chverse-mascot-float relative z-10 object-contain drop-shadow-[0_18px_28px_rgba(2,132,199,0.22)] ${
+                      shortViewport ? 'h-40 w-40' : 'h-48 w-48 sm:h-60 sm:w-60'
+                    }`}
                   />
                 </div>
 
@@ -199,16 +208,20 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onGetStarted }) 
                 className="flex flex-col items-center text-center"
               >
                 {/* 8 Official Agent Icons Floating Orbit Around CHV-Core */}
-                <div className="relative flex h-68 w-full max-w-sm items-center justify-center sm:h-72">
+                <div
+                  className={`relative flex w-full max-w-sm items-center justify-center ${
+                    shortViewport ? 'h-56' : 'h-64 sm:h-72'
+                  }`}
+                >
                   {/* Soft Orbital Guides */}
                   <div
                     aria-hidden="true"
-                    className="absolute h-48 w-48 rounded-full border border-dashed opacity-45"
+                    className="absolute h-44 w-44 rounded-full border border-dashed opacity-45 sm:h-48 sm:w-48"
                     style={{ borderColor: 'var(--md-sys-color-primary)' }}
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute h-64 w-64 rounded-full border opacity-20"
+                    className="absolute h-60 w-60 rounded-full border opacity-20 sm:h-64 sm:w-64"
                     style={{ borderColor: 'var(--md-sys-color-outline)' }}
                   />
 

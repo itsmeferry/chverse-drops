@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { AppShell, NavDestination } from './components/AppShell';
 import { ChvAiView } from './components/ChvAiView';
 import { DevConsoleModal } from './components/DevConsoleModal';
@@ -42,15 +42,34 @@ import {
   WorkStatus,
 } from './data/chverseData';
 import {
+  ApiConnectivityError,
+  apiRequestJson,
   GITHUB_RELEASES_LATEST_API,
   GITHUB_RELEASES_LIST_API,
-  resolveApiUrl,
 } from './lib/apiConfig';
 import {
+  isNativeCapacitor,
   openExternalUrl,
   registerNativeBackButton,
   syncNativeStatusBar,
 } from './lib/capacitorBridge';
+import {
+  localAddWork,
+  localDeleteWork,
+  localGetDropsFeed,
+  localGetWorkAndReminders,
+  localMarkReminderRead,
+  localRunDiscoveryWorker,
+  localToggleWorkTask,
+  localUpdateWork,
+} from './lib/localFallbackApi';
+import {
+  checkNativeOtaUpdate,
+  downloadAndInstallReleaseApk,
+  getNativeAppInfo,
+  INITIAL_OTA_DOWNLOAD_STATE,
+  OtaDownloadState,
+} from './lib/otaUpdater';
 import { loadSavedKeystore } from './lib/walletCrypto';
 import {
   applyMaterialYouTheme,
@@ -128,6 +147,37 @@ function extractReleaseChangelogBullets(markdownBody: string): string[] {
   return bullets.length > 0 ? bullets : DEFAULT_VERSION_CHANGELOG;
 }
 
+function selectReleaseApkAsset(
+  assets: GitHubReleaseAssetPayload[],
+  normalizedVersion: string,
+): GitHubReleaseAssetPayload | undefined {
+  const releaseApks = assets.filter((a) => {
+    const name = (a.name ?? '').toLowerCase();
+    const url = a.browser_download_url ?? '';
+    return (
+      typeof url === 'string' &&
+      url.startsWith('https://') &&
+      name.endsWith('.apk') &&
+      !name.includes('debug')
+    );
+  });
+
+  if (releaseApks.length === 0) return undefined;
+
+  const verLower = normalizedVersion.toLowerCase();
+  return (
+    releaseApks.find((a) => {
+      const n = (a.name ?? '').toLowerCase();
+      return n.includes(verLower) && n.endsWith('-release.apk');
+    }) ??
+    releaseApks.find((a) => {
+      const n = (a.name ?? '').toLowerCase();
+      return n.endsWith('-release.apk') || n.endsWith('release.apk');
+    }) ??
+    releaseApks[0]
+  );
+}
+
 async function fetchGithubReleasesFallback(currentVersion: string): Promise<ReleaseUpdateInfo | null> {
   const candidates: GitHubReleasePayload[] = [];
   const headers = { Accept: 'application/vnd.github+json' };
@@ -164,21 +214,7 @@ async function fetchGithubReleasesFallback(currentVersion: string): Promise<Rele
 
   if (!best) return null;
 
-  const assets = best.release.assets ?? [];
-  const preferredAsset =
-    assets.find(
-      (a) =>
-        typeof a.browser_download_url === 'string' &&
-        a.browser_download_url.startsWith('https://') &&
-        ((a.name ?? '').endsWith('-release.apk') || (a.name ?? '').endsWith('release.apk')),
-    ) ??
-    assets.find(
-      (a) =>
-        typeof a.browser_download_url === 'string' &&
-        a.browser_download_url.startsWith('https://') &&
-        (a.name ?? '').endsWith('.apk'),
-    );
-
+  const preferredAsset = selectReleaseApkAsset(best.release.assets ?? [], best.version);
   const parsedCurrent = parseChverseVersion(currentVersion);
   return {
     currentVersion,
@@ -200,6 +236,7 @@ export default function App() {
   // Wallet & admin session kept strictly in JS memory (never written to localStorage/sessionStorage)
   const [walletSession, setWalletSession] = useState<WalletSession | null>(null);
   const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [installedVersion, setInstalledVersion] = useState<string>(APP_VERSION);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(() => {
     const seen = readJsonStorage<boolean>(PREFS_STORAGE_KEYS.onboardingSeen, false);
     const hasKeystore = Boolean(loadSavedKeystore());
@@ -212,7 +249,7 @@ export default function App() {
   const [phishingUrl, setPhishingUrl] = useState<{ url: string; label: string } | null>(null);
   const [devConsoleOpen, setDevConsoleOpen] = useState(false);
 
-  // Server-backed intelligence & My Work state
+  // Server-backed + local fallback intelligence & My Work state
   const [drops, setDrops] = useState<AirdropDrop[]>([]);
   const [workerState, setWorkerState] = useState<WorkerRunState | null>(null);
   const [activeSourcesCount, setActiveSourcesCount] = useState<number>(3);
@@ -277,6 +314,18 @@ export default function App() {
 
   const [updateInfo, setUpdateInfo] = useState<ReleaseUpdateInfo | null>(null);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [otaDownloadState, setOtaDownloadState] = useState<OtaDownloadState>(
+    INITIAL_OTA_DOWNLOAD_STATE,
+  );
+
+  // Detect real installed APK version on Capacitor native runtime
+  useEffect(() => {
+    void getNativeAppInfo().then((info) => {
+      if (info?.versionName) {
+        setInstalledVersion(info.versionName);
+      }
+    });
+  }, []);
 
   // Sync Material You theme tokens
   useEffect(() => {
@@ -354,47 +403,42 @@ export default function App() {
     [walletSession],
   );
 
+  const isLocalSession = Boolean(walletSession?.sessionToken.startsWith('local-'));
+
   const fetchDropsFeed = useCallback(async () => {
+    if (isLocalSession) {
+      const localFeed = localGetDropsFeed();
+      setDrops(localFeed.drops);
+      setWorkerState(localFeed.workerState);
+      setActiveSourcesCount(localFeed.activeSourcesCount);
+      return;
+    }
+
     try {
-      const [dropsRes, statusRes] = await Promise.all([
-        fetch(resolveApiUrl('/api/drops')),
-        fetch(resolveApiUrl('/api/chvai/worker/status')),
+      const [dropsData, statusData] = await Promise.all([
+        apiRequestJson<{ drops: AirdropDrop[]; workerState: WorkerRunState }>('/api/drops'),
+        apiRequestJson<{ activeSourcesCount?: number }>('/api/chvai/worker/status'),
       ]);
-      if (dropsRes.ok) {
-        const data = (await dropsRes.json()) as {
-          drops: AirdropDrop[];
-          workerState: WorkerRunState;
-        };
-        setDrops(data.drops ?? []);
-        setWorkerState(data.workerState ?? null);
-      }
-      if (statusRes.ok) {
-        const st = (await statusRes.json()) as { activeSourcesCount?: number };
-        if (typeof st.activeSourcesCount === 'number') {
-          setActiveSourcesCount(st.activeSourcesCount);
-        }
+      setDrops(dropsData.drops ?? []);
+      setWorkerState(dropsData.workerState ?? null);
+      if (typeof statusData.activeSourcesCount === 'number') {
+        setActiveSourcesCount(statusData.activeSourcesCount);
       }
     } catch {
-      // Offline resilient
+      const localFeed = localGetDropsFeed();
+      setDrops(localFeed.drops);
+      setWorkerState(localFeed.workerState);
+      setActiveSourcesCount(localFeed.activeSourcesCount);
     }
-  }, []);
+  }, [isLocalSession]);
 
-  const fetchWorkAndReminders = useCallback(async () => {
-    if (!walletSession) return;
-    try {
-      const res = await fetch(resolveApiUrl('/api/work'), {
-        headers: { Authorization: `Bearer ${walletSession.sessionToken}` },
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        works: WorkEntry[];
-        reminders: ProactiveReminder[];
-      };
-      setWorks(data.works ?? []);
-      setReminders(data.reminders ?? []);
+  const applyWorkData = useCallback(
+    (nextWorks: WorkEntry[], nextReminders: ProactiveReminder[]) => {
+      setWorks(nextWorks);
+      setReminders(nextReminders);
 
-      if (notificationConsent && Array.isArray(data.reminders)) {
-        const unread = data.reminders.filter((r) => !r.isRead);
+      if (notificationConsent && Array.isArray(nextReminders)) {
+        const unread = nextReminders.filter((r) => !r.isRead);
         if (unread.length > 0) {
           setNotifications((prev) => {
             const added: NotificationItem[] = [];
@@ -416,10 +460,31 @@ export default function App() {
           });
         }
       }
-    } catch {
-      // Offline resilient
+    },
+    [notificationConsent],
+  );
+
+  const fetchWorkAndReminders = useCallback(async () => {
+    if (!walletSession) return;
+    if (walletSession.sessionToken.startsWith('local-')) {
+      const local = localGetWorkAndReminders(walletSession.walletAddress);
+      applyWorkData(local.works, local.reminders);
+      return;
     }
-  }, [notificationConsent, walletSession]);
+
+    try {
+      const data = await apiRequestJson<{
+        works: WorkEntry[];
+        reminders: ProactiveReminder[];
+      }>('/api/work', {
+        headers: { Authorization: `Bearer ${walletSession.sessionToken}` },
+      });
+      applyWorkData(data.works ?? [], data.reminders ?? []);
+    } catch {
+      const local = localGetWorkAndReminders(walletSession.walletAddress);
+      applyWorkData(local.works, local.reminders);
+    }
+  }, [applyWorkData, walletSession]);
 
   useEffect(() => {
     if (!walletSession) return;
@@ -430,7 +495,23 @@ export default function App() {
   const handleTriggerWorker = async () => {
     setIsRefreshingWorker(true);
     try {
-      await fetch(resolveApiUrl('/api/chvai/worker/run'), { method: 'POST' });
+      if (isLocalSession) {
+        localRunDiscoveryWorker();
+      } else {
+        try {
+          await apiRequestJson('/api/chvai/worker/run', { method: 'POST' }, 8000);
+        } catch (err) {
+          if (err instanceof ApiConnectivityError) {
+            localRunDiscoveryWorker();
+          } else {
+            throw err;
+          }
+        }
+      }
+      await fetchDropsFeed();
+      await fetchWorkAndReminders();
+    } catch {
+      localRunDiscoveryWorker();
       await fetchDropsFeed();
       await fetchWorkAndReminders();
     } finally {
@@ -452,17 +533,25 @@ export default function App() {
 
   const handleStartDropTasks = async (drop: AirdropDrop) => {
     if (!walletSession) return;
-    const res = await fetch(resolveApiUrl('/api/work/add'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${walletSession.sessionToken}`,
-      },
-      body: JSON.stringify({ airdropId: drop.id }),
-    });
-    if (res.ok) {
-      await fetchWorkAndReminders();
+    if (isLocalSession) {
+      localAddWork(walletSession.walletAddress, { airdropId: drop.id });
+    } else {
+      try {
+        await apiRequestJson('/api/work/add', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${walletSession.sessionToken}`,
+          },
+          body: JSON.stringify({ airdropId: drop.id }),
+        });
+      } catch (err) {
+        if (err instanceof ApiConnectivityError) {
+          localAddWork(walletSession.walletAddress, { airdropId: drop.id });
+        }
+      }
     }
+    await fetchWorkAndReminders();
     setActiveDest('work');
     handleInspectUrl(
       drop.effectiveActionUrl,
@@ -472,43 +561,61 @@ export default function App() {
 
   const handleAddAuditDropToWork = async (audit: ManualAuditResult) => {
     if (!walletSession) return;
-    await fetch(resolveApiUrl('/api/work/add'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${walletSession.sessionToken}`,
-      },
-      body: JSON.stringify(
-        audit.matchedAirdropId
-          ? { airdropId: audit.matchedAirdropId }
-          : {
-              customDrop: {
-                name: audit.primaryData.name,
-                chain: audit.primaryData.chain,
-                category: audit.primaryData.category,
-                websiteUrl: audit.primaryData.websiteUrl,
-                snapshotWindow: audit.primaryData.snapshotWindow,
-                tasksTemplate: audit.suggestedTasks,
-              },
-            },
-      ),
-    });
+    const payload = audit.matchedAirdropId
+      ? { airdropId: audit.matchedAirdropId }
+      : {
+          customDrop: {
+            name: audit.primaryData.name,
+            chain: audit.primaryData.chain,
+            category: audit.primaryData.category,
+            websiteUrl: audit.primaryData.websiteUrl,
+            snapshotWindow: audit.primaryData.snapshotWindow,
+            tasksTemplate: audit.suggestedTasks,
+          },
+        };
+
+    if (isLocalSession) {
+      localAddWork(walletSession.walletAddress, payload);
+    } else {
+      try {
+        await apiRequestJson('/api/work/add', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${walletSession.sessionToken}`,
+          },
+          body: JSON.stringify(payload),
+        });
+      } catch (err) {
+        if (err instanceof ApiConnectivityError) {
+          localAddWork(walletSession.walletAddress, payload);
+        }
+      }
+    }
     await fetchWorkAndReminders();
   };
 
   const handleToggleTask = async (workId: string, taskId: string) => {
     if (!walletSession) return;
-    const res = await fetch(resolveApiUrl('/api/work/toggle-task'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${walletSession.sessionToken}`,
-      },
-      body: JSON.stringify({ workId, taskId }),
-    });
-    if (res.ok) {
-      await fetchWorkAndReminders();
+    if (isLocalSession) {
+      localToggleWorkTask(walletSession.walletAddress, workId, taskId);
+    } else {
+      try {
+        await apiRequestJson('/api/work/toggle-task', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${walletSession.sessionToken}`,
+          },
+          body: JSON.stringify({ workId, taskId }),
+        });
+      } catch (err) {
+        if (err instanceof ApiConnectivityError) {
+          localToggleWorkTask(walletSession.walletAddress, workId, taskId);
+        }
+      }
     }
+    await fetchWorkAndReminders();
   };
 
   const handleUpdateWork = async (
@@ -516,34 +623,62 @@ export default function App() {
     patch: { status?: WorkStatus; notes?: string; txHash?: string; newTaskTitle?: string },
   ) => {
     if (!walletSession) return;
-    const res = await fetch(resolveApiUrl(`/api/work/${workId}`), {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${walletSession.sessionToken}`,
-      },
-      body: JSON.stringify(patch),
-    });
-    if (res.ok) {
-      await fetchWorkAndReminders();
+    if (isLocalSession) {
+      localUpdateWork(walletSession.walletAddress, workId, patch);
+    } else {
+      try {
+        await apiRequestJson(`/api/work/${workId}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${walletSession.sessionToken}`,
+          },
+          body: JSON.stringify(patch),
+        });
+      } catch (err) {
+        if (err instanceof ApiConnectivityError) {
+          localUpdateWork(walletSession.walletAddress, workId, patch);
+        }
+      }
     }
+    await fetchWorkAndReminders();
   };
 
   const handleDeleteWork = async (workId: string) => {
     if (!walletSession) return;
-    await fetch(resolveApiUrl(`/api/work/${workId}`), {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${walletSession.sessionToken}` },
-    });
+    if (isLocalSession) {
+      localDeleteWork(walletSession.walletAddress, workId);
+    } else {
+      try {
+        await apiRequestJson(`/api/work/${workId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${walletSession.sessionToken}` },
+        });
+      } catch (err) {
+        if (err instanceof ApiConnectivityError) {
+          localDeleteWork(walletSession.walletAddress, workId);
+        }
+      }
+    }
     await fetchWorkAndReminders();
   };
 
   const handleMarkReminderRead = async (reminderId: string) => {
     if (!walletSession) return;
-    await fetch(resolveApiUrl(`/api/reminders/${reminderId}/read`), {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${walletSession.sessionToken}` },
-    });
+    if (isLocalSession) {
+      localMarkReminderRead(walletSession.walletAddress, reminderId);
+    } else {
+      try {
+        await apiRequestJson(`/api/reminders/${reminderId}/read`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${walletSession.sessionToken}` },
+        });
+      } catch (err) {
+        if (err instanceof ApiConnectivityError) {
+          localMarkReminderRead(walletSession.walletAddress, reminderId);
+        }
+      }
+    }
     await fetchWorkAndReminders();
   };
 
@@ -551,21 +686,29 @@ export default function App() {
     setIsCheckingUpdate(true);
     try {
       let data: ReleaseUpdateInfo | null = null;
-      const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 6000);
-      try {
-        const res = await fetch(
-          resolveApiUrl(`/api/releases/latest?current=${encodeURIComponent(APP_VERSION)}`),
-          { signal: controller.signal },
-        );
-        if (res.ok) data = (await res.json()) as ReleaseUpdateInfo;
-      } catch {
-        // Fallback below
-      } finally {
-        window.clearTimeout(timeoutId);
+
+      if (isNativeCapacitor()) {
+        data = await checkNativeOtaUpdate();
       }
 
-      if (!data) data = await fetchGithubReleasesFallback(APP_VERSION);
+      if (!data) {
+        try {
+          data = await apiRequestJson<ReleaseUpdateInfo>(
+            `/api/releases/latest?current=${encodeURIComponent(installedVersion)}`,
+            {},
+            5000,
+          );
+          if (data.apkFileName && data.apkFileName.toLowerCase().includes('debug')) {
+            data = null;
+          }
+        } catch {
+          // Fallback directly to GitHub Releases API below
+        }
+      }
+
+      if (!data) {
+        data = await fetchGithubReleasesFallback(installedVersion);
+      }
       if (!data) return;
 
       setUpdateInfo(data);
@@ -577,8 +720,8 @@ export default function App() {
             {
               id: notifId,
               category: 'Updates',
-              title: `Update APK Tersedia: v${data.latestVersion}`,
-              message: `Versi ${data.channel} terbaru tersedia. Buka Hub → About & OTA untuk mengunduh.`,
+              title: `Update Release APK Tersedia: v${data.latestVersion}`,
+              message: `Versi ${data.channel} terbaru siap diunduh & dipasang langsung melalui Hub -> About & OTA.`,
               timestampLabel: 'Baru saja',
               read: false,
               actionTarget: 'about',
@@ -591,7 +734,16 @@ export default function App() {
     } finally {
       setIsCheckingUpdate(false);
     }
-  }, [notificationConsent]);
+  }, [installedVersion, notificationConsent]);
+
+  const handleDownloadAndInstallApk = useCallback(
+    async (downloadUrl: string, fileName: string) => {
+      await downloadAndInstallReleaseApk(downloadUrl, fileName, (nextState) => {
+        setOtaDownloadState(nextState);
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!autoCheckUpdatesEnabled || !walletSession) return;
@@ -707,251 +859,266 @@ export default function App() {
   // Entry Flow: Onboarding -> WalletAuthGate -> Home
   if (!hasCompletedOnboarding) {
     return (
-      <OnboardingFlow
-        onGetStarted={() => {
-          localStorage.setItem(PREFS_STORAGE_KEYS.onboardingSeen, JSON.stringify(true));
-          setHasCompletedOnboarding(true);
-        }}
-      />
+      <MotionConfig reducedMotion="user">
+        <OnboardingFlow
+          onGetStarted={() => {
+            localStorage.setItem(PREFS_STORAGE_KEYS.onboardingSeen, JSON.stringify(true));
+            setHasCompletedOnboarding(true);
+          }}
+        />
+      </MotionConfig>
     );
   }
 
   if (!walletSession) {
     return (
-      <WalletAuthGate
-        onReplayOnboarding={() => setHasCompletedOnboarding(false)}
-        onAuthenticated={(session, devToken) => {
-          setWalletSession(session);
-          setAdminToken(devToken ?? null);
-          setActiveDest('home');
-        }}
-      />
+      <MotionConfig reducedMotion="user">
+        <WalletAuthGate
+          onReplayOnboarding={() => setHasCompletedOnboarding(false)}
+          onAuthenticated={(session, devToken) => {
+            setWalletSession(session);
+            setAdminToken(devToken ?? null);
+            setActiveDest('home');
+          }}
+        />
+      </MotionConfig>
     );
   }
 
   return (
-    <AppShell
-      activeDest={activeDest}
-      onNavigate={handleNavigate}
-      walletAddress={walletSession.walletAddress}
-      walletType={walletSession.walletType}
-      totalXp={totalXp}
-      unreadNotifications={unreadNotifications}
-      unreadReminders={unreadReminders}
-      themeMode={themeMode}
-      onChangeThemeMode={setThemeMode}
-      seedId={seedId}
-      onSelectSeed={(id, hex) => {
-        setSeedId(id);
-        setSeedHex(hex);
-      }}
-      drawerOpen={drawerOpen}
-      onSetDrawerOpen={setDrawerOpen}
-      onOpenDevConsole={() => setDevConsoleOpen(true)}
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeDest}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {activeDest === 'home' && (
-            <HomeView
-              drops={drops}
-              works={works}
-              workerState={workerState}
-              walletAddress={walletSession.walletAddress}
-              trackedDropIds={trackedDropIds}
-              unreadReminders={unreadReminders}
-              isRefreshingWorker={isRefreshingWorker}
-              onTriggerWorker={() => void handleTriggerWorker()}
-              onStartTasks={(drop) => void handleStartDropTasks(drop)}
-              onInspectUrl={handleInspectUrl}
-              onNavigateTab={(tab) => handleNavigate(tab)}
-            />
-          )}
-
-          {activeDest === 'chvai' && (
-            <ChvAiView
-              sessionToken={walletSession.sessionToken}
-              drops={drops}
-              works={works}
-              workerState={workerState}
-              activeSourcesCount={activeSourcesCount}
-              onAddAuditDropToWork={handleAddAuditDropToWork}
-              onInspectUrl={handleInspectUrl}
-            />
-          )}
-
-          {activeDest === 'work' && (
-            <MyWorkView
-              walletAddress={walletSession.walletAddress}
-              works={works}
-              reminders={reminders}
-              onToggleTask={handleToggleTask}
-              onUpdateWork={handleUpdateWork}
-              onDeleteWork={handleDeleteWork}
-              onMarkReminderRead={handleMarkReminderRead}
-              onInspectUrl={handleInspectUrl}
-              onGoToHome={() => handleNavigate('home')}
-            />
-          )}
-
-          {activeDest === 'hub' && (
-            <HubView
-              session={walletSession}
-              totalXp={totalXp}
-              unreadNotifications={unreadNotifications}
-              updateInfo={updateInfo}
-              onNavigate={handleNavigate}
-              onOpenDevConsole={() => setDevConsoleOpen(true)}
-              onDisconnectWallet={() => {
-                setWalletSession(null);
-                setAdminToken(null);
-                setWorks([]);
-                setReminders([]);
-                setActiveDest('home');
-              }}
-            />
-          )}
-
-          {activeDest === 'profile' && (
-            <ProfileView
-              session={walletSession}
-              alias={profileIdentity.alias}
-              bio={profileIdentity.bio}
-              onSaveIdentity={(alias, bio) => setProfileIdentity({ alias, bio })}
-              totalXp={totalXp}
-              works={works}
-              connectedSocials={connectedSocials}
-              onSaveSocialHandle={handleSaveSocialHandle}
-              onBack={handleSecondaryBack}
-            />
-          )}
-
-          {activeDest === 'rewards' && (
-            <RewardsView
-              rewardsState={rewardsState}
-              works={works}
-              totalXp={totalXp}
-              onDailyCheckIn={handleDailyCheckIn}
-              onClaimMilestone={handleClaimMilestone}
-              onBack={handleSecondaryBack}
-            />
-          )}
-
-          {activeDest === 'notifications' && (
-            <NotificationsView
-              notifications={notifications}
-              consentEnabled={notificationConsent}
-              onToggleConsent={() => setNotificationConsent((v) => !v)}
-              onMarkAllRead={() =>
-                setNotifications((prev) =>
-                  prev.map((n) => (!n.archived ? { ...n, read: true } : n)),
-                )
-              }
-              onClearAll={() =>
-                setNotifications((prev) => prev.filter((n) => n.archived))
-              }
-              onRemoveNotification={(id) =>
-                setNotifications((prev) => prev.filter((n) => n.id !== id))
-              }
-              onArchiveNotification={(id) =>
-                setNotifications((prev) =>
-                  prev.map((n) =>
-                    n.id === id ? { ...n, archived: !n.archived, read: true } : n,
-                  ),
-                )
-              }
-              onOpenUpdater={() => handleNavigate('about')}
-              onBack={handleSecondaryBack}
-            />
-          )}
-
-          {activeDest === 'community' && (
-            <CommunityView
-              walletAddress={walletSession.walletAddress}
-              userAlias={profileIdentity.alias}
-              userXp={totalXp}
-              userStreak={rewardsState.streakDays}
-              discussions={discussions}
-              onAddDiscussion={(topic, message) => {
-                const post: CommunityDiscussionPost = {
-                  id: `disc-${Date.now()}`,
-                  authorHandle: profileIdentity.alias || 'Hunter',
-                  walletHint: formatShortAddress(walletSession.walletAddress),
-                  topic,
-                  message,
-                  createdAtLabel: 'Baru saja',
-                };
-                setDiscussions((prev) => [post, ...prev]);
-              }}
-              onInspectUrl={handleInspectUrl}
-              onBack={handleSecondaryBack}
-            />
-          )}
-
-          {activeDest === 'settings' && (
-            <SettingsView
-              themeMode={themeMode}
-              onChangeThemeMode={setThemeMode}
-              seedId={seedId}
-              onSelectSeed={(id, hex) => {
-                setSeedId(id);
-                setSeedHex(hex);
-              }}
-              shapeDensity={shapeDensity}
-              onChangeShapeDensity={setShapeDensity}
-              notificationConsent={notificationConsent}
-              onToggleNotificationConsent={() => setNotificationConsent((v) => !v)}
-              hapticsEnabled={hapticsEnabled}
-              onToggleHaptics={() => setHapticsEnabled((v) => !v)}
-              biometricLockEnabled={biometricLockEnabled}
-              onToggleBiometricLock={() => setBiometricLockEnabled((v) => !v)}
-              phishingGuardEnabled={phishingGuardEnabled}
-              onTogglePhishingGuard={() => setPhishingGuardEnabled((v) => !v)}
-              autoCheckUpdatesEnabled={autoCheckUpdatesEnabled}
-              onToggleAutoCheckUpdates={() => setAutoCheckUpdatesEnabled((v) => !v)}
-              onReplayOnboarding={() => {
-                setWalletSession(null);
-                setAdminToken(null);
-                setHasCompletedOnboarding(false);
-              }}
-              onClearLocalCache={handleClearLocalCache}
-              onBack={handleSecondaryBack}
-            />
-          )}
-
-          {activeDest === 'about' && (
-            <AboutView
-              updateInfo={updateInfo}
-              isCheckingUpdate={isCheckingUpdate}
-              onCheckUpdate={() => void handleCheckUpdates()}
-              onInspectUrl={handleInspectUrl}
-              onBack={handleSecondaryBack}
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
-
-      <DevConsoleModal
-        open={devConsoleOpen}
-        onClose={() => setDevConsoleOpen(false)}
-        initialAdminToken={adminToken}
-        onAdminTokenChange={setAdminToken}
-        onDataMutated={async () => {
-          await fetchDropsFeed();
-          await fetchWorkAndReminders();
+    <MotionConfig reducedMotion="user">
+      <AppShell
+        activeDest={activeDest}
+        onNavigate={handleNavigate}
+        walletAddress={walletSession.walletAddress}
+        walletType={walletSession.walletType}
+        totalXp={totalXp}
+        unreadNotifications={unreadNotifications}
+        unreadReminders={unreadReminders}
+        themeMode={themeMode}
+        onChangeThemeMode={setThemeMode}
+        seedId={seedId}
+        onSelectSeed={(id, hex) => {
+          setSeedId(id);
+          setSeedHex(hex);
         }}
-      />
+        drawerOpen={drawerOpen}
+        onSetDrawerOpen={setDrawerOpen}
+        onOpenDevConsole={() => setDevConsoleOpen(true)}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeDest}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {activeDest === 'home' && (
+              <HomeView
+                drops={drops}
+                works={works}
+                workerState={workerState}
+                walletAddress={walletSession.walletAddress}
+                trackedDropIds={trackedDropIds}
+                unreadReminders={unreadReminders}
+                isRefreshingWorker={isRefreshingWorker}
+                onTriggerWorker={() => void handleTriggerWorker()}
+                onStartTasks={(drop) => void handleStartDropTasks(drop)}
+                onInspectUrl={handleInspectUrl}
+                onNavigateTab={(tab) => handleNavigate(tab)}
+              />
+            )}
 
-      <PhishingGuardModal
-        url={phishingUrl?.url ?? null}
-        label={phishingUrl?.label}
-        onClose={() => setPhishingUrl(null)}
-      />
-    </AppShell>
+            {activeDest === 'chvai' && (
+              <ChvAiView
+                sessionToken={walletSession.sessionToken}
+                drops={drops}
+                works={works}
+                workerState={workerState}
+                activeSourcesCount={activeSourcesCount}
+                onAddAuditDropToWork={handleAddAuditDropToWork}
+                onInspectUrl={handleInspectUrl}
+              />
+            )}
+
+            {activeDest === 'work' && (
+              <MyWorkView
+                walletAddress={walletSession.walletAddress}
+                works={works}
+                reminders={reminders}
+                onToggleTask={handleToggleTask}
+                onUpdateWork={handleUpdateWork}
+                onDeleteWork={handleDeleteWork}
+                onMarkReminderRead={handleMarkReminderRead}
+                onInspectUrl={handleInspectUrl}
+                onGoToHome={() => handleNavigate('home')}
+              />
+            )}
+
+            {activeDest === 'hub' && (
+              <HubView
+                session={walletSession}
+                totalXp={totalXp}
+                unreadNotifications={unreadNotifications}
+                updateInfo={updateInfo}
+                onNavigate={handleNavigate}
+                onOpenDevConsole={() => setDevConsoleOpen(true)}
+                onDisconnectWallet={() => {
+                  setWalletSession(null);
+                  setAdminToken(null);
+                  setWorks([]);
+                  setReminders([]);
+                  setActiveDest('home');
+                }}
+              />
+            )}
+
+            {activeDest === 'profile' && (
+              <ProfileView
+                session={walletSession}
+                alias={profileIdentity.alias}
+                bio={profileIdentity.bio}
+                onSaveIdentity={(alias, bio) => setProfileIdentity({ alias, bio })}
+                totalXp={totalXp}
+                works={works}
+                connectedSocials={connectedSocials}
+                onSaveSocialHandle={handleSaveSocialHandle}
+                onBack={handleSecondaryBack}
+              />
+            )}
+
+            {activeDest === 'rewards' && (
+              <RewardsView
+                rewardsState={rewardsState}
+                works={works}
+                totalXp={totalXp}
+                onDailyCheckIn={handleDailyCheckIn}
+                onClaimMilestone={handleClaimMilestone}
+                onBack={handleSecondaryBack}
+              />
+            )}
+
+            {activeDest === 'notifications' && (
+              <NotificationsView
+                notifications={notifications}
+                consentEnabled={notificationConsent}
+                onToggleConsent={() => setNotificationConsent((v) => !v)}
+                onMarkAllRead={() =>
+                  setNotifications((prev) =>
+                    prev.map((n) => (!n.archived ? { ...n, read: true } : n)),
+                  )
+                }
+                onClearAll={() =>
+                  setNotifications((prev) => prev.filter((n) => n.archived))
+                }
+                onRemoveNotification={(id) =>
+                  setNotifications((prev) => prev.filter((n) => n.id !== id))
+                }
+                onArchiveNotification={(id) =>
+                  setNotifications((prev) =>
+                    prev.map((n) =>
+                      n.id === id ? { ...n, archived: !n.archived, read: true } : n,
+                    ),
+                  )
+                }
+                onOpenUpdater={() => handleNavigate('about')}
+                onBack={handleSecondaryBack}
+              />
+            )}
+
+            {activeDest === 'community' && (
+              <CommunityView
+                walletAddress={walletSession.walletAddress}
+                userAlias={profileIdentity.alias}
+                userXp={totalXp}
+                userStreak={rewardsState.streakDays}
+                discussions={discussions}
+                onAddDiscussion={(topic, message) => {
+                  const post: CommunityDiscussionPost = {
+                    id: `disc-${Date.now()}`,
+                    authorHandle: profileIdentity.alias || 'Hunter',
+                    walletHint: formatShortAddress(walletSession.walletAddress),
+                    topic,
+                    message,
+                    createdAtLabel: 'Baru saja',
+                  };
+                  setDiscussions((prev) => [post, ...prev]);
+                }}
+                onInspectUrl={handleInspectUrl}
+                onBack={handleSecondaryBack}
+              />
+            )}
+
+            {activeDest === 'settings' && (
+              <SettingsView
+                themeMode={themeMode}
+                onChangeThemeMode={setThemeMode}
+                seedId={seedId}
+                onSelectSeed={(id, hex) => {
+                  setSeedId(id);
+                  setSeedHex(hex);
+                }}
+                shapeDensity={shapeDensity}
+                onChangeShapeDensity={setShapeDensity}
+                notificationConsent={notificationConsent}
+                onToggleNotificationConsent={() => setNotificationConsent((v) => !v)}
+                hapticsEnabled={hapticsEnabled}
+                onToggleHaptics={() => setHapticsEnabled((v) => !v)}
+                biometricLockEnabled={biometricLockEnabled}
+                onToggleBiometricLock={() => setBiometricLockEnabled((v) => !v)}
+                phishingGuardEnabled={phishingGuardEnabled}
+                onTogglePhishingGuard={() => setPhishingGuardEnabled((v) => !v)}
+                autoCheckUpdatesEnabled={autoCheckUpdatesEnabled}
+                onToggleAutoCheckUpdates={() => setAutoCheckUpdatesEnabled((v) => !v)}
+                onServerEndpointChanged={() => {
+                  void fetchDropsFeed();
+                  void fetchWorkAndReminders();
+                }}
+                onReplayOnboarding={() => {
+                  setWalletSession(null);
+                  setAdminToken(null);
+                  setHasCompletedOnboarding(false);
+                }}
+                onClearLocalCache={handleClearLocalCache}
+                onBack={handleSecondaryBack}
+              />
+            )}
+
+            {activeDest === 'about' && (
+              <AboutView
+                installedVersion={installedVersion}
+                updateInfo={updateInfo}
+                isCheckingUpdate={isCheckingUpdate}
+                otaDownloadState={otaDownloadState}
+                onCheckUpdate={() => void handleCheckUpdates()}
+                onDownloadAndInstall={(url, fileName) =>
+                  void handleDownloadAndInstallApk(url, fileName)
+                }
+                onInspectUrl={handleInspectUrl}
+                onBack={handleSecondaryBack}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        <DevConsoleModal
+          open={devConsoleOpen}
+          onClose={() => setDevConsoleOpen(false)}
+          initialAdminToken={adminToken}
+          onAdminTokenChange={setAdminToken}
+          onDataMutated={async () => {
+            await fetchDropsFeed();
+            await fetchWorkAndReminders();
+          }}
+        />
+
+        <PhishingGuardModal
+          url={phishingUrl?.url ?? null}
+          label={phishingUrl?.label}
+          onClose={() => setPhishingUrl(null)}
+        />
+      </AppShell>
+    </MotionConfig>
   );
 }

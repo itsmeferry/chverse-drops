@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { computeHunterTier, formatShortAddress, WalletType } from '../data/chverseData';
 import { triggerLightHaptic } from '../lib/capacitorBridge';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 import { CHVERSE_SEED_PRESETS, ThemeMode } from '../theme/materialYou';
 import { ProfileMascotAvatar } from './DynamicMascot';
 
@@ -98,6 +99,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 }) => {
   const totalAlerts = unreadNotifications + unreadReminders;
   const { current: tier } = computeHunterTier(totalXp);
+  const device = useDeviceProfile();
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -116,7 +118,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <div
-      className="min-h-screen text-[var(--md-sys-color-on-surface)] transition-colors duration-200"
+      className="chverse-safe-x min-h-dvh text-[var(--md-sys-color-on-surface)] transition-colors duration-200"
       style={{
         background:
           'linear-gradient(180deg, var(--md-sys-color-surface) 0%, var(--md-sys-color-surface-container-low) 100%)',
@@ -275,7 +277,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 380, damping: 36 }}
               aria-label="App navigation drawer"
-              className="chverse-safe-top chverse-safe-bottom relative z-10 flex h-full w-[84vw] max-w-[330px] flex-col overflow-y-auto border-r p-4 shadow-2xl"
+              className="chverse-safe-top chverse-safe-bottom relative z-10 flex h-full w-[min(86vw,330px)] flex-col overflow-y-auto border-r p-4 shadow-2xl"
               style={{
                 backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
                 borderColor: 'var(--md-sys-color-outline-variant)',
@@ -612,61 +614,63 @@ export const AppShell: React.FC<AppShellProps> = ({
         <main className="min-w-0 lg:col-span-9">{children}</main>
       </div>
 
-      {/* Compact Dynamic Floating Bottom Navbar (Mobile & Tablet) */}
-      <div className="chverse-safe-bottom-nav pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 lg:hidden">
-        <nav
-          aria-label="Mobile dynamic navigation"
-          className="pointer-events-auto inline-flex items-center gap-1 rounded-full border p-1.5 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.28)] backdrop-blur-xl"
-          style={{
-            backgroundColor:
-              'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-          }}
-        >
-          {PRIMARY_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeDest === tab.id;
-            return (
-              <motion.button
-                key={tab.id}
-                layout
-                type="button"
-                onClick={() => handleNavClick(tab.id)}
-                aria-label={tab.label}
-                aria-current={isActive ? 'page' : undefined}
-                transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                className="relative flex min-h-[46px] items-center justify-center gap-2 rounded-full transition-colors active:scale-95"
-                style={{
-                  paddingLeft: isActive ? '16px' : '13px',
-                  paddingRight: isActive ? '16px' : '13px',
-                  backgroundColor: isActive ? 'var(--md-sys-color-primary)' : 'transparent',
-                  color: isActive
-                    ? 'var(--md-sys-color-on-primary)'
-                    : 'var(--md-sys-color-on-surface-variant)',
-                }}
-              >
-                <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
-                {isActive && (
-                  <motion.span
-                    initial={{ opacity: 0, width: 0 }}
-                    animate={{ opacity: 1, width: 'auto' }}
-                    exit={{ opacity: 0, width: 0 }}
-                    className="overflow-hidden whitespace-nowrap text-xs font-bold tracking-tight"
-                  >
-                    {tab.label}
-                  </motion.span>
-                )}
-                {tab.id === 'work' && unreadReminders > 0 && !isActive && (
-                  <span
-                    className="absolute right-2.5 top-2 h-2 w-2 rounded-full"
-                    style={{ backgroundColor: 'var(--md-sys-color-primary)' }}
-                  />
-                )}
-              </motion.button>
-            );
-          })}
-        </nav>
-      </div>
+      {/* Compact Dynamic Floating Bottom Navbar (Mobile & Tablet, auto-hidden on soft keyboard) */}
+      {!device.isKeyboardOpen && (
+        <div className="chverse-safe-bottom-nav pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3 sm:px-4 lg:hidden">
+          <nav
+            aria-label="Mobile dynamic navigation"
+            className="pointer-events-auto inline-flex items-center gap-1 rounded-full border p-1.5 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.28)] backdrop-blur-xl"
+            style={{
+              backgroundColor:
+                'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          >
+            {PRIMARY_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeDest === tab.id;
+              return (
+                <motion.button
+                  key={tab.id}
+                  layout
+                  type="button"
+                  onClick={() => handleNavClick(tab.id)}
+                  aria-label={tab.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                  className="relative flex min-h-[46px] items-center justify-center gap-2 rounded-full transition-colors active:scale-95"
+                  style={{
+                    paddingLeft: isActive ? (device.isCompact ? '13px' : '16px') : device.isCompact ? '11px' : '13px',
+                    paddingRight: isActive ? (device.isCompact ? '13px' : '16px') : device.isCompact ? '11px' : '13px',
+                    backgroundColor: isActive ? 'var(--md-sys-color-primary)' : 'transparent',
+                    color: isActive
+                      ? 'var(--md-sys-color-on-primary)'
+                      : 'var(--md-sys-color-on-surface-variant)',
+                  }}
+                >
+                  <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
+                  {isActive && (
+                    <motion.span
+                      initial={{ opacity: 0, width: 0 }}
+                      animate={{ opacity: 1, width: 'auto' }}
+                      exit={{ opacity: 0, width: 0 }}
+                      className="overflow-hidden whitespace-nowrap text-xs font-bold tracking-tight"
+                    >
+                      {tab.label}
+                    </motion.span>
+                  )}
+                  {tab.id === 'work' && unreadReminders > 0 && !isActive && (
+                    <span
+                      className="absolute right-2.5 top-2 h-2 w-2 rounded-full"
+                      style={{ backgroundColor: 'var(--md-sys-color-primary)' }}
+                    />
+                  )}
+                </motion.button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
     </div>
   );
 };
