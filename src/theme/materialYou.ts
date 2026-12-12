@@ -1,4 +1,4 @@
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark' | 'amoled' | 'system';
 
 export type ShapeDensity = 'compact' | 'standard' | 'expressive';
 
@@ -13,60 +13,52 @@ export interface SeedPreset {
 
 export const CHVERSE_SEED_PRESETS: SeedPreset[] = [
   {
-    id: 'aqua',
-    name: 'Aqua Mint',
-    hex: '#0284C7',
-    accentHex: '#10B981',
-    launcherImg: '/reference/preview/chverse_cyan_launcher.png',
-    subtitle: 'Official CHVerse pale aqua & sky blue palette',
+    id: 'lime',
+    name: 'Lime / Volt',
+    hex: '#65A30D',
+    accentHex: '#BEF264',
+    launcherImg: '/reference/preview/chverse_green_launcher.png',
+    subtitle: 'Android 17 Expressive Volt & Electric Lime',
   },
   {
-    id: 'cyan',
-    name: 'Indigo Cyan',
-    hex: '#160F80',
-    accentHex: '#00B8D9',
-    launcherImg: '/reference/preview/chverse_cyan_launcher.png',
-    subtitle: 'Default adaptive launcher icon palette',
-  },
-  {
-    id: 'blue',
-    name: 'Deep Blue',
-    hex: '#082670',
-    accentHex: '#38BDF8',
-    launcherImg: '/reference/preview/chverse_blue_launcher.png',
-    subtitle: 'Cobalt sky dynamic Material You theme',
-  },
-  {
-    id: 'purple',
-    name: 'Royal Violet',
-    hex: '#2A0C70',
-    accentHex: '#A78BFA',
-    launcherImg: '/reference/preview/chverse_purple_launcher.png',
-    subtitle: 'Expressive violet & lavender tones',
-  },
-  {
-    id: 'green',
-    name: 'Emerald Teal',
-    hex: '#054241',
+    id: 'emerald',
+    name: 'Emerald',
+    hex: '#059669',
     accentHex: '#10B981',
     launcherImg: '/reference/preview/chverse_green_launcher.png',
-    subtitle: 'Botanical mint & deep pine surfaces',
+    subtitle: 'Botanical Emerald & Mint Surfaces',
   },
   {
-    id: 'pink',
-    name: 'Berry Rose',
-    hex: '#4C124B',
-    accentHex: '#F472B6',
-    launcherImg: '/reference/preview/chverse_pink_launcher.png',
-    subtitle: 'Warm plum & rose container tones',
+    id: 'violet',
+    name: 'Violet',
+    hex: '#6D28D9',
+    accentHex: '#A78BFA',
+    launcherImg: '/reference/preview/chverse_purple_launcher.png',
+    subtitle: 'Expressive Royal Violet & Lavender',
   },
   {
     id: 'amber',
-    name: 'Warm Amber',
-    hex: '#4E2B0A',
+    name: 'Amber',
+    hex: '#D97706',
     accentHex: '#F59E0B',
     launcherImg: '/reference/preview/chverse_amber_launcher.png',
-    subtitle: 'Bronze & golden amber accent system',
+    subtitle: 'Warm Golden Amber & Bronze',
+  },
+  {
+    id: 'cyan',
+    name: 'Cyan',
+    hex: '#0284C7',
+    accentHex: '#00B8D9',
+    launcherImg: '/reference/preview/chverse_cyan_launcher.png',
+    subtitle: 'Official CHVerse Cyan & Deep Sky',
+  },
+  {
+    id: 'indigo',
+    name: 'CHVerse Indigo',
+    hex: '#160F80',
+    accentHex: '#6366F1',
+    launcherImg: '/reference/preview/chverse_blue_launcher.png',
+    subtitle: 'Adaptive launcher icon signature',
   },
 ];
 
@@ -168,20 +160,19 @@ export interface MaterialYouTokens {
 }
 
 const PRESET_MASCOT_PALETTES: Record<string, { hood: string; trim: string; glow: string }> = {
-  '#0284c7': { hood: '#091F54', trim: '#00D8FF', glow: '#00B8D9' }, // Aqua Mint (Deep Navy + Cyan)
-  '#160f80': { hood: '#1E018A', trim: '#7C5CFF', glow: '#6366F1' }, // Indigo Cyan
-  '#082670': { hood: '#003094', trim: '#3385FF', glow: '#38BDF8' }, // Deep Blue (Royal Blue)
-  '#2a0c70': { hood: '#340090', trim: '#9D5CFF', glow: '#A78BFA' }, // Royal Violet (Vivid Purple)
-  '#054241': { hood: '#004B5C', trim: '#00E5FF', glow: '#10B981' }, // Emerald Teal (Teal Cyan)
-  '#4c124b': { hood: '#5C0F3D', trim: '#FF66C2', glow: '#F472B6' }, // Berry Rose (Hot Pink)
-  '#4e2b0a': { hood: '#563500', trim: '#FFBA1A', glow: '#F59E0B' }, // Warm Amber
+  '#65a30d': { hood: '#1A2E05', trim: '#BEF264', glow: '#84CC16' }, // Lime / Volt
+  '#059669': { hood: '#022C22', trim: '#34D399', glow: '#10B981' }, // Emerald
+  '#6d28d9': { hood: '#2E1065', trim: '#C4B5FD', glow: '#8B5CF6' }, // Violet
+  '#d97706': { hood: '#451A03', trim: '#FCD34D', glow: '#F59E0B' }, // Amber
+  '#0284c7': { hood: '#091F54', trim: '#00D8FF', glow: '#00B8D9' }, // Cyan
+  '#160f80': { hood: '#1E018A', trim: '#7C5CFF', glow: '#6366F1' }, // Indigo
 };
 
 function deriveMascotTokens(
   seedHex: string,
   h: number,
   chroma: number,
-  isDark: boolean
+  isDark: boolean,
 ): { mascotHood: string; mascotTrim: string; mascotGlow: string } {
   const normalized = seedHex.trim().toLowerCase();
   const preset = PRESET_MASCOT_PALETTES[normalized];
@@ -199,20 +190,23 @@ function deriveMascotTokens(
   };
 }
 
-export function generateMaterialYouTokens(seedHex: string, isDark: boolean): MaterialYouTokens {
+export function generateMaterialYouTokens(
+  seedHex: string,
+  isDark: boolean,
+  isAmoled = false,
+): MaterialYouTokens {
   const { r, g, b } = hexToRgb(seedHex);
   const { h, s } = rgbToHsl(r, g, b);
-  const chroma = Math.max(38, Math.min(82, s));
+  const chroma = Math.max(42, Math.min(84, s));
   const neutralSat = Math.min(18, Math.max(6, Math.round(s * 0.16)));
-  const secondaryHue = (h + 158) % 360;
-  const tertiaryHue = (h + 46) % 360;
+  const secondaryHue = (h + 152) % 360;
+  const tertiaryHue = (h + 44) % 360;
   const mascot = deriveMascotTokens(seedHex, h, chroma, isDark);
 
   if (!isDark) {
-    // Ensure strong contrast for primary button background in light mode
-    const primaryLightness = h >= 45 && h <= 195 ? 36 : 42;
+    const primaryLightness = h >= 42 && h <= 195 ? 36 : 43;
     const lum = relativeLuminance(r, g, b);
-    const useWhiteOnPrimary = lum < 0.55 || primaryLightness <= 45;
+    const useWhiteOnPrimary = lum < 0.58 || primaryLightness <= 45;
 
     return {
       primary: hsl(h, chroma, primaryLightness),
@@ -240,45 +234,51 @@ export function generateMaterialYouTokens(seedHex: string, isDark: boolean): Mat
   }
 
   return {
-    primary: hsl(h, Math.min(86, chroma + 8), 72),
-    onPrimary: hsl(h, Math.min(90, chroma + 10), 14),
-    primaryContainer: hsl(h, Math.min(72, chroma), 25),
+    primary: hsl(h, Math.min(88, chroma + 10), 70),
+    onPrimary: hsl(h, Math.min(92, chroma + 10), 12),
+    primaryContainer: hsl(h, Math.min(72, chroma), isAmoled ? 18 : 24),
     onPrimaryContainer: hsl(h, 88, 92),
     secondary: hsl(secondaryHue, 56, 68),
     onSecondary: hsl(secondaryHue, 72, 13),
-    secondaryContainer: hsl(secondaryHue, 48, 22),
+    secondaryContainer: hsl(secondaryHue, 48, isAmoled ? 16 : 22),
     onSecondaryContainer: hsl(secondaryHue, 70, 90),
     tertiary: hsl(tertiaryHue, 68, 76),
-    tertiaryContainer: hsl(tertiaryHue, 52, 24),
+    tertiaryContainer: hsl(tertiaryHue, 52, isAmoled ? 17 : 24),
     onTertiaryContainer: hsl(tertiaryHue, 78, 92),
-    surface: hsl(h, Math.max(8, neutralSat - 2), 8),
-    surfaceContainerLowest: hsl(h, Math.max(8, neutralSat - 2), 6),
-    surfaceContainerLow: hsl(h, neutralSat, 11),
-    surfaceContainer: hsl(h, neutralSat + 2, 14),
-    surfaceContainerHigh: hsl(h, neutralSat + 3, 18),
+    surface: isAmoled ? '#000000' : hsl(h, Math.max(8, neutralSat - 2), 8),
+    surfaceContainerLowest: isAmoled ? '#05070b' : hsl(h, Math.max(8, neutralSat - 2), 6),
+    surfaceContainerLow: isAmoled ? '#0b0e14' : hsl(h, neutralSat, 11),
+    surfaceContainer: isAmoled ? '#111620' : hsl(h, neutralSat + 2, 14),
+    surfaceContainerHigh: isAmoled ? '#181e2b' : hsl(h, neutralSat + 3, 18),
     onSurface: '#f1f5f9',
     onSurfaceVariant: '#94a3b8',
     outline: hsl(h, neutralSat, 46),
-    outlineVariant: 'rgba(241, 245, 249, 0.11)',
+    outlineVariant: isAmoled ? 'rgba(241, 245, 249, 0.14)' : 'rgba(241, 245, 249, 0.11)',
     ...mascot,
   };
+}
+
+export function resolveEffectiveDark(mode: ThemeMode): boolean {
+  const prefersDark =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return mode === 'dark' || mode === 'amoled' || (mode === 'system' && prefersDark);
 }
 
 export function applyMaterialYouTheme(
   seedHex: string,
   mode: ThemeMode,
-  shapeDensity: ShapeDensity
+  shapeDensity: ShapeDensity,
 ): boolean {
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
+  const isAmoled = mode === 'amoled';
+  const isDark = resolveEffectiveDark(mode);
 
   const root = document.documentElement;
   root.classList.toggle('dark', isDark);
+  root.classList.toggle('amoled', isAmoled);
 
-  const tokens = generateMaterialYouTokens(seedHex, isDark);
+  const tokens = generateMaterialYouTokens(seedHex, isDark, isAmoled);
   root.style.setProperty('--md-sys-color-primary', tokens.primary);
   root.style.setProperty('--md-sys-color-on-primary', tokens.onPrimary);
   root.style.setProperty('--md-sys-color-primary-container', tokens.primaryContainer);
@@ -304,9 +304,9 @@ export function applyMaterialYouTheme(
   root.style.setProperty('--md-mascot-glow', tokens.mascotGlow);
 
   const cardRadius =
-    shapeDensity === 'compact' ? '14px' : shapeDensity === 'expressive' ? '26px' : '20px';
+    shapeDensity === 'compact' ? '16px' : shapeDensity === 'expressive' ? '28px' : '22px';
   const pillRadius =
-    shapeDensity === 'compact' ? '10px' : shapeDensity === 'expressive' ? '18px' : '14px';
+    shapeDensity === 'compact' ? '12px' : shapeDensity === 'expressive' ? '20px' : '16px';
   root.style.setProperty('--md-shape-card', cardRadius);
   root.style.setProperty('--md-shape-pill', pillRadius);
 

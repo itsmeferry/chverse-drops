@@ -1,486 +1,621 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  AlertCircle,
-  ArrowRight,
+  AlertTriangle,
   Bot,
-  Check,
-  ChevronRight,
-  Cpu,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Database,
+  ListChecks,
   Loader2,
   Plus,
+  Radar,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import {
-  AirdropProject,
-  APP_TAGLINE,
+  AirdropDrop,
   CHV_AGENTS,
-  ChvAiResponsePayload,
+  ManualAuditResult,
+  WorkerRunState,
+  WorkEntry,
 } from '../data/chverseData';
 import { resolveApiUrl } from '../lib/apiConfig';
 import { DynamicMascot } from './DynamicMascot';
 
 interface ChvAiViewProps {
-  projects: AirdropProject[];
-  onAddTask: (projectId: string, projectName: string, title: string, xp: number) => void;
+  sessionToken: string;
+  drops: AirdropDrop[];
+  works: WorkEntry[];
+  workerState: WorkerRunState | null;
+  activeSourcesCount: number;
+  onAddAuditDropToWork: (audit: ManualAuditResult) => Promise<void>;
+  onInspectUrl: (url: string, label: string) => void;
 }
 
-const POPULAR_QUESTIONS = [
-  'What are the top sample airdrop signals right now?',
-  'Is Nova Network legit and what data is verified vs missing?',
-  'Compare Orbit Layer vs MintForge security posture',
-  'What red flags indicate an unverified or phishing campaign?',
+const SAMPLE_AUDIT_QUERIES = [
+  'https://testnet.monad.xyz',
+  'Eclipse Modular Lab',
+  'https://example.org/zenith-bridge-watch',
+  'http://instant-bonus-claim-mirror.example',
 ];
 
-export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => {
-  const [prompt, setPrompt] = useState('');
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('nova-network');
-  const [auditMode, setAuditMode] = useState<'quick' | 'full-audit'>('full-audit');
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [addedDraftTitles, setAddedDraftTitles] = useState<Record<string, boolean>>({});
-  const [response, setResponse] = useState<ChvAiResponsePayload>({
-    mode: 'demo-preview',
-    orchestrationMode: 'full-audit',
-    summary:
-      'CHV-Core mengorkestrasi 8 Agen AI CHVAi untuk memisahkan Observed Facts, Model Estimates, Draft Tasks, dan Missing Data secara transparan.',
-    agentTraces: [
-      {
-        agentName: 'CHV-Scout',
-        role: 'Discovery Scout',
-        status: 'COMPLETED',
-        finding: 'Indexed Nova Network sample record (Modular L1).',
-      },
-      {
-        agentName: 'CHV-Verify',
-        role: 'Provenance Verifier',
-        status: 'COMPLETED',
-        finding: 'Confirmed DEMO provenance tag & 86% opportunity evidence coverage.',
-      },
-      {
-        agentName: 'CHV-Pulse',
-        role: 'Opportunity Scorer',
-        status: 'COMPLETED',
-        finding: 'Opportunity 84/100; Zenith Protocol withheld as Insufficient data.',
-      },
-      {
-        agentName: 'CHV-Shield',
-        role: 'Risk & Anomaly Auditor',
-        status: 'COMPLETED',
-        finding: 'Risk 24/100 (0 = lower risk); zero unverified approval pattern.',
-      },
-      {
-        agentName: 'CHV-Flow',
-        role: 'Task & Strategy Planner',
-        status: 'COMPLETED',
-        finding: 'Prepared 2 editable manual verification steps pending user approval.',
-      },
-      {
-        agentName: 'CHV-Track',
-        role: 'Deadline & Tracker Monitor',
-        status: 'COMPLETED',
-        finding: 'Estimated Q1 2027 cadence flagged; Aether Compute flagged STALE.',
-      },
-      {
-        agentName: 'CHV-Guard',
-        role: 'Phishing & Payload Guard',
-        status: 'GUARDED',
-        finding: 'Walletless research posture active; HTTPS link check enforced.',
-      },
-      {
-        agentName: 'CHV-Core',
-        role: 'Lead Orchestrator',
-        status: 'COMPLETED',
-        finding: 'Synthesized 4-part structured brief under anti-hallucination policy.',
-      },
-    ],
-    suggestedTasks: [
-      {
-        title: 'Verify official Nova Network HTTPS docs & explorer URL',
-        projectId: 'nova-network',
-        projectName: 'Nova Network',
-        xp: 20,
-        rationale: 'CHV-Guard + CHV-Verify primary-domain hygiene check.',
-      },
-      {
-        title: 'Inspect Orbit Layer audit scope before interacting',
-        projectId: 'orbit-layer',
-        projectName: 'Orbit Layer',
-        xp: 25,
-        rationale: 'CHV-Shield check for undisclosed funding projects.',
-      },
-    ],
-    facts: [
-      {
-        statement:
-          'Nova Network is currently stored as a DEMO provenance sample with 86% opportunity evidence coverage.',
-        source: 'CHV-Verify · CHVerse Local Registry',
-        checkedAt: '2026-12-11 05:45 UTC',
-      },
-      {
-        statement:
-          'Zenith Protocol has 28% coverage and therefore displays "Insufficient data" instead of a fabricated score.',
-        source: 'CHV-Pulse · Scoring Guard v1.1',
-        checkedAt: '2026-12-09 11:00 UTC',
-      },
-    ],
-    estimates: [
-      {
-        statement:
-          'Estimated snapshot window for sample entry MintForge is ~25 days based on governance cadence.',
-        method: 'CHV-Track calendar cadence heuristic',
-        uncertainty: 'High — official snapshot dates can shift without prior notice.',
-      },
-    ],
-    suggestions: [
-      {
-        action: 'Review smart contract audit scope and verify official domain HTTPS links before interacting.',
-        rationale: 'CHV-Guard protection against lookalike phishing portals.',
-      },
-      {
-        action: 'Keep browsing walletless during initial research and track manual checklist progress locally.',
-        rationale: 'Eliminates unnecessary wallet connection surface.',
-      },
-    ],
-    missingData: [
-      {
-        field: 'Orbit Layer Total Raise',
-        whyItMatters: 'Undisclosed funding prevents assessing runway and ecosystem sustainability.',
-      },
-      {
-        field: 'Live Mainnet Indexer Telemetry',
-        whyItMatters: 'Live network telemetry is optional; curated sample records remain clearly labeled DEMO.',
-      },
-    ],
-    disclaimer:
-      'CHVAi 8-Agent output provides analytical research summaries only. It never promises rewards, eligibility, token value, or financial returns.',
-  });
+const SemiCircularGauge: React.FC<{
+  score: number;
+  riskScore: number;
+  label: string;
+  subtitle: string;
+}> = ({ score, riskScore, label, subtitle }) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  // Semi-circle path arc length for r=74 is pi * 74 = 232.48
+  const arcLen = Math.PI * 74;
+  const dashOffset = arcLen * (1 - clamped / 100);
 
-  const handleAnalyze = async (customPrompt?: string) => {
-    const queryText = (customPrompt ?? prompt).trim();
-    if (!queryText) return;
+  return (
+    <div className="flex flex-col items-center justify-center py-2 text-center">
+      <div className="relative flex w-full max-w-[260px] flex-col items-center">
+        <svg viewBox="0 0 180 104" className="w-full overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id="chvai-gauge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="var(--md-sys-color-primary)" />
+              <stop offset="100%" stopColor="var(--md-sys-color-secondary)" />
+            </linearGradient>
+          </defs>
+          {/* Track */}
+          <path
+            d="M 16 90 A 74 74 0 0 1 164 90"
+            fill="none"
+            stroke="var(--md-sys-color-surface-container-high)"
+            strokeWidth="14"
+            strokeLinecap="round"
+          />
+          {/* Progress */}
+          <path
+            d="M 16 90 A 74 74 0 0 1 164 90"
+            fill="none"
+            stroke="url(#chvai-gauge-grad)"
+            strokeWidth="14"
+            strokeLinecap="round"
+            strokeDasharray={arcLen}
+            strokeDashoffset={dashOffset}
+            style={{ transition: 'stroke-dashoffset 600ms cubic-bezier(0.16, 1, 0.3, 1)' }}
+          />
+        </svg>
+
+        <div className=" -mt-12 flex flex-col items-center">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-sys-color-primary)]">
+            {label}
+          </span>
+          <div className="font-mono text-3xl font-bold tabular-nums leading-tight">
+            {clamped}
+            <span className="text-sm font-medium text-[var(--md-sys-color-on-surface-variant)]">/100</span>
+          </div>
+          <span className="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+            {subtitle} · Risk {riskScore}/100
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const ChvAiView: React.FC<ChvAiViewProps> = ({
+  sessionToken,
+  drops,
+  works,
+  workerState,
+  activeSourcesCount,
+  onAddAuditDropToWork,
+  onInspectUrl,
+}) => {
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [addingToWork, setAddingToWork] = useState(false);
+  const [addedSuccess, setAddedSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showTraces, setShowTraces] = useState(true);
+  const [result, setResult] = useState<ManualAuditResult | null>(null);
+
+  const ecosystemRadar = useMemo(() => {
+    const passed = drops.filter((d) => d.screeningStatus === 'PASSED');
+    if (passed.length === 0) return { avgOpp: 76, avgRisk: 18 };
+    const avgOpp = Math.round(
+      passed.reduce((sum, d) => sum + d.opportunityScore, 0) / passed.length,
+    );
+    const avgRisk = Math.round(
+      passed.reduce((sum, d) => sum + d.riskScore, 0) / passed.length,
+    );
+    return { avgOpp, avgRisk };
+  }, [drops]);
+
+  const tasksTrackedSummary = useMemo(() => {
+    const total = works.reduce((acc, w) => acc + w.tasks.length, 0);
+    const completed = works.reduce(
+      (acc, w) => acc + w.tasks.filter((t) => t.completed).length,
+      0,
+    );
+    return { total, completed };
+  }, [works]);
+
+  const handleRunAudit = async (overrideQuery?: string) => {
+    const target = (overrideQuery ?? query).trim();
+    if (!target) return;
+    if (overrideQuery) setQuery(overrideQuery);
     setLoading(true);
     setErrorMsg(null);
-
-    const projectContext = projects.find((p) => p.id === selectedProjectId) ?? null;
+    setAddedSuccess(false);
 
     try {
-      const res = await fetch(resolveApiUrl('/api/chvai'), {
+      const res = await fetch(resolveApiUrl('/api/chvai/audit'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: queryText,
-          auditMode,
-          project: projectContext
-            ? {
-                id: projectContext.id,
-                name: projectContext.name,
-                provenance: projectContext.provenance,
-                category: projectContext.category,
-                network: projectContext.network,
-                opportunityScore: projectContext.opportunityScore.value,
-                riskScore: projectContext.riskScore.value,
-                totalRaiseDisplay: projectContext.totalRaiseDisplay ?? 'Not disclosed',
-                estimatedDeadline: projectContext.estimatedDeadline ?? 'Unknown',
-                overview: projectContext.overview,
-              }
-            : null,
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sessionToken}`,
+        },
+        body: JSON.stringify({ query: target }),
       });
-
-      const rawText = await res.text();
-      let data: Partial<ChvAiResponsePayload> & { error?: string } = {};
-      try {
-        data = rawText ? (JSON.parse(rawText) as Partial<ChvAiResponsePayload> & { error?: string }) : {};
-      } catch {
-        data = {};
-      }
+      const data = (await res.json()) as ManualAuditResult & { error?: string };
       if (!res.ok) {
-        setErrorMsg(data.error || `CHVAi server endpoint returned HTTP ${res.status}.`);
+        setErrorMsg(data.error || `Server audit mengembalikan HTTP ${res.status}.`);
         return;
       }
-      if (data.summary && data.facts && data.estimates && data.suggestions && data.missingData) {
-        setResponse(data as ChvAiResponsePayload);
-      } else {
-        setErrorMsg('Received an unexpected response format from CHVAi endpoint.');
-        return;
-      }
-      if (!customPrompt) setPrompt('');
-    } catch {
-      setErrorMsg('Unable to reach /api/chvai backend endpoint.');
+      setResult(data);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Gagal menghubungi endpoint audit CHVAi.',
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const handleAddToMyWork = async () => {
+    if (!result || !result.canAddToWork) return;
+    setAddingToWork(true);
+    try {
+      await onAddAuditDropToWork(result);
+      setAddedSuccess(true);
+    } finally {
+      setAddingToWork(false);
+    }
+  };
+
+  const verdictTone = (v: ManualAuditResult['verdict']) => {
+    if (v === 'LAYAK') {
+      return {
+        bg: 'color-mix(in srgb, #10b981 12%, transparent)',
+        text: 'text-emerald-700 dark:text-emerald-300',
+        Icon: CheckCircle2,
+      };
+    }
+    if (v === 'PANTAU') {
+      return {
+        bg: 'color-mix(in srgb, #f59e0b 14%, transparent)',
+        text: 'text-amber-700 dark:text-amber-300',
+        Icon: AlertTriangle,
+      };
+    }
+    return {
+      bg: 'color-mix(in srgb, #f43f5e 14%, transparent)',
+      text: 'text-rose-700 dark:text-rose-300',
+      Icon: ShieldAlert,
+    };
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Radial Ask CHVAi Hero featuring Official CHVerse Mascot */}
-      <section
-        className="relative overflow-hidden border p-6 text-center shadow-xs sm:p-8"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-tertiary) 10%, transparent) 44%, var(--md-sys-color-surface-container-lowest) 82%)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '28px',
-        }}
-      >
-        <div className="mx-auto flex max-w-2xl flex-col items-center">
-          <div
-            className="flex h-24 w-24 items-center justify-center rounded-3xl border p-2 shadow-lg"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-              boxShadow: '0 14px 32px -10px color-mix(in srgb, var(--md-mascot-trim) 45%, transparent)',
-            }}
-          >
-            <DynamicMascot
-              animated
-              className="h-full w-full"
-              alt="Official theme-reactive CHVerse Mascot"
-            />
-          </div>
-
-          <h1 className="font-display mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-            Ask CHVAi · 8-Agent Mesh
-          </h1>
-          <p className="mt-1 text-xs font-medium text-[var(--md-sys-color-primary)]">
-            {APP_TAGLINE}
-          </p>
-
-          {/* Context Project + Audit Mode Controls */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-            <select
-              id="chvai-project"
-              aria-label="Select project context"
-              value={selectedProjectId}
-              onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="min-h-[38px] rounded-full border px-3.5 text-xs font-semibold outline-none"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-              }}
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.provenance})
-                </option>
-              ))}
-            </select>
-
-            <div
-              className="inline-flex rounded-full border p-1"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-              }}
-            >
-              {(['quick', 'full-audit'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setAuditMode(m)}
-                  className="min-h-[30px] rounded-full px-3 text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor:
-                      auditMode === m ? 'var(--md-sys-color-primary)' : 'transparent',
-                    color:
-                      auditMode === m
-                        ? 'var(--md-sys-color-on-primary)'
-                        : 'var(--md-sys-color-on-surface-variant)',
-                  }}
-                >
-                  {m === 'quick' ? 'Quick Ask' : 'Full 8-Agent Audit'}
-                </button>
-              ))}
+    <div className="space-y-5">
+      {/* Semi-Circular Gauge Radar Score + 2 Metric Cards */}
+      <section className="space-y-3">
+        <div
+          className="border p-5 shadow-xs"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            borderRadius: 'var(--md-shape-card)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+                CHVAi 8-Agent Radar
+              </h1>
+              <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Skor peluang &amp; risiko real-time berbasis Evaluasi 2-Tahap
+              </p>
             </div>
+            <DynamicMascot animated className="h-11 w-11 shrink-0" alt="CHVAi Lead" />
           </div>
 
-          {/* Pill Search Input */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAnalyze();
-            }}
-            className="mt-5 flex w-full items-center gap-2 rounded-full border p-1.5 pl-4 shadow-sm"
+          <SemiCircularGauge
+            score={result ? result.opportunityScore : ecosystemRadar.avgOpp}
+            riskScore={result ? result.riskScore : ecosystemRadar.avgRisk}
+            label={result ? result.primaryData.name : 'Radar Index'}
+            subtitle={result ? result.verdictLabel : `${workerState?.passedCount ?? drops.length} Proyek PASSED`}
+          />
+        </div>
+
+        {/* 2 Side-by-Side Metric Cards */}
+        <div className="grid grid-cols-2 gap-3">
+          <div
+            className="border p-4 shadow-xs"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
+              borderRadius: 'var(--md-shape-card)',
             }}
           >
-            <input
-              type="text"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Ask the 8 CHVerse Agents anything..."
-              aria-label="Ask CHVAi research question"
-              className="min-h-[42px] flex-1 bg-transparent text-sm outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loading || !prompt.trim()}
-              aria-label="Send question to CHVAi"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-transform active:scale-95 disabled:opacity-45"
-              style={{ background: 'linear-gradient(135deg, #00B8D9 0%, #2563EB 100%)' }}
-            >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ArrowRight className="h-4 w-4" />
-              )}
-            </button>
-          </form>
-
-          {loading && (
-            <div
-              className="mt-3 flex items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-medium"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary-container)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-                color: 'var(--md-sys-color-on-primary-container)',
-              }}
-            >
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>CHV-Core is coordinating 8 CHVAi specialist agents...</span>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-left text-xs text-amber-700 dark:text-amber-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 8 CHV-* Multi-Agent Roster & Live Trace Strip */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
-            <h2 className="font-display text-base font-bold">
-              8 Agent CHVAi · Specialist Mesh
-            </h2>
-          </div>
-          <span className="font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)]">
-            {response.mode === 'live-gemini' ? 'LIVE GEMINI 4 HYDROGEN' : 'MULTI-AGENT PREVIEW'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-          {CHV_AGENTS.map((agent) => {
-            const trace = response.agentTraces?.find(
-              (t) => t.agentName.toLowerCase() === agent.name.toLowerCase()
-            );
-            const isStandby = trace?.status === 'STANDBY';
-            return (
-              <div
-                key={agent.id}
-                className="flex flex-col justify-between border p-3.5 shadow-xs transition-transform hover:-translate-y-0.5"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                  borderColor: 'var(--md-sys-color-outline-variant)',
-                  borderRadius: '18px',
-                  opacity: isStandby ? 0.72 : 1,
-                }}
-              >
-                <div>
-                  <div className="flex items-start gap-3">
-                    <img
-                      src={agent.icon}
-                      alt={`${agent.name} icon`}
-                      referrerPolicy="no-referrer"
-                      className="h-11 w-11 shrink-0 rounded-full object-cover shadow-xs"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-bold" style={{ color: agent.accentHex }}>
-                          {agent.name}
-                        </span>
-                        <span className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-on-surface-variant)]">
-                          {trace?.status ?? 'ACTIVE'}
-                        </span>
-                      </div>
-                      <div className="text-[11px] font-semibold text-[var(--md-sys-color-on-surface)]">
-                        {agent.role}
-                      </div>
-                    </div>
-                  </div>
-                  <p className="mt-2.5 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-                    {trace?.finding ?? agent.summary}
-                  </p>
-                </div>
-                <div className="mt-2 border-t pt-1.5 font-mono text-[10px] text-[var(--md-sys-color-on-surface-variant)]" style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}>
-                  {agent.surface}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Popular Questions */}
-      <section className="space-y-3">
-        <h2 className="font-display text-base font-bold">Popular Questions</h2>
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-          {POPULAR_QUESTIONS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => handleAnalyze(q)}
-              className="flex items-center justify-between gap-3 border px-4 py-3.5 text-left text-xs font-medium shadow-xs transition-all hover:-translate-y-0.5"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-                borderRadius: '18px',
-              }}
-            >
-              <span className="flex items-center gap-2.5">
-                <Sparkles className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-                <span>{q}</span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+                Active Sources
               </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
+              <Database className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            </div>
+            <div className="mt-2 font-mono text-2xl font-bold tabular-nums">
+              {activeSourcesCount}
+            </div>
+            <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+              Agregator &amp; custom feed aktif
+            </p>
+          </div>
+
+          <div
+            className="border p-4 shadow-xs"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+              borderRadius: 'var(--md-shape-card)',
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+                Tasks Tracked
+              </span>
+              <ListChecks className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div className="mt-2 font-mono text-2xl font-bold tabular-nums">
+              {tasksTrackedSummary.completed}
+              <span className="text-sm font-normal text-[var(--md-sys-color-on-surface-variant)]">
+                /{tasksTrackedSummary.total}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+              Dari {works.length} proyek di My Work
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Manual Airdrop Audit Card */}
+      <section
+        className="border p-5 shadow-xs"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+          borderRadius: 'var(--md-shape-card)',
+        }}
+      >
+        <h2 className="font-display text-lg font-bold">Manual Airdrop Audit</h2>
+        <p className="mt-0.5 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+          Tempel URL airdrop, handle X/Discord, nama proyek, atau alamat smart contract (`0x...`) untuk pemeriksaan penuh 8 Agen CHVAi.
+        </p>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleRunAudit();
+          }}
+          className="mt-4 flex flex-col gap-2.5 sm:flex-row"
+        >
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="https://..., nama proyek, atau 0x contract"
+            className="min-h-[48px] flex-1 rounded-full border px-4 text-sm"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          />
+          <button
+            type="submit"
+            disabled={loading || !query.trim()}
+            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full px-6 text-sm font-bold shadow-xs transition-opacity disabled:opacity-50"
+            style={{
+              backgroundColor: 'var(--md-sys-color-primary)',
+              color: 'var(--md-sys-color-on-primary)',
+            }}
+          >
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
+            <span>{loading ? 'Mengaudit...' : 'Audit Sekarang'}</span>
+          </button>
+        </form>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SAMPLE_AUDIT_QUERIES.map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              onClick={() => void handleRunAudit(sample)}
+              className="min-h-[34px] rounded-full border px-3 py-1 text-[11px] font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              {sample}
             </button>
           ))}
         </div>
+
+        {errorMsg && (
+          <div className="mt-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+            {errorMsg}
+          </div>
+        )}
       </section>
 
-      {/* CHV-Core Executive Brief + CHV-Flow Draft Tasks (Manual User Approval Required) */}
-      <section className="space-y-4">
-        <div
-          className="border p-5"
+      {/* Default 8-Agent Roster before Audit Result */}
+      {!result && (
+        <section
+          className="border p-5 shadow-xs"
           style={{
-            backgroundColor: 'var(--md-sys-color-primary-container)',
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
             borderRadius: 'var(--md-shape-card)',
-            color: 'var(--md-sys-color-on-primary-container)',
           }}
         >
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-            <span className="flex items-center gap-2">
-              <img
-                src="/agents/CHV-Core.png"
-                alt="CHV-Core icon"
-                referrerPolicy="no-referrer"
-                className="h-6 w-6 rounded-full object-cover shadow-xs"
-              />
-              <span>CHV-Core Synthesis Summary</span>
-            </span>
-            <span className="flex items-center gap-1.5 font-mono text-[11px]">
-              <img
-                src="/agents/CHV-Guard.png"
-                alt="CHV-Guard icon"
-                referrerPolicy="no-referrer"
-                className="h-4 w-4 rounded-full object-cover"
-              />
-              CHV-Guard Verified
-            </span>
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <h2 className="font-display text-base font-bold">8 Agen Spesialis CHVAi</h2>
           </div>
-          <p className="mt-2 text-sm leading-relaxed">{response.summary}</p>
-        </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {CHV_AGENTS.map((agent) => (
+              <div
+                key={agent.id}
+                className="flex items-start gap-3 rounded-2xl border p-3"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              >
+                <img
+                  src={agent.icon}
+                  alt={agent.name}
+                  className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold">
+                    {agent.name} ·{' '}
+                    <span className="font-normal text-[var(--md-sys-color-on-surface-variant)]">
+                      {agent.role}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                    {agent.summary}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-        {response.suggestedTasks && response.suggestedTasks.length > 0 && (
+      {/* Structured 4-Part Audit Verdict */}
+      {result && (
+        <div className="space-y-4">
+          {(() => {
+            const tone = verdictTone(result.verdict);
+            const VerdictIcon = tone.Icon;
+            return (
+              <div
+                className="border p-5 shadow-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                  borderRadius: 'var(--md-shape-card)',
+                }}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tone.text}`}
+                      style={{ backgroundColor: tone.bg }}
+                    >
+                      <VerdictIcon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className={`font-display text-lg font-bold ${tone.text}`}>
+                        {result.verdictLabel}
+                      </div>
+                      <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                        {result.primaryData.name} · {result.primaryData.chain} · Engine: {result.mode}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-5 text-right">
+                    <div>
+                      <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                        Opportunity
+                      </div>
+                      <div className="font-mono text-lg font-bold tabular-nums text-[var(--md-sys-color-primary)]">
+                        {result.opportunityScore}/100
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                        Risk Score
+                      </div>
+                      <div className="font-mono text-lg font-bold tabular-nums">
+                        {result.riskScore}/100
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-sm leading-relaxed">{result.summary}</p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  {result.canAddToWork && (
+                    <button
+                      type="button"
+                      disabled={addingToWork || addedSuccess}
+                      onClick={() => void handleAddToMyWork()}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs disabled:opacity-60"
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-primary)',
+                        color: 'var(--md-sys-color-on-primary)',
+                      }}
+                    >
+                      {addedSuccess ? <CheckCircle2 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                      <span>
+                        {addedSuccess
+                          ? 'Tersimpan di My Work'
+                          : addingToWork
+                            ? 'Menyimpan...'
+                            : 'Tambahkan ke My Work'}
+                      </span>
+                    </button>
+                  )}
+
+                  {result.primaryData.websiteUrl !== 'https://example.org/unverified' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onInspectUrl(result.primaryData.websiteUrl, result.primaryData.name)
+                      }
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold"
+                      style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <span>Inspeksi URL via CHV-Guard</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div
+              className="border p-5 shadow-xs"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+                borderRadius: 'var(--md-shape-card)',
+              }}
+            >
+              <h3 className="font-display text-sm font-bold">Profil Data Primer (Tahap 1)</h3>
+              <dl className="mt-3 space-y-2 text-xs">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--md-sys-color-on-surface-variant)]">Total Funding</dt>
+                  <dd className="text-right font-semibold">{result.primaryData.totalFunding}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--md-sys-color-on-surface-variant)]">Backers</dt>
+                  <dd className="text-right font-medium">{result.primaryData.backers.join(', ')}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--md-sys-color-on-surface-variant)]">Kategori / Chain</dt>
+                  <dd className="text-right font-medium">
+                    {result.primaryData.category} · {result.primaryData.chain}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--md-sys-color-on-surface-variant)]">Snapshot Window</dt>
+                  <dd className="text-right font-medium">{result.primaryData.snapshotWindow}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div
+              className="border p-5 shadow-xs"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+                borderRadius: 'var(--md-shape-card)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display flex items-center gap-1.5 text-sm font-bold">
+                  <Sparkles className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+                  <span>Eskalasi Sosial (Tahap 2)</span>
+                </h3>
+                <span className="font-mono text-xs font-semibold tabular-nums">
+                  Organik {result.socialEscalation.organicRatio}%
+                </span>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                {result.socialEscalation.verdictNote}
+              </p>
+              <div className="mt-2.5 space-y-1 text-xs">
+                <div>
+                  <span className="text-[var(--md-sys-color-on-surface-variant)]">Komunitas: </span>
+                  <span>{result.socialEscalation.communityActivity}</span>
+                </div>
+                <div>
+                  <span className="text-[var(--md-sys-color-on-surface-variant)]">Developer: </span>
+                  <span>{result.socialEscalation.developerActivity}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {(result.redFlags.length > 0 || result.missingData.length > 0) && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div
+                className="border p-5 shadow-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                  borderRadius: 'var(--md-shape-card)',
+                }}
+              >
+                <h3 className="font-display text-sm font-bold">Red Flags &amp; Peringatan Keamanan</h3>
+                {result.redFlags.length === 0 ? (
+                  <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">
+                    Tidak ada pola wallet drainer atau phishing URL yang terdeteksi.
+                  </p>
+                ) : (
+                  <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs text-rose-700 dark:text-rose-300">
+                    {result.redFlags.map((flag, i) => (
+                      <li key={i}>{flag}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div
+                className="border p-5 shadow-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                  borderRadius: 'var(--md-shape-card)',
+                }}
+              >
+                <h3 className="font-display text-sm font-bold">Missing Data</h3>
+                {result.missingData.length === 0 ? (
+                  <p className="mt-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                    Seluruh metrik primer utama tersedia pada snapshot ini.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-2 text-xs">
+                    {result.missingData.map((m, i) => (
+                      <li key={i}>
+                        <div className="font-semibold">{m.field}</div>
+                        <div className="text-[var(--md-sys-color-on-surface-variant)]">
+                          {m.whyItMatters}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
           <div
             className="border p-5 shadow-xs"
             style={{
@@ -489,208 +624,44 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
               borderRadius: 'var(--md-shape-card)',
             }}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src="/agents/CHV-Flow.png"
-                  alt="CHV-Flow icon"
-                  referrerPolicy="no-referrer"
-                  className="h-8 w-8 rounded-full object-cover shadow-xs"
-                />
-                <div>
-                  <h2 className="font-display text-base font-bold">
-                    CHV-Flow Draft Tasks (User Approval Required)
-                  </h2>
-                  <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                    Manual checklist drafts only — nothing is automated or executed without your tap.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 space-y-2.5">
-              {response.suggestedTasks.map((draft, idx) => {
-                const key = `${draft.projectId}-${draft.title}-${idx}`;
-                const added = addedDraftTitles[key];
-                return (
+            <button
+              type="button"
+              onClick={() => setShowTraces((v) => !v)}
+              className="flex min-h-[36px] w-full items-center justify-between text-left"
+            >
+              <span className="font-display text-sm font-bold">
+                Trace Keputusan 8 Agent ({result.agentTraces.length})
+              </span>
+              {showTraces ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+
+            {showTraces && (
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {result.agentTraces.map((trace, i) => (
                   <div
-                    key={key}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 text-xs"
+                    key={i}
+                    className="rounded-2xl border p-3 text-xs"
                     style={{
                       backgroundColor: 'var(--md-sys-color-surface-container-low)',
                       borderColor: 'var(--md-sys-color-outline-variant)',
                     }}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold">
-                        {draft.title}{' '}
-                        <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                          +{draft.xp} XP
-                        </span>
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                        {draft.projectName} · {draft.rationale}
-                      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold">{trace.agentName}</span>
+                      <span className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-primary)]">
+                        {trace.status}
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      disabled={added}
-                      onClick={() => {
-                        onAddTask(draft.projectId, draft.projectName, draft.title, draft.xp);
-                        setAddedDraftTitles((prev) => ({ ...prev, [key]: true }));
-                      }}
-                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-white transition-transform active:scale-95 disabled:opacity-65"
-                      style={{
-                        background: added
-                          ? '#10B981'
-                          : 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)',
-                      }}
-                    >
-                      {added ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                      <span>{added ? 'Added to My Tasks' : 'Add to My Tasks'}</span>
-                    </button>
+                    <p className="mt-1 text-[var(--md-sys-color-on-surface-variant)]">
+                      {trace.finding}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div
-            className="border p-5 shadow-xs"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-              borderRadius: 'var(--md-shape-card)',
-            }}
-          >
-            <h2 className="font-display flex items-center gap-2 text-base font-bold text-emerald-700 dark:text-emerald-400">
-              <img
-                src="/agents/CHV-Verify.png"
-                alt="CHV-Verify icon"
-                referrerPolicy="no-referrer"
-                className="h-6 w-6 rounded-full object-cover"
-              />
-              <span>1. Observed Facts (CHV-Verify)</span>
-            </h2>
-            <div className="mt-3 space-y-3 text-xs">
-              {response.facts.map((fact, idx) => (
-                <div
-                  key={idx}
-                  className="border-b pb-3 last:border-b-0 last:pb-0"
-                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                >
-                  <p className="leading-relaxed">{fact.statement}</p>
-                  <div className="mt-1 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                    Source: {fact.source} · {fact.checkedAt}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div
-            className="border p-5 shadow-xs"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-              borderRadius: 'var(--md-shape-card)',
-            }}
-          >
-            <h2 className="font-display flex items-center gap-2 text-base font-bold text-sky-700 dark:text-sky-400">
-              <span className="flex items-center -space-x-1.5">
-                <img
-                  src="/agents/CHV-Pulse.png"
-                  alt="CHV-Pulse icon"
-                  referrerPolicy="no-referrer"
-                  className="h-6 w-6 rounded-full object-cover"
-                />
-                <img
-                  src="/agents/CHV-Track.png"
-                  alt="CHV-Track icon"
-                  referrerPolicy="no-referrer"
-                  className="h-6 w-6 rounded-full object-cover"
-                />
-              </span>
-              <span>2. Model Estimates (CHV-Pulse & CHV-Track)</span>
-            </h2>
-            <div className="mt-3 space-y-3 text-xs">
-              {response.estimates.map((est, idx) => (
-                <div
-                  key={idx}
-                  className="border-b pb-3 last:border-b-0 last:pb-0"
-                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                >
-                  <p className="leading-relaxed">{est.statement}</p>
-                  <div className="mt-1 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                    Method: {est.method} · Uncertainty: {est.uncertainty}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div
-            className="border p-5 shadow-xs"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-              borderRadius: 'var(--md-shape-card)',
-            }}
-          >
-            <h2 className="font-display flex items-center gap-2 text-base font-bold">
-              <img
-                src="/agents/CHV-Shield.png"
-                alt="CHV-Shield icon"
-                referrerPolicy="no-referrer"
-                className="h-6 w-6 rounded-full object-cover"
-              />
-              <span>3. Non-Financial Suggestions (CHV-Shield)</span>
-            </h2>
-            <div className="mt-3 space-y-3 text-xs">
-              {response.suggestions.map((sug, idx) => (
-                <div
-                  key={idx}
-                  className="border-b pb-3 last:border-b-0 last:pb-0"
-                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                >
-                  <p className="font-semibold">{sug.action}</p>
-                  <p className="mt-1 text-[var(--md-sys-color-on-surface-variant)]">{sug.rationale}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div
-            className="border p-5 shadow-xs"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-              borderRadius: 'var(--md-shape-card)',
-            }}
-          >
-            <h2 className="font-display text-base font-bold text-amber-700 dark:text-amber-400">
-              4. Missing Data & Why It Matters
-            </h2>
-            <div className="mt-3 space-y-3 text-xs">
-              {response.missingData.map((miss, idx) => (
-                <div
-                  key={idx}
-                  className="border-b pb-3 last:border-b-0 last:pb-0"
-                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                >
-                  <p className="font-semibold">{miss.field}</p>
-                  <p className="mt-1 text-[var(--md-sys-color-on-surface-variant)]">
-                    {miss.whyItMatters}
-                  </p>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-
-        <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">{response.disclaimer}</p>
-      </section>
+      )}
     </div>
   );
 };

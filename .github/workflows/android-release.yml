@@ -7,11 +7,13 @@ on:
       - 'android/**'
       - 'src/**'
       - 'public/**'
+      - 'scripts/**'
       - 'index.html'
       - 'package.json'
       - 'vite.config.ts'
       - 'capacitor.config.ts'
-      - '.github/workflows/android-debug.yml'
+      - 'CHANGELOG.md'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -30,19 +32,32 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install Web & Capacitor Dependencies
+        run: npm ci || npm install
+
+      - name: Read Version from package.json & Validate APK Version Standard
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
+          VERSION_NAME=$(node -p "require('./package.json').version")
+          echo "APP_VERSION=$VERSION_NAME" >> "$GITHUB_ENV"
+          if [[ "$VERSION_NAME" =~ ^0\.0\.[1-9][0-9]*-alpha$ ]]; then
+            echo "RELEASE_CHANNEL=Alpha ($VERSION_NAME)" >> "$GITHUB_ENV"
+          elif [[ "$VERSION_NAME" =~ ^(0\.[1-9][0-9]*\.[0-9]+|[1-9][0-9]*\.[0-9]+\.[0-9]+)-beta$ ]]; then
+            echo "RELEASE_CHANNEL=Beta ($VERSION_NAME)" >> "$GITHUB_ENV"
+          elif [[ "$VERSION_NAME" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+-rc$ ]]; then
+            echo "RELEASE_CHANNEL=RC ($VERSION_NAME)" >> "$GITHUB_ENV"
+          elif [[ "$VERSION_NAME" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]; then
+            echo "RELEASE_CHANNEL=Stable ($VERSION_NAME)" >> "$GITHUB_ENV"
           else
-            npm install
+            echo "Invalid version '$VERSION_NAME' in package.json. Follow Standar Aturan Versi APK: 0.0.x-alpha -> 0.x.0-beta -> 1.0.x-rc -> 1.1.0+"
+            exit 1
           fi
 
-      - name: Build Web Bundle & Sync Capacitor Android
+      - name: Sync Version, Build Web Bundle & Sync Capacitor Android
         env:
-          VITE_API_BASE_URL: https://ais-pre-vbs26ryudctlis3p2bozln-355610371621.asia-southeast1.run.app
-        run: npm run build && npx cap sync android
+          VITE_API_BASE_URL: ${{ vars.API_BASE_URL || 'https://ais-pre-vbs26ryudctlis3p2bozln-355610371621.asia-southeast1.run.app' }}
+        run: npm run cap:sync
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -62,9 +77,9 @@ jobs:
           fi
           echo "Using $SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
-          BUILD_TOOLS=$( "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -oE 'build-tools;37\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || true )
+          BUILD_TOOLS=$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -oE 'build-tools;37\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || true)
           if [ -z "$BUILD_TOOLS" ]; then
-            BUILD_TOOLS=$( "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -oE 'build-tools;36\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || echo "build-tools;36.0.0" )
+            BUILD_TOOLS=$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -oE 'build-tools;36\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || echo "build-tools;36.0.0")
           fi
           echo "Installing platforms;android-37.2 and $BUILD_TOOLS"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.2" "$BUILD_TOOLS"
@@ -119,21 +134,6 @@ jobs:
         with:
           gradle-version: '9.9.4'
 
-      - name: Read Version Name & Validate Stage Rule
-        run: |
-          VERSION_NAME=$(grep -E 'versionName\s*=' android/app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
-          echo "APP_VERSION=$VERSION_NAME" >> "$GITHUB_ENV"
-          if [[ "$VERSION_NAME" =~ ^0\.0\.[1-9][0-9]*-beta$|^0\.1\.0-beta$ ]]; then
-            echo "RELEASE_CHANNEL=Beta ($VERSION_NAME)" >> "$GITHUB_ENV"
-          elif [[ "$VERSION_NAME" =~ ^0\.[1-9][0-9]*\.[0-9]+-alpha$|^1\.0\.0-alpha$ ]]; then
-            echo "RELEASE_CHANNEL=Alpha ($VERSION_NAME)" >> "$GITHUB_ENV"
-          elif [[ "$VERSION_NAME" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]; then
-            echo "RELEASE_CHANNEL=Production Release ($VERSION_NAME)" >> "$GITHUB_ENV"
-          else
-            echo "Invalid versionName '$VERSION_NAME'. Expected 0.0.1-beta..0.1.0-beta, 0.1.0-alpha..1.0.0-alpha, or 1.0.0+"
-            exit 1
-          fi
-
       - name: Run Unit Tests, Lint & Assemble Debug + Signed Release APK
         working-directory: android
         run: gradle testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon --stacktrace
@@ -159,35 +159,28 @@ jobs:
             chverse-drops-v${{ env.APP_VERSION }}-release.apk
           if-no-files-found: error
 
-      - name: Publish Versioned Release & Debug APK on GitHub Releases
+      - name: Extract Dynamic Release Notes & Publish Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${APP_VERSION}"
-          if [[ "$APP_VERSION" == *"-beta"* || "$APP_VERSION" == *"-alpha"* ]]; then
+          PRE_FLAG=""
+          if [[ "$APP_VERSION" == *"-alpha"* || "$APP_VERSION" == *"-beta"* || "$APP_VERSION" == *"-rc"* ]]; then
             PRE_FLAG="--prerelease"
-          else
-            PRE_FLAG=""
           fi
-          NOTES=$(printf '%s\n' \
-            "## CHVerse Drops v${APP_VERSION} (${RELEASE_CHANNEL})" \
-            "" \
-            "### Apa yang Baru" \
-            "- Migrasi ke arsitektur Hybrid Web-to-Native Capacitor agar Preview, Web, dan Android APK Release 100% identik dari satu kode sumber (src/)." \
-            "- Integrasi tombol Back fisik Android, Chrome Custom Tabs (@capacitor/browser), StatusBar adaptif, Haptics, dan safe-area inset penuh." \
-            "- Fallback cek update real-time langsung ke GitHub Releases API saat berjalan dalam mode APK standalone." \
-            "- Mempertahankan ikon launcher adaptive, applicationId com.chversedrops.fsw, dan persistent CI release signing keystore." \
-            "" \
-            "Build artifacts: \`chverse-drops-v${APP_VERSION}-release.apk\` (\`${RELEASE_SIGNING_MODE}\`), \`chverse-drops-debug.apk\`, commit \`${GITHUB_SHA::7}\`.")
+          CHANGELOG_SECTION=$(awk "/^## \[?v?${APP_VERSION}/,/^## \[?v?[0-9]/" CHANGELOG.md | sed '1d;$d' | head -n 40)
+          if [ -z "$CHANGELOG_SECTION" ]; then
+            CHANGELOG_SECTION="- Build otomatis versi v${APP_VERSION} (${RELEASE_CHANNEL}) dari commit ${GITHUB_SHA::7}."
+          fi
+          NOTES=$(printf "## CHVerse Drops v%s (%s)\n\n%s\n\nBuild commit: \`%s\` · Signing: \`%s\`" \
+            "$APP_VERSION" "$RELEASE_CHANNEL" "$CHANGELOG_SECTION" "${GITHUB_SHA::7}" "$RELEASE_SIGNING_MODE")
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "chverse-drops-v${APP_VERSION}-release.apk" chverse-drops-release.apk chverse-drops-debug.apk --clobber
             gh release edit "$TAG" --title "CHVerse Drops v${APP_VERSION}" --notes "$NOTES" --target "$GITHUB_SHA"
           else
             gh release create "$TAG" "chverse-drops-v${APP_VERSION}-release.apk" chverse-drops-release.apk chverse-drops-debug.apk \
-              --title "CHVerse Drops v${APP_VERSION}" \
-              --notes "$NOTES" \
-              $PRE_FLAG \
-              --target "$GITHUB_SHA"
+              --title "CHVerse Drops v${APP_VERSION}" --notes "$NOTES" $PRE_FLAG --target "$GITHUB_SHA"
           fi
 
           if gh release view "debug-latest" >/dev/null 2>&1; then

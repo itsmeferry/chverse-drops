@@ -61,6 +61,12 @@ export async function syncNativeStatusBar(isDarkTheme: boolean): Promise<void> {
 export async function triggerLightHaptic(): Promise<void> {
   if (!isNativeCapacitor()) return;
   try {
+    if (
+      typeof window !== 'undefined' &&
+      window.localStorage?.getItem('chverse_haptics_enabled_v1') === 'false'
+    ) {
+      return;
+    }
     await Haptics.impact({ style: ImpactStyle.Light });
   } catch {
     // Ignore if device vibrators or haptics are disabled

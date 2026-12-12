@@ -1,6 +1,6 @@
 {
   "name": "CHVerse Drops",
-  "description": "CHVerse Drops adalah platform Web3 Airdrop Intelligence bertenaga sistem multi-agent AI untuk menemukan, memverifikasi sumber, menilai peluang vs risiko secara transparan, serta mengatur progres riset airdrop secara aman tanpa wajib menghubungkan wallet.",
+  "description": "CHVerse Drops adalah platform intelijen & eksekusi airdrop Web3 end-to-end dengan Wallet Auth Gate non-custodial, pipeline 8-Agent CHVAi (Evaluasi 2-Tahap), Manual Airdrop Audit, serta tracker pengerjaan terpadu.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

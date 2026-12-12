@@ -25,8 +25,8 @@
   --md-mascot-hood: #091f54;
   --md-mascot-trim: #00d8ff;
   --md-mascot-glow: #00b8d9;
-  --md-shape-card: 22px;
-  --md-shape-pill: 14px;
+  --md-shape-card: 26px;
+  --md-shape-pill: 18px;
 }
 
 @keyframes chverse-mascot-float {
@@ -34,7 +34,7 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
   }
 }
 
@@ -47,6 +47,24 @@
   }
 }
 
+@keyframes chverse-agent-float-a {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(3px, -7px, 0px) rotate(2deg);
+  }
+}
+
+@keyframes chverse-agent-float-b {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-4px, 6px, 0px) rotate(-2deg);
+  }
+}
+
 .chverse-mascot-float {
   animation: chverse-mascot-float 3.4s ease-in-out infinite;
   will-change: transform;
@@ -55,6 +73,16 @@
 .chverse-mascot-blink {
   transform-origin: 50% 58%;
   animation: chverse-mascot-blink 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.chverse-agent-float-a {
+  animation: chverse-agent-float-a 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.chverse-agent-float-b {
+  animation: chverse-agent-float-b 4.8s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -80,7 +108,7 @@
 }
 
 .chverse-safe-main-pb {
-  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {
@@ -108,6 +136,7 @@
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
+  textarea:focus-visible,
   select:focus-visible {
     outline: 2px solid var(--md-sys-color-primary);
     outline-offset: 2px;

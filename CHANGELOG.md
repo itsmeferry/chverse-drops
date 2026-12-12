@@ -4,6 +4,31 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.1.0-beta] (Build `8`) — 2026-12-12
+
+### Added
+- **Streamlined Entry Flow (`OnboardingFlow.tsx` → `WalletAuthGate.tsx` → `HomeView.tsx`)**:
+  - Updated onboarding carousel (`~3.8s` auto-advance + manual swipe/arrows) showcasing official CHVerse mascot and 8 floating/orbiting CHVAi agents around `CHV-Core`, leading into a single **Get Started** action.
+  - Built **Wallet Auth Gate (`src/components/WalletAuthGate.tsx`)** supporting **Create New Wallet** (100% client-side 12-word BIP-39 generation, 6-digit PIN `PBKDF2` + `AES-GCM-256` local encryption, interactive **Create & Backup Phrase** chip challenge OR **Backup Nanti → Home**), **Import Wallet** (12/24-word mnemonic restore), **Connect External Wallet** (EIP-1193 + mobile wallet deep-links via `@capacitor/browser` with SIWE `POST /api/auth/nonce` & `POST /api/auth/verify`), and **Dev Login** console bypass (`POST /api/auth/dev-login`).
+- **8-Agent CHVAi Background Pipeline & Mandatory 2-Stage Evaluation (`server/chvaiEngine.ts`, `server/db.ts`)**:
+  - Replaced static frontend lists with persistent atomic server database (`data/chverse-db.json`) tracking wallets, curated drops, custom scout sources, user work progress, proactive reminders, audit logs, and admin configuration.
+  - Added `POST /api/chvai/worker/run` background discovery worker combining built-in aggregators and active `customSources`, plus mandatory **2-Stage Evaluation** (Stage 1 primary data check → automatic Stage 2 Social & Community Escalation when funding/backers are undisclosed or score `< 65`) outputting `PASSED`, `WATCH`, or `REJECTED`.
+  - Added **Manual Airdrop Audit (`src/components/ChvAiView.tsx`, `POST /api/chvai/audit`)** featuring a semi-circular SVG Gauge Radar Score, `Active Sources` & `Tasks Tracked` metrics, SSRF/HTTPS validation, 8-agent traces, and one-tap **Save to My Work**.
+- **My Work Unified Progress & `CHV-Track` Proactive Reminders (`src/components/MyWorkView.tsx`)**:
+  - Added top search bar, status filter pills (`All`, `Farming`, `Snapshot`, `Claimable`, `Reminders`), horizontal project headers, TX hash/notes tracking, and wallet-bound checklists via `/api/work` and `/api/reminders`.
+- **Complete 6 Secondary Hub Modules (`src/components/HubView.tsx`, `src/components/SecondaryViews.tsx`)**:
+  - Built **Profile** (identity, social readiness, 5 social handles), **Rewards** (daily streak check-in, XP progression tiers, milestone claims), **Notifications** (swipeable alerts), **Community** (Alpha Feed, live Hunter Leaderboard, Diskusi thread composer, Official Channels & 22 Exchange / 8 Web3 Partners), **Settings** (Material You palette swatches, System/Light/Dark/AMOLED pure-black theme, haptics toggle, phishing guard, OTA auto-check), and **About & OTA**.
+- **Protected Developer Console (`src/components/DevConsoleModal.tsx`)**:
+  - Added PIN-authenticated Dev Console (`ADMIN_SECRET_PIN` or first-run `scrypt` admin claim) for per-airdrop **Dev Referral Link Override** and **Custom Sources** management.
+- **Global APK Version Standard (`docs/architecture/APP_VERSION_RULE.md` & `scripts/sync-version.mjs`)**:
+  - Standardized version progression (`alpha` → `beta` → `rc` → `stable`), `versionCode += 1` per APK build (`Build 8`), single source of truth from `package.json` (`sync:version`), updated Android `AppVersionRule.kt` / tests, and migrated CI to dynamic `.github/workflows/android-release.yml`.
+
+### Changed
+- **Material You Navigation Shell (`src/components/AppShell.tsx`)**:
+  - Delivered Top App Bar (`☰` Slide-Over App Drawer, Notification Bell, Profile Avatar) paired with Compact Dynamic Floating Pill Navbar (`Home`, `CHVAi`, `My Work`, `Hub`) and pure-black `.amoled` theme tokens (`src/theme/materialYou.ts`).
+
+---
+
 ## [0.0.4-beta] (Build `7`) — 2026-12-12
 
 ### Changed

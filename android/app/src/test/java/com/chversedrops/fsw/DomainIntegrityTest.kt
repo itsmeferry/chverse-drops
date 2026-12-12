@@ -75,18 +75,18 @@ class DomainIntegrityTest {
     }
 
     @Test
-    fun `version comparator enforces beta to alpha to release stage order`() {
-        assertTrue(
-            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("0.0.2-beta", "0.0.1-beta"),
-        )
-        assertTrue(
-            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("0.1.0-alpha", "0.1.0-beta"),
-        )
-        assertTrue(
-            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("1.0.0", "1.0.0-alpha"),
-        )
-        assertFalse(
-            com.chversedrops.fsw.core.common.AppVersionRule.isNewer("0.0.9-beta", "0.1.0-alpha"),
-        )
+    fun `version comparator enforces alpha to beta to rc to stable stage order`() {
+        val rule = com.chversedrops.fsw.core.common.AppVersionRule
+        assertTrue(rule.isNewer("0.0.2-alpha", "0.0.1-alpha"))
+        assertTrue(rule.isNewer("0.1.0-beta", "0.0.9-alpha"))
+        assertTrue(rule.isNewer("0.2.1-beta", "0.2.0-beta"))
+        assertTrue(rule.isNewer("1.0.1-rc", "0.9.0-beta"))
+        assertTrue(rule.isNewer("1.1.0", "1.0.9-rc"))
+        assertTrue(rule.isNewer("1.2.0-rc", "1.2.0-beta"))
+        assertTrue(rule.isNewer("1.2.0", "1.2.0-rc"))
+        assertTrue(rule.isNewer("2.1.0", "2.0.1-rc"))
+        assertFalse(rule.isNewer("0.0.9-alpha", "0.1.0-beta"))
+        assertFalse(rule.isNewer("0.9.0-beta", "1.0.1-rc"))
+        assertFalse(rule.isNewer("1.2.0-beta", "1.2.0"))
     }
 }

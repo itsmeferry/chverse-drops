@@ -7,19 +7,29 @@ interface ProjectAvatarProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-const AVATAR_THEMES: Record<string, { bg: string; icon: 'N' | 'atom' | 'leaf' | 'layers' | 'cpu' }> = {
-  'nova-network': { bg: 'linear-gradient(135deg, #0B3B8C 0%, #0284C7 100%)', icon: 'N' },
-  'orbit-layer': { bg: 'linear-gradient(135deg, #6D28D9 0%, #A855F7 100%)', icon: 'atom' },
-  'mintforge-rwa': { bg: 'linear-gradient(135deg, #059669 0%, #10B981 100%)', icon: 'leaf' },
-  'zenith-mesh': { bg: 'linear-gradient(135deg, #1D4ED8 0%, #3B82F6 100%)', icon: 'layers' },
-  'aether-depin': { bg: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)', icon: 'cpu' },
+const AVATAR_THEMES: Record<string, { bg: string; icon: 'N' | 'atom' | 'leaf' | 'layers' | 'cpu' | 'sparkles' }> = {
+  'monad-testnet': { bg: 'linear-gradient(135deg, #4338CA 0%, #6366F1 100%)', icon: 'atom' },
+  'hyperliquid-s2': { bg: 'linear-gradient(135deg, #065F46 0%, #10B981 100%)', icon: 'layers' },
+  'kaito-yap': { bg: 'linear-gradient(135deg, #0369A1 0%, #06B6D4 100%)', icon: 'sparkles' },
+  'grass-s2': { bg: 'linear-gradient(135deg, #15803D 0%, #22C55E 100%)', icon: 'leaf' },
+  'eclipse-modular-lab': { bg: 'linear-gradient(135deg, #6D28D9 0%, #9333EA 100%)', icon: 'cpu' },
+  'ton-open-quest-hub': { bg: 'linear-gradient(135deg, #0284C7 0%, #2563EB 100%)', icon: 'sparkles' },
 };
 
+const FALLBACK_THEMES: Array<{ bg: string; icon: 'atom' | 'leaf' | 'layers' | 'cpu' | 'sparkles' }> = [
+  { bg: 'linear-gradient(135deg, #0284C7 0%, #2563EB 100%)', icon: 'cpu' },
+  { bg: 'linear-gradient(135deg, #6D28D9 0%, #A855F7 100%)', icon: 'atom' },
+  { bg: 'linear-gradient(135deg, #059669 0%, #10B981 100%)', icon: 'leaf' },
+  { bg: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)', icon: 'layers' },
+  { bg: 'linear-gradient(135deg, #0369A1 0%, #06B6D4 100%)', icon: 'sparkles' },
+];
+
 export const ProjectAvatar: React.FC<ProjectAvatarProps> = ({ projectId, name, size = 'md' }) => {
-  const theme = AVATAR_THEMES[projectId] ?? {
-    bg: 'linear-gradient(135deg, #0284C7 0%, #2563EB 100%)',
-    icon: 'cpu',
-  };
+  let hash = 0;
+  for (let i = 0; i < projectId.length; i += 1) {
+    hash = (hash * 31 + projectId.charCodeAt(i)) >>> 0;
+  }
+  const theme = AVATAR_THEMES[projectId] ?? FALLBACK_THEMES[hash % FALLBACK_THEMES.length];
 
   const sizeClass =
     size === 'lg'

@@ -1,9 +1,10 @@
 package com.chversedrops.fsw.core.common
 
 enum class AppReleaseChannel(val stageRank: Int, val label: String) {
-    BETA(stageRank = 0, label = "Beta"),
-    ALPHA(stageRank = 1, label = "Alpha"),
-    RELEASE(stageRank = 2, label = "Release"),
+    ALPHA(stageRank = 0, label = "Alpha"),
+    BETA(stageRank = 1, label = "Beta"),
+    RC(stageRank = 2, label = "RC"),
+    RELEASE(stageRank = 3, label = "Stable"),
 }
 
 data class ParsedAppVersion(
@@ -14,17 +15,15 @@ data class ParsedAppVersion(
     val channel: AppReleaseChannel,
 ) : Comparable<ParsedAppVersion> {
     override fun compareTo(other: ParsedAppVersion): Int {
-        if (channel.stageRank != other.channel.stageRank) {
-            return channel.stageRank.compareTo(other.channel.stageRank)
-        }
         if (major != other.major) return major.compareTo(other.major)
         if (minor != other.minor) return minor.compareTo(other.minor)
-        return patch.compareTo(other.patch)
+        if (patch != other.patch) return patch.compareTo(other.patch)
+        return channel.stageRank.compareTo(other.channel.stageRank)
     }
 }
 
 object AppVersionRule {
-    private val VERSION_REGEX = Regex("""^[vV]?(\d+)\.(\d+)\.(\d+)(?:-(beta|alpha))?$""")
+    private val VERSION_REGEX = Regex("""^[vV]?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc))?$""", RegexOption.IGNORE_CASE)
 
     fun parse(raw: String): ParsedAppVersion? {
         val trimmed = raw.trim()
@@ -33,13 +32,15 @@ object AppVersionRule {
         val minor = match.groupValues[2].toIntOrNull() ?: return null
         val patch = match.groupValues[3].toIntOrNull() ?: return null
         val channel = when (match.groupValues[4].lowercase()) {
-            "beta" -> AppReleaseChannel.BETA
             "alpha" -> AppReleaseChannel.ALPHA
+            "beta" -> AppReleaseChannel.BETA
+            "rc" -> AppReleaseChannel.RC
             else -> AppReleaseChannel.RELEASE
         }
         val suffix = when (channel) {
-            AppReleaseChannel.BETA -> "-beta"
             AppReleaseChannel.ALPHA -> "-alpha"
+            AppReleaseChannel.BETA -> "-beta"
+            AppReleaseChannel.RC -> "-rc"
             AppReleaseChannel.RELEASE -> ""
         }
         return ParsedAppVersion(

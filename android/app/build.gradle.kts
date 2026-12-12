@@ -16,14 +16,15 @@ android {
         applicationId = "com.chversedrops.fsw"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.0.4-beta"
+        versionCode = 8
+        versionName = "0.1.0-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        val apiBaseUrl = (System.getenv("API_BASE_URL") ?: "").replace("\"", "")
         buildConfigField(
             "String",
-            "CHVAI_API_URL",
-            "\"https://ais-pre-vbs26ryudctlis3p2bozln-355610371621.asia-southeast1.run.app/api/chvai\"",
+            "API_BASE_URL",
+            "\"$apiBaseUrl\"",
         )
         buildConfigField(
             "String",

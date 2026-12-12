@@ -1,343 +1,540 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Bot,
+  ArrowRight,
+  ArrowUpRight,
+  Box,
   CheckCircle2,
-  ChevronRight,
-  Compass,
-  Radar,
+  ExternalLink,
+  RefreshCw,
+  Search,
   ShieldCheck,
-  TrendingUp,
+  Sparkles,
+  Users,
+  Wallet,
 } from 'lucide-react';
 import {
-  AirdropProject,
-  CHV_AGENTS,
-  PROVENANCE_META,
+  AirdropCategory,
+  AirdropDrop,
+  formatShortAddress,
   SCORE_DISCLAIMER,
-  TaskItem,
-  TrackerEntry,
+  WorkerRunState,
+  WorkEntry,
 } from '../data/chverseData';
-import { NavDestination } from './AppShell';
-import { DynamicMascot } from './DynamicMascot';
+import { triggerLightHaptic } from '../lib/capacitorBridge';
 import { ProjectAvatar } from './ProjectAvatar';
 
 interface HomeViewProps {
-  demoMode: boolean;
-  projects: AirdropProject[];
-  tasks: TaskItem[];
-  trackerEntries: TrackerEntry[];
-  onNavigate: (dest: NavDestination) => void;
-  onSelectProject: (project: AirdropProject) => void;
-  onToggleDemoMode: () => void;
+  drops: AirdropDrop[];
+  works: WorkEntry[];
+  workerState: WorkerRunState | null;
+  walletAddress: string;
+  trackedDropIds: Set<string>;
+  unreadReminders: number;
+  isRefreshingWorker: boolean;
+  onTriggerWorker: () => void;
+  onStartTasks: (drop: AirdropDrop) => void;
+  onInspectUrl: (url: string, label: string) => void;
+  onNavigateTab: (dest: 'chvai' | 'work') => void;
 }
 
+const CATEGORIES: Array<'All' | AirdropCategory> = [
+  'All',
+  'Testnet',
+  'DeFi',
+  'Social',
+  'Node/DePIN',
+  'Mini-App',
+];
+
 export const HomeView: React.FC<HomeViewProps> = ({
-  demoMode,
-  projects,
-  tasks,
-  trackerEntries,
-  onNavigate,
-  onSelectProject,
-  onToggleDemoMode,
+  drops,
+  works,
+  workerState,
+  walletAddress,
+  trackedDropIds,
+  unreadReminders,
+  isRefreshingWorker,
+  onTriggerWorker,
+  onStartTasks,
+  onInspectUrl,
+  onNavigateTab,
 }) => {
-  const completedTasks = tasks.filter((t) => t.completed).length;
-  const checklistPct = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
-  const visibleProjects = demoMode ? projects : [];
+  const [selectedCategory, setSelectedCategory] = useState<'All' | AirdropCategory>('All');
+  const [searchText, setSearchText] = useState('');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const passedDrops = useMemo(
+    () => drops.filter((d) => d.screeningStatus === 'PASSED'),
+    [drops],
+  );
+
+  const filteredDrops = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return passedDrops.filter((drop) => {
+      const matchesCat = selectedCategory === 'All' || drop.category === selectedCategory;
+      const matchesQuery =
+        !q ||
+        drop.name.toLowerCase().includes(q) ||
+        drop.chain.toLowerCase().includes(q) ||
+        drop.shortTagline.toLowerCase().includes(q) ||
+        drop.backers.some((b) => b.toLowerCase().includes(q));
+      return matchesCat && matchesQuery;
+    });
+  }, [passedDrops, selectedCategory, searchText]);
+
+  const topPick = useMemo(() => {
+    if (passedDrops.length === 0) return null;
+    return [...passedDrops].sort((a, b) => b.opportunityScore - a.opportunityScore)[0];
+  }, [passedDrops]);
+
+  const workStats = useMemo(() => {
+    const totalTasks = works.reduce((acc, w) => acc + w.tasks.length, 0);
+    const doneTasks = works.reduce(
+      (acc, w) => acc + w.tasks.filter((t) => t.completed).length,
+      0,
+    );
+    const pct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+    return { activeProjects: works.length, totalTasks, doneTasks, pct };
+  }, [works]);
 
   return (
-    <div className="space-y-6">
-      {/* Greeting Header + Quiet Demo Toggle */}
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            Good morning
+    <div className="space-y-5">
+      {/* Greeting & Worker Scan Header */}
+      <section className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">
+            Selamat datang · <span className="font-mono font-semibold">{formatShortAddress(walletAddress)}</span>
+          </div>
+          <h1 className="font-display mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            CHVerse Discovery
           </h1>
-          <p className="mt-1 text-sm text-[var(--md-sys-color-on-surface-variant)]">
-            Find the best airdrop opportunities with transparent evidence
-          </p>
         </div>
 
         <button
           type="button"
-          onClick={onToggleDemoMode}
-          className="inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+          disabled={isRefreshingWorker}
+          onClick={() => {
+            void triggerLightHaptic();
+            onTriggerWorker();
+          }}
+          className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
           }}
         >
-          <ShieldCheck className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
-          <span>{demoMode ? 'Demo Dataset Active' : 'Live Indexer Offline'}</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${isRefreshingWorker ? 'animate-spin' : ''}`} />
+          <span>{isRefreshingWorker ? 'Scanning...' : 'Scan 8-Agent'}</span>
         </button>
       </section>
 
-      {/* Primary Focal Anchor: Vibrant Sky-Blue Airdrop Radar Gradient Hero + 3 KPI Tiles (Attachment 1 & 2) */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Vibrant Sky Blue Airdrop Radar Card */}
-        <button
-          type="button"
-          onClick={() => onNavigate('explore')}
-          className="group relative flex items-center justify-between gap-4 overflow-hidden p-5 text-left text-white shadow-[0_18px_36px_-14px_rgba(2,132,199,0.5)] transition-transform active:scale-[0.99] lg:col-span-6"
-          style={{
-            background: 'linear-gradient(135deg, #00B8D9 0%, #0284C7 52%, #2563EB 100%)',
-            borderRadius: 'var(--md-shape-card)',
-          }}
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-xs">
-              <Radar className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <div className="text-xs font-medium text-cyan-100">Airdrop Radar</div>
-              <div className="font-display mt-0.5 text-xl font-bold tracking-tight tabular-nums sm:text-2xl">
-                {visibleProjects.length} {demoMode ? 'Sample Opportunities' : 'Live Opportunities'}
+      {/* Bento Grid: 1 Large Top Pick Card + 2 Side-by-Side Summary Cards */}
+      <section className="space-y-3" aria-label="Bento overview">
+        {topPick && (
+          <article
+            className="relative overflow-hidden border p-5 shadow-xs transition-shadow hover:shadow-md"
+            style={{
+              background:
+                'radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent) 0%, transparent 55%), var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'color-mix(in srgb, var(--md-sys-color-primary) 30%, var(--md-sys-color-outline-variant))',
+              borderRadius: 'var(--md-shape-card)',
+            }}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <ProjectAvatar projectId={topPick.id} name={topPick.name} size="lg" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--md-sys-color-primary)]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Top Pick 8-Agent</span>
+                  </div>
+                  <h2 className="font-display mt-0.5 truncate text-xl font-bold sm:text-2xl">
+                    {topPick.name}
+                  </h2>
+                  <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                    {topPick.category} · {topPick.chain} · {topPick.totalFunding || 'Community Organik'}
+                  </div>
+                </div>
               </div>
-              <div className="mt-1 text-xs text-cyan-50/90">
-                Walletless discovery · Separated Opportunity & Risk scores
+
+              <div className="text-right">
+                <div className="font-mono text-2xl font-bold tabular-nums text-[var(--md-sys-color-primary)]">
+                  {topPick.opportunityScore}
+                  <span className="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">/100</span>
+                </div>
+                <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                  Risk {topPick.riskScore}/100
+                </div>
               </div>
             </div>
-          </div>
 
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5">
-            <ChevronRight className="h-5 w-5" />
-          </span>
-        </button>
+            <p className="mt-3 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)] sm:text-sm">
+              {topPick.shortTagline}
+            </p>
 
-        {/* 3 Compact White Metric Tiles matching Attachment 1 */}
-        <div className="grid grid-cols-3 gap-3 lg:col-span-6">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Backers:{' '}
+                <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
+                  {topPick.backers.length > 0 ? topPick.backers.slice(0, 3).join(', ') : 'Organic Verified'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onInspectUrl(
+                      topPick.effectiveActionUrl,
+                      `${topPick.name}${topPick.hasDevReferral ? ' (Verified Referral)' : ''}`,
+                    )
+                  }
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold"
+                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Portal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStartTasks(topPick)}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-4 text-xs font-bold shadow-xs"
+                  style={{
+                    backgroundColor: trackedDropIds.has(topPick.id)
+                      ? 'var(--md-sys-color-primary-container)'
+                      : 'var(--md-sys-color-primary)',
+                    color: trackedDropIds.has(topPick.id)
+                      ? 'var(--md-sys-color-on-primary-container)'
+                      : 'var(--md-sys-color-on-primary)',
+                  }}
+                >
+                  {trackedDropIds.has(topPick.id) ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Di My Work</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Start Tasks</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </article>
+        )}
+
+        {/* 2 Side-by-Side Bento Cards: CHVAi & My Work */}
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={() => onNavigate('tracker')}
-            className="flex flex-col items-center justify-center border p-4 text-center shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+            onClick={() => {
+              void triggerLightHaptic();
+              onNavigateTab('chvai');
+            }}
+            className="flex flex-col justify-between border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
               borderRadius: 'var(--md-shape-card)',
             }}
           >
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">
-              <Compass className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Tracked</span>
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="flex h-10 w-10 items-center justify-center rounded-2xl"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-primary-container)',
+                  color: 'var(--md-sys-color-on-primary-container)',
+                }}
+              >
+                <Box className="h-5 w-5" />
+              </span>
+              <ArrowRight className="h-4 w-4 text-[var(--md-sys-color-on-surface-variant)]" />
             </div>
-            <div className="font-display mt-1.5 text-2xl font-bold tabular-nums">
-              {trackerEntries.length}
+
+            <div className="mt-4">
+              <div className="font-display text-sm font-bold sm:text-base">CHVAi Engine</div>
+              <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--md-sys-color-primary)]">
+                {passedDrops.length} PASSED
+              </div>
+              <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                {workerState?.escalatedPassedCount ?? 0} lolos Tahap 2 · Audit link manual
+              </p>
             </div>
           </button>
 
           <button
             type="button"
-            onClick={() => onNavigate('tasks')}
-            className="flex flex-col items-center justify-center border p-4 text-center shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+            onClick={() => {
+              void triggerLightHaptic();
+              onNavigateTab('work');
+            }}
+            className="flex flex-col justify-between border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
               borderRadius: 'var(--md-shape-card)',
             }}
           >
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">
-              <CheckCircle2 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-              <span>Tasks</span>
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="flex h-10 w-10 items-center justify-center rounded-2xl"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-secondary-container)',
+                  color: 'var(--md-sys-color-on-secondary-container)',
+                }}
+              >
+                <Wallet className="h-5 w-5" />
+              </span>
+              <ArrowRight className="h-4 w-4 text-[var(--md-sys-color-on-surface-variant)]" />
             </div>
-            <div className="font-display mt-1.5 text-2xl font-bold tabular-nums">
-              {completedTasks}/{tasks.length}
-            </div>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('tasks')}
-            className="flex flex-col items-center justify-center border p-4 text-center shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-              borderRadius: 'var(--md-shape-card)',
-            }}
-          >
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">
-              <TrendingUp className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Checklist</span>
-            </div>
-            <div className="font-display mt-1.5 text-2xl font-bold tabular-nums">
-              {checklistPct}%
+            <div className="mt-4">
+              <div className="font-display text-sm font-bold sm:text-base">My Work</div>
+              <div className="mt-1 font-mono text-xl font-bold tabular-nums">
+                {workStats.activeProjects} Proyek
+              </div>
+              <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                {workStats.pct}% task selesai · {unreadReminders} reminder
+              </p>
             </div>
           </button>
         </div>
       </section>
 
-      {/* Featured Airdrops + CHVAi Companion Card */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-8">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="font-display text-lg font-bold">Featured Airdrops</h2>
-              <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                {SCORE_DISCLAIMER}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('explore')}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 text-xs font-semibold text-[var(--md-sys-color-primary)] hover:underline"
-            >
-              <span>See All</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
+      {/* Search & Interactive Category Filter Tabs */}
+      <section className="space-y-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--md-sys-color-on-surface-variant)]" />
+          <input
+            type="search"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Cari proyek, jaringan, atau backers..."
+            className="min-h-[46px] w-full rounded-full border pl-11 pr-4 text-sm"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          />
+        </div>
 
-          {visibleProjects.length === 0 ? (
-            <div
-              className="border p-8 text-center shadow-xs"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-                borderRadius: 'var(--md-shape-card)',
-              }}
-            >
-              <p className="text-sm font-bold">No live indexer connected</p>
-              <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                Demo Mode is currently hidden. Enable Demo Mode to inspect isolated sample projects.
-              </p>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+          {CATEGORIES.map((category) => {
+            const active = selectedCategory === category;
+            return (
               <button
+                key={category}
                 type="button"
-                onClick={onToggleDemoMode}
-                className="mt-4 min-h-[42px] rounded-full px-5 py-2 text-xs font-semibold text-white"
+                onClick={() => setSelectedCategory(category)}
+                className="min-h-[38px] shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
                 style={{
-                  background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)',
+                  backgroundColor: active
+                    ? 'var(--md-sys-color-primary)'
+                    : 'var(--md-sys-color-surface-container-lowest)',
+                  borderColor: active
+                    ? 'var(--md-sys-color-primary)'
+                    : 'var(--md-sys-color-outline-variant)',
+                  color: active
+                    ? 'var(--md-sys-color-on-primary)'
+                    : 'var(--md-sys-color-on-surface-variant)',
                 }}
               >
-                Enable Demo Mode
+                {category}
               </button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {visibleProjects.slice(0, 4).map((project) => {
-                const prov = PROVENANCE_META[project.provenance];
-                return (
-                  <button
-                    key={project.id}
-                    type="button"
-                    onClick={() => onSelectProject(project)}
-                    className="flex w-full items-center justify-between gap-3 border p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 active:scale-[0.99]"
-                    style={{
-                      backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                      borderColor: 'var(--md-sys-color-outline-variant)',
-                      borderRadius: 'var(--md-shape-card)',
-                    }}
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                      <ProjectAvatar projectId={project.id} name={project.name} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-base font-bold">{project.name}</span>
-                          <span className="text-xs text-[var(--md-sys-color-on-surface-variant)]" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className={`font-mono text-[11px] font-bold ${prov.toneClass}`}>
-                            {prov.label}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                          {project.category} · {project.network}
-                        </div>
+            );
+          })}
+        </div>
+      </section>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs tabular-nums">
-                          <span>
-                            <span className="text-[var(--md-sys-color-on-surface-variant)]">
-                              Opportunity{' '}
-                            </span>
-                            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                              {project.opportunityScore.value !== null
-                                ? `${project.opportunityScore.value}/100`
-                                : 'Insufficient data'}
-                            </span>
-                          </span>
-                          <span>
-                            <span className="text-[var(--md-sys-color-on-surface-variant)]">
-                              Risk{' '}
-                            </span>
-                            <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
-                              {project.riskScore.value !== null
-                                ? `${project.riskScore.value}/100`
-                                : 'Insufficient data'}
-                            </span>
-                          </span>
+      {/* Curated Drops List */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold">Curated Drops</h2>
+          <span className="font-mono text-xs font-semibold tabular-nums text-[var(--md-sys-color-primary)]">
+            {filteredDrops.length} Lolos PASSED
+          </span>
+        </div>
+
+        {filteredDrops.length === 0 ? (
+          <div
+            className="border p-8 text-center shadow-xs"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+              borderRadius: 'var(--md-shape-card)',
+            }}
+          >
+            <p className="font-display text-base font-bold">Belum ada drops di filter ini</p>
+            <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+              Ubah kategori atau jalankan Scan 8-Agent untuk memindai sumber terbaru.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {filteredDrops.map((drop) => {
+              const isTracked = trackedDropIds.has(drop.id);
+              const isExpanded = expandedId === drop.id;
+              const fundingDisplay = drop.totalFunding || 'Undisclosed (Eskalasi Sosial)';
+              const backersDisplay =
+                drop.backers.length > 0 ? drop.backers.join(' · ') : 'Community-Backed Organik';
+
+              return (
+                <article
+                  key={drop.id}
+                  className="flex flex-col justify-between border p-5 shadow-xs transition-shadow hover:shadow-md"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                    borderColor: 'var(--md-sys-color-outline-variant)',
+                    borderRadius: 'var(--md-shape-card)',
+                  }}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ProjectAvatar projectId={drop.id} name={drop.name} size="md" />
+                        <div className="min-w-0">
+                          <h3 className="font-display truncate text-base font-bold">{drop.name}</h3>
+                          <div className="mt-0.5 truncate text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                            {drop.category} · {drop.chain}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <div className="font-mono text-sm font-bold tabular-nums text-[var(--md-sys-color-primary)]">
+                          {drop.opportunityScore}/100
+                        </div>
+                        <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                          Risk {drop.riskScore}/100
                         </div>
                       </div>
                     </div>
 
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                    <p className="mt-3 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)] sm:text-sm">
+                      {drop.shortTagline}
+                    </p>
 
-        {/* CHVAi Research Companion Spotlight Card */}
-        <div
-          className="flex flex-col justify-between border p-5 shadow-xs lg:col-span-4"
-          style={{
-            background:
-              'linear-gradient(160deg, color-mix(in srgb, var(--md-sys-color-primary-container) 55%, var(--md-sys-color-surface-container-lowest)) 0%, var(--md-sys-color-surface-container-lowest) 100%)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-            borderRadius: 'var(--md-shape-card)',
-          }}
-        >
-          <div>
-            <div className="flex items-center gap-3.5">
-              <div
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border p-1.5 shadow-sm"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                  borderColor: 'var(--md-sys-color-outline-variant)',
-                }}
-              >
-                <DynamicMascot
-                  animated
-                  className="h-full w-full"
-                  alt="Official theme-reactive CHVerse mascot"
-                />
-              </div>
-              <div>
-                <h2 className="font-display text-base font-bold">Ask CHVAi · 8 Agents</h2>
-                <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                  CHV-Scout · Verify · Pulse · Shield · Guard
-                </p>
-              </div>
-            </div>
+                    <div
+                      className="mt-4 space-y-1.5 border-t pt-3 text-xs"
+                      style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-[var(--md-sys-color-on-surface-variant)]">Funding</span>
+                        <span className="text-right font-semibold">{fundingDisplay}</span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-[var(--md-sys-color-on-surface-variant)]">Backers</span>
+                        <span className="max-w-[68%] truncate text-right font-medium">
+                          {backersDisplay}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-[var(--md-sys-color-on-surface-variant)]">Snapshot</span>
+                        <span className="text-right font-medium">
+                          {drop.snapshotWindow || 'Pantau Update'}
+                        </span>
+                      </div>
+                    </div>
 
-            <div className="mt-4 flex items-center -space-x-2">
-              {CHV_AGENTS.map((agent) => (
-                <img
-                  key={agent.id}
-                  src={agent.icon}
-                  alt={agent.name}
-                  title={`${agent.name} — ${agent.role}`}
-                  referrerPolicy="no-referrer"
-                  className="h-8 w-8 rounded-full border-2 object-cover shadow-xs"
-                  style={{ borderColor: 'var(--md-sys-color-surface-container-lowest)' }}
-                />
-              ))}
-            </div>
+                    {drop.socialEscalation.triggered && (
+                      <div className="mt-3 flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          <strong>Social Escalation Verified:</strong> Organik{' '}
+                          {drop.socialEscalation.organicRatio}% ·{' '}
+                          {drop.socialEscalation.communityActivity}
+                        </span>
+                      </div>
+                    )}
 
-            <p className="mt-3 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-              Orkestrasi 8 Agen AI CHVAi memisahkan Observed Facts, Model Estimates, Draft Tasks,
-              dan Missing Data secara transparan lewat Gemini server-side.
-            </p>
+                    {isExpanded && (
+                      <div
+                        className="mt-3 space-y-2 border-t pt-3 text-xs text-[var(--md-sys-color-on-surface-variant)]"
+                        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                      >
+                        <div className="flex items-center gap-1.5 font-semibold text-[var(--md-sys-color-on-surface)]">
+                          <Users className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                          <span>Checklist Template ({drop.tasksTemplate.length} Task)</span>
+                        </div>
+                        <ul className="list-disc space-y-1 pl-4">
+                          {drop.tasksTemplate.map((t) => (
+                            <li key={t.id}>
+                              {t.title} <span className="font-mono text-[11px]">({t.frequency})</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-[11px]">
+                          Catatan CHVAi: {drop.socialEscalation.verdictNote}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : drop.id)}
+                        className="min-h-[40px] rounded-full border px-3.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                      >
+                        {isExpanded ? 'Tutup Detail' : 'Detail & Task'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onInspectUrl(
+                            drop.effectiveActionUrl,
+                            `${drop.name}${drop.hasDevReferral ? ' (Verified Referral)' : ''}`,
+                          )
+                        }
+                        aria-label={`Buka portal ${drop.name}`}
+                        className="flex h-[40px] w-[40px] items-center justify-center rounded-full border transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onStartTasks(drop)}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow-xs transition-opacity hover:opacity-95"
+                      style={{
+                        backgroundColor: isTracked
+                          ? 'var(--md-sys-color-primary-container)'
+                          : 'var(--md-sys-color-primary)',
+                        color: isTracked
+                          ? 'var(--md-sys-color-on-primary-container)'
+                          : 'var(--md-sys-color-on-primary)',
+                      }}
+                    >
+                      {isTracked ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>Buka di My Work</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Start Tasks</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('chvai')}
-            className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 text-xs font-semibold text-white shadow-sm transition-transform active:scale-[0.98]"
-            style={{
-              background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)',
-            }}
-          >
-            <Bot className="h-4 w-4" />
-            <span>Open CHVAi</span>
-          </button>
-        </div>
+        )}
       </section>
+
+      <p className="flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+        <span>{SCORE_DISCLAIMER}</span>
+      </p>
     </div>
   );
 };

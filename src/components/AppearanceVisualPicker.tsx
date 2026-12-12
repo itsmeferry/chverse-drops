@@ -7,34 +7,22 @@ interface AppearanceVisualPickerProps {
   onChangeThemeMode: (mode: ThemeMode) => void;
 }
 
-const MiniPhoneFrame: React.FC<{ variant: 'light' | 'dark' }> = ({ variant }) => {
-  const isDark = variant === 'dark';
+const MiniPhoneFrame: React.FC<{ variant: 'light' | 'dark' | 'amoled' }> = ({ variant }) => {
+  const bgOuter =
+    variant === 'amoled' ? 'bg-[#000000]' : variant === 'dark' ? 'bg-[#1A1D24]' : 'bg-[#E5E8EF]';
+  const bgInner =
+    variant === 'amoled' ? 'bg-[#090B10]' : variant === 'dark' ? 'bg-[#262A34]' : 'bg-[#FFFFFF]';
+  const barTop =
+    variant === 'amoled' ? 'bg-[#1D2432]' : variant === 'dark' ? 'bg-[#0F1117]' : 'bg-[#1E2430]';
+  const blockTone =
+    variant === 'amoled' ? 'bg-[#151A24]' : variant === 'dark' ? 'bg-[#343946]' : 'bg-[#EBEEF3]';
+
   return (
-    <div
-      className={`flex h-full w-full flex-col pt-2.5 px-2 ${
-        isDark ? 'bg-[#1A1D24]' : 'bg-[#E5E8EF]'
-      }`}
-    >
-      <div
-        className={`flex flex-1 flex-col items-center gap-1.5 rounded-t-xl px-2 pt-2 ${
-          isDark ? 'bg-[#262A34]' : 'bg-[#FFFFFF]'
-        }`}
-      >
-        <div
-          className={`h-1 w-6 rounded-full ${
-            isDark ? 'bg-[#0F1117]' : 'bg-[#1E2430]'
-          }`}
-        />
-        <div
-          className={`h-2 w-3/4 rounded-sm ${
-            isDark ? 'bg-[#343946]' : 'bg-[#EBEEF3]'
-          }`}
-        />
-        <div
-          className={`w-full flex-1 rounded-t-md ${
-            isDark ? 'bg-[#343946]' : 'bg-[#EBEEF3]'
-          }`}
-        />
+    <div className={`flex h-full w-full flex-col px-2 pt-2.5 ${bgOuter}`}>
+      <div className={`flex flex-1 flex-col items-center gap-1.5 rounded-t-xl px-2 pt-2 ${bgInner}`}>
+        <div className={`h-1 w-6 rounded-full ${barTop}`} />
+        <div className={`h-2 w-3/4 rounded-sm ${blockTone}`} />
+        <div className={`w-full flex-1 rounded-t-md ${blockTone}`} />
       </div>
     </div>
   );
@@ -48,11 +36,12 @@ export const AppearanceVisualPicker: React.FC<AppearanceVisualPickerProps> = ({
     { id: 'system', label: 'System' },
     { id: 'light', label: 'Light' },
     { id: 'dark', label: 'Dark' },
+    { id: 'amoled', label: 'AMOLED' },
   ];
 
   return (
     <div
-      className="grid grid-cols-3 gap-3.5 rounded-2xl border p-4"
+      className="grid grid-cols-2 gap-3 rounded-2xl border p-3.5 sm:grid-cols-4"
       style={{
         backgroundColor: 'var(--md-sys-color-surface-container-low)',
         borderColor: 'var(--md-sys-color-outline-variant)',
@@ -74,7 +63,7 @@ export const AppearanceVisualPicker: React.FC<AppearanceVisualPickerProps> = ({
             <div
               className={`relative aspect-[1/0.92] w-full overflow-hidden rounded-2xl transition-all ${
                 selected
-                  ? 'ring-[2.5px] ring-[#4F46E5] ring-offset-2 ring-offset-[var(--md-sys-color-surface-container-low)]'
+                  ? 'ring-[2.5px] ring-[var(--md-sys-color-primary)] ring-offset-2 ring-offset-[var(--md-sys-color-surface-container-low)]'
                   : 'border border-black/10 hover:border-black/25 dark:border-white/10 dark:hover:border-white/25'
               }`}
             >
@@ -89,14 +78,20 @@ export const AppearanceVisualPicker: React.FC<AppearanceVisualPickerProps> = ({
                 </div>
               ) : opt.id === 'light' ? (
                 <MiniPhoneFrame variant="light" />
-              ) : (
+              ) : opt.id === 'dark' ? (
                 <MiniPhoneFrame variant="dark" />
+              ) : (
+                <MiniPhoneFrame variant="amoled" />
               )}
 
               {selected && (
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-2 left-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4F46E5] text-white shadow-sm"
+                  className="absolute bottom-2 left-2 flex h-5 w-5 items-center justify-center rounded-full shadow-sm"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-primary)',
+                    color: 'var(--md-sys-color-on-primary)',
+                  }}
                 >
                   <Check className="h-3 w-3 stroke-[3]" />
                 </span>
@@ -104,7 +99,7 @@ export const AppearanceVisualPicker: React.FC<AppearanceVisualPickerProps> = ({
             </div>
 
             <span
-              className={`mt-2.5 text-xs ${
+              className={`mt-2 text-xs ${
                 selected
                   ? 'font-bold text-[var(--md-sys-color-on-surface)]'
                   : 'font-medium text-[var(--md-sys-color-on-surface-variant)]'
