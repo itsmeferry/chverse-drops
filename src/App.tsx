@@ -1,11 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { AppShell, NavDestination } from './components/AppShell';
-import { ChvAiView } from './components/ChvAiView';
-import { DevConsoleModal } from './components/DevConsoleModal';
 import { HomeView } from './components/HomeView';
-import { HubView } from './components/HubView';
-import { MyWorkView } from './components/MyWorkView';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { PhishingGuardModal } from './components/PhishingGuardModal';
 import {
@@ -18,6 +14,19 @@ import {
   SettingsView,
 } from './components/SecondaryViews';
 import { WalletAuthGate } from './components/WalletAuthGate';
+
+const ChvAiView = lazy(() =>
+  import('./components/ChvAiView').then((m) => ({ default: m.ChvAiView })),
+);
+const MyWorkView = lazy(() =>
+  import('./components/MyWorkView').then((m) => ({ default: m.MyWorkView })),
+);
+const HubView = lazy(() =>
+  import('./components/HubView').then((m) => ({ default: m.HubView })),
+);
+const DevConsoleModal = lazy(() =>
+  import('./components/DevConsoleModal').then((m) => ({ default: m.DevConsoleModal })),
+);
 import {
   AirdropDrop,
   APP_VERSION,
@@ -67,13 +76,18 @@ import {
   checkNativeOtaUpdate,
   downloadAndInstallReleaseApk,
   getNativeAppInfo,
+  getNativeDynamicSystemPalette,
   INITIAL_OTA_DOWNLOAD_STATE,
   OtaDownloadState,
+  postNativeLiveUpdateAlert,
+  preloadReleaseApkSilently,
 } from './lib/otaUpdater';
+import { initWebPwaAutoUpdate } from './lib/pwaSync';
 import { loadSavedKeystore } from './lib/walletCrypto';
 import {
   applyMaterialYouTheme,
-  CHVERSE_SEED_PRESETS,
+  NativeDynamicPalette,
+  normalizeSeedPreset,
   ShapeDensity,
   ThemeMode,
 } from './theme/materialYou';
@@ -83,11 +97,13 @@ const PREFS_STORAGE_KEYS = {
   notifications: 'chverse_notifications_v4',
   notificationConsent: 'chverse_notification_consent_v3',
   themeMode: 'chverse_theme_mode_v2',
+  dynamicColorEnabled: 'chverse_dynamic_color_v1',
   seedId: 'chverse_seed_id_v2',
   seedHex: 'chverse_seed_hex_v2',
   shapeDensity: 'chverse_shape_density_v2',
   phishingGuardEnabled: 'chverse_phishing_guard_v1',
   autoCheckUpdatesEnabled: 'chverse_auto_check_updates_v1',
+  silentOtaEnabled: 'chverse_silent_ota_v1',
   hapticsEnabled: 'chverse_haptics_enabled_v1',
   biometricLockEnabled: 'chverse_biometric_lock_v1',
   connectedSocials: 'chverse_connected_socials_v1',
@@ -261,12 +277,18 @@ export default function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
     readJsonStorage<ThemeMode>(PREFS_STORAGE_KEYS.themeMode, 'system'),
   );
-  const [seedId, setSeedId] = useState<string>(() =>
-    readJsonStorage<string>(PREFS_STORAGE_KEYS.seedId, 'cyan'),
+  const [dynamicColorEnabled, setDynamicColorEnabled] = useState<boolean>(() =>
+    readJsonStorage<boolean>(PREFS_STORAGE_KEYS.dynamicColorEnabled, isNativeCapacitor()),
   );
+  const [nativeDynamicPalette, setNativeDynamicPalette] = useState<NativeDynamicPalette | null>(null);
+  const [seedId, setSeedId] = useState<string>(() => {
+    const rawId = readJsonStorage<string>(PREFS_STORAGE_KEYS.seedId, 'aqua_mint');
+    return normalizeSeedPreset(rawId).id;
+  });
   const [seedHex, setSeedHex] = useState<string>(() => {
-    const stored = readJsonStorage<string>(PREFS_STORAGE_KEYS.seedHex, '#0284C7');
-    return stored || CHVERSE_SEED_PRESETS[4].hex;
+    const rawId = readJsonStorage<string>(PREFS_STORAGE_KEYS.seedId, 'aqua_mint');
+    const rawHex = readJsonStorage<string>(PREFS_STORAGE_KEYS.seedHex, '#0284C7');
+    return normalizeSeedPreset(rawId, rawHex).hex;
   });
   const [shapeDensity, setShapeDensity] = useState<ShapeDensity>(() =>
     readJsonStorage<ShapeDensity>(PREFS_STORAGE_KEYS.shapeDensity, 'expressive'),
@@ -276,6 +298,9 @@ export default function App() {
   );
   const [autoCheckUpdatesEnabled, setAutoCheckUpdatesEnabled] = useState<boolean>(() =>
     readJsonStorage<boolean>(PREFS_STORAGE_KEYS.autoCheckUpdatesEnabled, true),
+  );
+  const [silentOtaEnabled, setSilentOtaEnabled] = useState<boolean>(() =>
+    readJsonStorage<boolean>(PREFS_STORAGE_KEYS.silentOtaEnabled, true),
   );
   const [hapticsEnabled, setHapticsEnabled] = useState<boolean>(() =>
     readJsonStorage<boolean>(PREFS_STORAGE_KEYS.hapticsEnabled, true),
@@ -318,8 +343,9 @@ export default function App() {
     INITIAL_OTA_DOWNLOAD_STATE,
   );
 
-  // Detect real installed APK version on Capacitor native runtime
+  // Detect real installed APK version + register Web PWA autoUpdate Service Worker
   useEffect(() => {
+    initWebPwaAutoUpdate();
     void getNativeAppInfo().then((info) => {
       if (info?.versionName) {
         setInstalledVersion(info.versionName);
@@ -327,26 +353,42 @@ export default function App() {
     });
   }, []);
 
+  // Fetch Android 12–17 Dynamic Color Wallpaper Palette when Material You Dynamic Color is enabled
+  useEffect(() => {
+    if (!dynamicColorEnabled) {
+      setNativeDynamicPalette(null);
+      return;
+    }
+    void getNativeDynamicSystemPalette().then((pal) => {
+      if (pal?.supported) {
+        setNativeDynamicPalette(pal);
+      }
+    });
+  }, [dynamicColorEnabled, themeMode]);
+
   // Sync Material You theme tokens
   useEffect(() => {
-    const isDark = applyMaterialYouTheme(seedHex, themeMode, shapeDensity);
+    const activeDyn = dynamicColorEnabled ? nativeDynamicPalette : null;
+    const isDark = applyMaterialYouTheme(seedHex, themeMode, shapeDensity, activeDyn);
     void syncNativeStatusBar(isDark);
     localStorage.setItem(PREFS_STORAGE_KEYS.themeMode, JSON.stringify(themeMode));
+    localStorage.setItem(PREFS_STORAGE_KEYS.dynamicColorEnabled, JSON.stringify(dynamicColorEnabled));
     localStorage.setItem(PREFS_STORAGE_KEYS.seedId, JSON.stringify(seedId));
     localStorage.setItem(PREFS_STORAGE_KEYS.seedHex, JSON.stringify(seedHex));
     localStorage.setItem(PREFS_STORAGE_KEYS.shapeDensity, JSON.stringify(shapeDensity));
-  }, [seedHex, seedId, shapeDensity, themeMode]);
+  }, [dynamicColorEnabled, nativeDynamicPalette, seedHex, seedId, shapeDensity, themeMode]);
 
   useEffect(() => {
     if (themeMode !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = () => {
-      const isDark = applyMaterialYouTheme(seedHex, 'system', shapeDensity);
+      const activeDyn = dynamicColorEnabled ? nativeDynamicPalette : null;
+      const isDark = applyMaterialYouTheme(seedHex, 'system', shapeDensity, activeDyn);
       void syncNativeStatusBar(isDark);
     };
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
-  }, [seedHex, shapeDensity, themeMode]);
+  }, [dynamicColorEnabled, nativeDynamicPalette, seedHex, shapeDensity, themeMode]);
 
   useEffect(() => {
     localStorage.setItem(PREFS_STORAGE_KEYS.notifications, JSON.stringify(notifications));
@@ -363,6 +405,9 @@ export default function App() {
       JSON.stringify(autoCheckUpdatesEnabled),
     );
   }, [autoCheckUpdatesEnabled]);
+  useEffect(() => {
+    localStorage.setItem(PREFS_STORAGE_KEYS.silentOtaEnabled, JSON.stringify(silentOtaEnabled));
+  }, [silentOtaEnabled]);
   useEffect(() => {
     localStorage.setItem(PREFS_STORAGE_KEYS.hapticsEnabled, JSON.stringify(hapticsEnabled));
   }, [hapticsEnabled]);
@@ -682,59 +727,80 @@ export default function App() {
     await fetchWorkAndReminders();
   };
 
-  const handleCheckUpdates = useCallback(async () => {
-    setIsCheckingUpdate(true);
-    try {
-      let data: ReleaseUpdateInfo | null = null;
-
-      if (isNativeCapacitor()) {
-        data = await checkNativeOtaUpdate();
+  const handleCheckUpdates = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const isSilent = Boolean(options?.silent);
+      if (!isSilent) {
+        setIsCheckingUpdate(true);
       }
+      try {
+        let data: ReleaseUpdateInfo | null = null;
 
-      if (!data) {
-        try {
-          data = await apiRequestJson<ReleaseUpdateInfo>(
-            `/api/releases/latest?current=${encodeURIComponent(installedVersion)}`,
-            {},
-            5000,
-          );
-          if (data.apkFileName && data.apkFileName.toLowerCase().includes('debug')) {
-            data = null;
+        if (isNativeCapacitor()) {
+          data = await checkNativeOtaUpdate();
+        }
+
+        if (!data) {
+          try {
+            data = await apiRequestJson<ReleaseUpdateInfo>(
+              `/api/releases/latest?current=${encodeURIComponent(installedVersion)}`,
+              {},
+              5000,
+            );
+            if (data.apkFileName && data.apkFileName.toLowerCase().includes('debug')) {
+              data = null;
+            }
+          } catch {
+            // Fallback directly to GitHub Releases API below
           }
-        } catch {
-          // Fallback directly to GitHub Releases API below
+        }
+
+        if (!data) {
+          data = await fetchGithubReleasesFallback(installedVersion);
+        }
+        if (!data) return;
+
+        setUpdateInfo(data);
+        if (data.updateAvailable) {
+          if (silentOtaEnabled && data.apkDownloadUrl && data.apkFileName && isNativeCapacitor()) {
+            void preloadReleaseApkSilently(data.apkDownloadUrl, data.apkFileName);
+          }
+
+          if (notificationConsent) {
+            const notifId = `apk-update-${data.latestVersion}`;
+            setNotifications((prev) => {
+              if (prev.some((n) => n.id === notifId)) return prev;
+              return [
+                {
+                  id: notifId,
+                  category: 'Updates',
+                  title: `Update Release APK Tersedia: v${data.latestVersion}`,
+                  message: `Versi ${data.channel} terbaru siap dipasang langsung melalui Hub -> About & OTA.`,
+                  timestampLabel: 'Baru saja',
+                  read: false,
+                  actionTarget: 'about',
+                  actionUrl: data.apkDownloadUrl ?? data.releaseUrl,
+                },
+                ...prev,
+              ];
+            });
+
+            void postNativeLiveUpdateAlert({
+              title: `CHVerse Update v${data.latestVersion}`,
+              message: `Release APK (${data.channel}) siap dipasang in-app.`,
+              statusTag: 'OTA READY',
+              severity: 'info',
+            });
+          }
+        }
+      } finally {
+        if (!isSilent) {
+          setIsCheckingUpdate(false);
         }
       }
-
-      if (!data) {
-        data = await fetchGithubReleasesFallback(installedVersion);
-      }
-      if (!data) return;
-
-      setUpdateInfo(data);
-      if (data.updateAvailable && notificationConsent) {
-        const notifId = `apk-update-${data.latestVersion}`;
-        setNotifications((prev) => {
-          if (prev.some((n) => n.id === notifId)) return prev;
-          return [
-            {
-              id: notifId,
-              category: 'Updates',
-              title: `Update Release APK Tersedia: v${data.latestVersion}`,
-              message: `Versi ${data.channel} terbaru siap diunduh & dipasang langsung melalui Hub -> About & OTA.`,
-              timestampLabel: 'Baru saja',
-              read: false,
-              actionTarget: 'about',
-              actionUrl: data.apkDownloadUrl ?? data.releaseUrl,
-            },
-            ...prev,
-          ];
-        });
-      }
-    } finally {
-      setIsCheckingUpdate(false);
-    }
-  }, [installedVersion, notificationConsent]);
+    },
+    [installedVersion, notificationConsent, silentOtaEnabled],
+  );
 
   const handleDownloadAndInstallApk = useCallback(
     async (downloadUrl: string, fileName: string) => {
@@ -747,9 +813,25 @@ export default function App() {
 
   useEffect(() => {
     if (!autoCheckUpdatesEnabled || !walletSession) return;
-    void handleCheckUpdates();
-    const timer = window.setInterval(handleCheckUpdates, 120_000);
-    return () => window.clearInterval(timer);
+    let idleTimer = 0;
+    const scheduleSilentCheck = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => void handleCheckUpdates({ silent: true }), {
+          timeout: 4500,
+        });
+      } else {
+        idleTimer = window.setTimeout(() => void handleCheckUpdates({ silent: true }), 1800);
+      }
+    };
+    scheduleSilentCheck();
+    const timer = window.setInterval(
+      () => void handleCheckUpdates({ silent: true }),
+      180_000,
+    );
+    return () => {
+      if (idleTimer) window.clearTimeout(idleTimer);
+      window.clearInterval(timer);
+    };
   }, [autoCheckUpdatesEnabled, handleCheckUpdates, walletSession]);
 
   const handleNavigate = useCallback(
@@ -899,6 +981,7 @@ export default function App() {
         onChangeThemeMode={setThemeMode}
         seedId={seedId}
         onSelectSeed={(id, hex) => {
+          setDynamicColorEnabled(false);
           setSeedId(id);
           setSeedHex(hex);
         }}
@@ -906,13 +989,20 @@ export default function App() {
         onSetDrawerOpen={setDrawerOpen}
         onOpenDevConsole={() => setDevConsoleOpen(true)}
       >
+        <Suspense
+          fallback={
+            <div className="flex min-h-[40vh] items-center justify-center text-xs text-[var(--md-sys-color-on-surface-variant)]">
+              Memuat modul...
+            </div>
+          }
+        >
         <AnimatePresence mode="wait">
           <motion.div
             key={activeDest}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
           >
             {activeDest === 'home' && (
               <HomeView
@@ -1054,8 +1144,11 @@ export default function App() {
               <SettingsView
                 themeMode={themeMode}
                 onChangeThemeMode={setThemeMode}
+                dynamicColorEnabled={dynamicColorEnabled}
+                onToggleDynamicColor={() => setDynamicColorEnabled((v) => !v)}
                 seedId={seedId}
                 onSelectSeed={(id, hex) => {
+                  setDynamicColorEnabled(false);
                   setSeedId(id);
                   setSeedHex(hex);
                 }}
@@ -1071,6 +1164,8 @@ export default function App() {
                 onTogglePhishingGuard={() => setPhishingGuardEnabled((v) => !v)}
                 autoCheckUpdatesEnabled={autoCheckUpdatesEnabled}
                 onToggleAutoCheckUpdates={() => setAutoCheckUpdatesEnabled((v) => !v)}
+                silentOtaEnabled={silentOtaEnabled}
+                onToggleSilentOta={() => setSilentOtaEnabled((v) => !v)}
                 onServerEndpointChanged={() => {
                   void fetchDropsFeed();
                   void fetchWorkAndReminders();
@@ -1091,7 +1186,7 @@ export default function App() {
                 updateInfo={updateInfo}
                 isCheckingUpdate={isCheckingUpdate}
                 otaDownloadState={otaDownloadState}
-                onCheckUpdate={() => void handleCheckUpdates()}
+                onCheckUpdate={() => void handleCheckUpdates({ silent: false })}
                 onDownloadAndInstall={(url, fileName) =>
                   void handleDownloadAndInstallApk(url, fileName)
                 }
@@ -1101,17 +1196,22 @@ export default function App() {
             )}
           </motion.div>
         </AnimatePresence>
+        </Suspense>
 
-        <DevConsoleModal
-          open={devConsoleOpen}
-          onClose={() => setDevConsoleOpen(false)}
-          initialAdminToken={adminToken}
-          onAdminTokenChange={setAdminToken}
-          onDataMutated={async () => {
-            await fetchDropsFeed();
-            await fetchWorkAndReminders();
-          }}
-        />
+        {devConsoleOpen && (
+          <Suspense fallback={null}>
+            <DevConsoleModal
+              open={devConsoleOpen}
+              onClose={() => setDevConsoleOpen(false)}
+              initialAdminToken={adminToken}
+              onAdminTokenChange={setAdminToken}
+              onDataMutated={async () => {
+                await fetchDropsFeed();
+                await fetchWorkAndReminders();
+              }}
+            />
+          </Suspense>
+        )}
 
         <PhishingGuardModal
           url={phishingUrl?.url ?? null}

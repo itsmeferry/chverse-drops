@@ -122,6 +122,11 @@
   }
 }
 
+.chverse-card-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 280px;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

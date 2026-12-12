@@ -12,6 +12,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronRight,
   Compass,
   Copy,
   Download,
@@ -23,16 +24,19 @@ import {
   MessageCircle,
   MessageSquarePlus,
   Palette,
+  PictureInPicture2,
   RefreshCw,
   RotateCcw,
   Send,
   Server,
   Shield,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Trash2,
   Trophy,
   Vibrate,
+  Wallet,
   Wifi,
 } from 'lucide-react';
 import {
@@ -69,10 +73,15 @@ import {
   setCustomApiBaseUrl,
 } from '../lib/apiConfig';
 import { isNativeCapacitor, triggerLightHaptic } from '../lib/capacitorBridge';
-import { formatApkBytes, OtaDownloadState } from '../lib/otaUpdater';
+import {
+  enterNativeMonitorPip,
+  formatApkBytes,
+  OtaDownloadState,
+} from '../lib/otaUpdater';
+import { usePWAInstall } from '../lib/pwaSync';
 import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
-import { ProfileMascotAvatar } from './DynamicMascot';
+import { DynamicMascot, ProfileMascotAvatar } from './DynamicMascot';
 
 const SecondaryBackBar: React.FC<{
   title: string;
@@ -1324,9 +1333,45 @@ export const CommunityView: React.FC<{
 /* -------------------------------------------------------------------------- */
 /* 5. Settings View (Material You, AMOLED, Push, Haptics, Security, Cache)    */
 /* -------------------------------------------------------------------------- */
+const MaterialSwitch: React.FC<{
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+}> = ({ checked, onChange, label }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={() => {
+      void triggerLightHaptic();
+      onChange();
+    }}
+    className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 focus-visible:outline-none"
+    style={{
+      backgroundColor: checked
+        ? 'var(--md-sys-color-primary)'
+        : 'var(--md-sys-color-surface-container-high)',
+    }}
+  >
+    <span
+      aria-hidden="true"
+      className="h-5 w-5 rounded-full shadow-xs transition-transform duration-200 will-change-transform"
+      style={{
+        backgroundColor: checked
+          ? 'var(--md-sys-color-on-primary)'
+          : 'var(--md-sys-color-outline)',
+        transform: checked ? 'translate3d(20px, 0, 0)' : 'translate3d(0, 0, 0)',
+      }}
+    />
+  </button>
+);
+
 export const SettingsView: React.FC<{
   themeMode: ThemeMode;
   onChangeThemeMode: (mode: ThemeMode) => void;
+  dynamicColorEnabled: boolean;
+  onToggleDynamicColor: () => void;
   seedId: string;
   onSelectSeed: (id: string, hex: string) => void;
   shapeDensity: ShapeDensity;
@@ -1341,6 +1386,8 @@ export const SettingsView: React.FC<{
   onTogglePhishingGuard: () => void;
   autoCheckUpdatesEnabled: boolean;
   onToggleAutoCheckUpdates: () => void;
+  silentOtaEnabled: boolean;
+  onToggleSilentOta: () => void;
   onServerEndpointChanged?: () => void;
   onReplayOnboarding: () => void;
   onClearLocalCache: () => void;
@@ -1348,6 +1395,8 @@ export const SettingsView: React.FC<{
 }> = ({
   themeMode,
   onChangeThemeMode,
+  dynamicColorEnabled,
+  onToggleDynamicColor,
   seedId,
   onSelectSeed,
   shapeDensity,
@@ -1362,6 +1411,8 @@ export const SettingsView: React.FC<{
   onTogglePhishingGuard,
   autoCheckUpdatesEnabled,
   onToggleAutoCheckUpdates,
+  silentOtaEnabled,
+  onToggleSilentOta,
   onServerEndpointChanged,
   onReplayOnboarding,
   onClearLocalCache,
@@ -1372,6 +1423,9 @@ export const SettingsView: React.FC<{
   const [apiUrlInput, setApiUrlInput] = useState(() => getCustomApiBaseUrl());
   const [apiFeedback, setApiFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [testingApi, setTestingApi] = useState(false);
+  const [serverExpand, setServerExpand] = useState(false);
+  const [pipFeedback, setPipFeedback] = useState<string | null>(null);
+  const { canInstall, isInstalled, promptInstall } = usePWAInstall();
 
   const handleSaveApiEndpoint = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1396,112 +1450,164 @@ export const SettingsView: React.FC<{
     }
   };
 
-  const toggleRows = [
-    {
-      title: 'Push Alerts & Proactive Reminders',
-      desc: 'Notifikasi check-in harian CHV-Track, jendela snapshot, & rilis APK baru.',
-      enabled: notificationConsent,
-      onToggle: onToggleNotificationConsent,
-      Icon: Bell,
-    },
-    {
-      title: 'Tactile Haptic Feedback (Android)',
-      desc: 'Getaran lembut Material 3 saat berpindah tab dan klaim check-in.',
-      enabled: hapticsEnabled,
-      onToggle: onToggleHaptics,
-      Icon: Vibrate,
-    },
-    {
-      title: 'PIN / Biometric Vault Auto-Lock',
-      desc: 'Kunci akses reveal seed phrase dan sesi sensitif setelah jeda sesi.',
-      enabled: biometricLockEnabled,
-      onToggle: onToggleBiometricLock,
-      Icon: Shield,
-    },
-    {
-      title: 'CHV-Guard Phishing Protection',
-      desc: 'Paksa verifikasi HTTPS dan dialog keamanan sebelum membuka tautan eksternal.',
-      enabled: phishingGuardEnabled,
-      onToggle: onTogglePhishingGuard,
-      Icon: ShieldCheck,
-    },
-    {
-      title: 'Real-Time OTA APK Update Check',
-      desc: 'Cek versi rilis GitHub terbaru secara otomatis di latar belakang.',
-      enabled: autoCheckUpdatesEnabled,
-      onToggle: onToggleAutoCheckUpdates,
-      Icon: Download,
-    },
-  ];
+  const activeModeLabel =
+    themeMode === 'system'
+      ? 'System'
+      : themeMode === 'light'
+        ? 'Light'
+        : themeMode === 'amoled'
+          ? 'AMOLED'
+          : 'Dark';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 pb-4">
       <SecondaryBackBar
         title="Settings"
-        subtitle="Personalisasi Android 17 Material You, mode AMOLED, haptik, & keamanan lokal."
+        subtitle="Android 17 Material You, background OTA, keamanan & workspace."
         onBack={onBack}
       />
 
-      {/* Material You Theme Studio */}
+      {/* CARD 1: Appearance & Material You (Matching Screenshot 1) */}
       <section
-        className="border p-5 shadow-xs"
+        className="space-y-4 border p-4 shadow-xs sm:p-5"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
           borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
+          borderRadius: '26px',
         }}
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Palette className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
-            <h2 className="font-display text-base font-bold">Material You &amp; AMOLED</h2>
+            <h2 className="font-display text-sm font-bold sm:text-base">
+              Appearance &amp; Material You
+            </h2>
           </div>
-          <span className="font-mono text-xs font-semibold text-[var(--md-sys-color-primary)]">
-            {themeMode.toUpperCase()}
+          <span className="text-xs font-semibold text-[var(--md-sys-color-primary)]">
+            {activeModeLabel}
           </span>
         </div>
 
-        <div className="mt-4">
-          <AppearanceVisualPicker
-            themeMode={themeMode}
-            onChangeThemeMode={onChangeThemeMode}
+        <AppearanceVisualPicker
+          themeMode={themeMode}
+          onChangeThemeMode={onChangeThemeMode}
+        />
+
+        {/* Material You Dynamic Color Featured Row */}
+        <div
+          className="flex items-center justify-between gap-3 rounded-[20px] border p-3.5"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-low)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+          }}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-1.5 shadow-xs"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary-container)',
+              }}
+            >
+              <DynamicMascot className="h-full w-full" alt="Material You Dynamic Mascot" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold sm:text-sm">Material You Dynamic Color</div>
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                Syncs wallpaper &amp; mascot colors automatically
+              </p>
+            </div>
+          </div>
+
+          <MaterialSwitch
+            checked={dynamicColorEnabled}
+            onChange={onToggleDynamicColor}
+            label="Material You Dynamic Color"
           />
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {CHVERSE_SEED_PRESETS.map((preset) => {
-            const active = seedId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => onSelectSeed(preset.id, preset.hex)}
-                className="inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs font-semibold"
-                style={{
-                  backgroundColor: active
-                    ? 'var(--md-sys-color-primary-container)'
-                    : 'var(--md-sys-color-surface-container-low)',
-                  borderColor: active
-                    ? 'var(--md-sys-color-primary)'
-                    : 'var(--md-sys-color-outline-variant)',
-                }}
-              >
-                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: preset.hex }} />
-                <span>{preset.name}</span>
-              </button>
-            );
-          })}
+        {/* 11 CHVerse Seed Palette Swatch Grid (2 Columns on Mobile) */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+              CHVerse Seed Palette (Overrides Dynamic Wallpaper)
+            </span>
+            <span className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-primary)]">
+              {CHVERSE_SEED_PRESETS.length} Presets
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:gap-2.5">
+            {CHVERSE_SEED_PRESETS.map((preset) => {
+              const active = !dynamicColorEnabled && seedId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    void triggerLightHaptic();
+                    onSelectSeed(preset.id, preset.hex);
+                  }}
+                  className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-colors ${
+                    active
+                      ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-1 ring-offset-[var(--md-sys-color-surface-container-lowest)]'
+                      : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
+                  }`}
+                  style={{
+                    backgroundColor: active
+                      ? 'color-mix(in srgb, var(--md-sys-color-primary-container) 36%, var(--md-sys-color-surface-container-low))'
+                      : 'var(--md-sys-color-surface-container-low)',
+                    borderColor: active
+                      ? 'var(--md-sys-color-primary)'
+                      : 'var(--md-sys-color-outline-variant)',
+                  }}
+                >
+                  {preset.launcherImg ? (
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 shadow-xs"
+                      style={{ backgroundColor: preset.hex }}
+                    >
+                      <img
+                        src={preset.launcherImg}
+                        alt=""
+                        decoding="async"
+                        className="h-full w-full rounded-lg object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="h-9 w-9 shrink-0 rounded-xl shadow-xs"
+                      style={{ backgroundColor: preset.hex }}
+                    />
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-bold leading-tight">{preset.name}</div>
+                    <div className="mt-0.5 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                      {preset.hex}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[var(--md-sys-color-on-surface-variant)]">Kepepadatan Sudut</span>
+        {/* Corner Shape Expressiveness */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <span className="font-medium text-[var(--md-sys-color-on-surface-variant)]">
+            Material 3 Shape Density
+          </span>
           <div className="flex gap-1.5">
             {(['compact', 'standard', 'expressive'] as ShapeDensity[]).map((sd) => (
               <button
                 key={sd}
                 type="button"
                 onClick={() => onChangeShapeDensity(sd)}
-                className="min-h-[36px] rounded-full border px-3.5 text-[11px] font-semibold capitalize"
+                className="min-h-[34px] cursor-pointer rounded-full border px-3 text-[11px] font-semibold capitalize"
                 style={{
                   backgroundColor:
                     shapeDensity === sd
@@ -1524,197 +1630,376 @@ export const SettingsView: React.FC<{
         </div>
       </section>
 
-      {/* Preferences & Security */}
+      {/* CARD 2: Alerts & Real-Time Updates */}
       <section
-        className="border p-5 shadow-xs"
+        className="space-y-4 border p-4 shadow-xs sm:p-5"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
           borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
+          borderRadius: '26px',
         }}
       >
-        <h2 className="font-display text-base font-bold">Preferensi &amp; Keamanan</h2>
-        <div className="mt-3 space-y-2.5">
-          {toggleRows.map((row) => {
-            const Icon = row.Icon;
-            return (
-              <div
-                key={row.title}
-                className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                  borderColor: 'var(--md-sys-color-outline-variant)',
-                }}
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold sm:text-sm">{row.title}</div>
-                    <p className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                      {row.desc}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={row.onToggle}
-                  aria-pressed={row.enabled}
-                  className="min-h-[38px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor: row.enabled
-                      ? 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-surface-container-lowest)',
-                    borderColor: row.enabled
-                      ? 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-outline-variant)',
-                    color: row.enabled
-                      ? 'var(--md-sys-color-on-primary)'
-                      : 'var(--md-sys-color-on-surface-variant)',
-                  }}
-                >
-                  {row.enabled ? 'Aktif' : 'Nonaktif'}
-                </button>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--md-sys-color-primary)]">
+          <Bell className="h-4 w-4" />
+          <span>Alerts &amp; Real-Time Updates</span>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-xs font-bold sm:text-sm">Notifications Opt-In</div>
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                Push &amp; Live Updates alerts for new airdrop snapshots &amp; APK releases
+              </p>
+            </div>
+            <MaterialSwitch
+              checked={notificationConsent}
+              onChange={onToggleNotificationConsent}
+              label="Notifications Opt-In"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-xs font-bold sm:text-sm">Real-Time APK Auto Check</div>
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                Automatically inspect GitHub Releases for newer signed Release APK builds
+              </p>
+            </div>
+            <MaterialSwitch
+              checked={autoCheckUpdatesEnabled}
+              onChange={onToggleAutoCheckUpdates}
+              label="Real-Time APK Auto Check"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-xs font-bold sm:text-sm">Silent Background OTA &amp; Radar</div>
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                Sync CHV-Scout / CHV-Guard &amp; stage release assets quietly when idle
+              </p>
+            </div>
+            <MaterialSwitch
+              checked={silentOtaEnabled}
+              onChange={onToggleSilentOta}
+              label="Silent Background OTA and Radar"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <Vibrate className="mt-0.5 h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold sm:text-sm">Tactile Haptic Feedback</div>
+                <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                  Subtle Material 3 haptics when switching tabs or completing tasks
+                </p>
               </div>
-            );
-          })}
+            </div>
+            <MaterialSwitch
+              checked={hapticsEnabled}
+              onChange={onToggleHaptics}
+              label="Tactile Haptic Feedback"
+            />
+          </div>
         </div>
       </section>
 
-      {/* Server API Endpoint (Dynamic APK / Standalone Network Config) */}
+      {/* CARD 3: Security & Privacy */}
       <section
-        className="space-y-3 border p-5 shadow-xs"
+        className="space-y-4 border p-4 shadow-xs sm:p-5"
         style={{
           backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
           borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
+          borderRadius: '26px',
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Server className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
-            <h2 className="font-display text-base font-bold">Server API &amp; Sinkronisasi</h2>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--md-sys-color-primary)]">
+          <Shield className="h-4 w-4" />
+          <span>Security &amp; Privacy</span>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-xs font-bold sm:text-sm">Biometric Login &amp; Auto-Lock</div>
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                BiometricPrompt Class 3 + 5-minute Vault Auto Lock policy
+              </p>
+            </div>
+            <MaterialSwitch
+              checked={biometricLockEnabled}
+              onChange={onToggleBiometricLock}
+              label="Biometric Login & Auto-Lock"
+            />
           </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-xs font-bold sm:text-sm">External Link Phishing Guard</div>
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                Inspect domain &amp; HTTPS safety before opening external dApps in Custom Tabs
+              </p>
+            </div>
+            <MaterialSwitch
+              checked={phishingGuardEnabled}
+              onChange={onTogglePhishingGuard}
+              label="External Link Phishing Guard"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 pt-1">
+            <div className="flex min-w-0 items-center gap-3">
+              <Wallet className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold sm:text-sm">Non-Custodial Research Vault</div>
+                <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                  PBKDF2 + AES-GCM client keystore, zero server seed custody
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              Active
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* CARD 4: Workspace, Peripherals & Data */}
+      <section
+        className="space-y-3.5 border p-4 shadow-xs sm:p-5"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+          borderRadius: '26px',
+        }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-[var(--md-sys-color-primary)]">
+            Workspace &amp; Data
+          </span>
           <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
             <Wifi className="h-3.5 w-3.5" />
-            <span>On-Device Ready</span>
+            <span>On-Device Engine</span>
           </span>
         </div>
 
-        <p className="text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-          Atur URL server backend CHVAi secara dinamis. Jika server tidak tersedia atau offline, APK otomatis memakai mesin lokal agar login, audit, &amp; My Work tetap berjalan mulus.
-        </p>
+        {/* PWA Install Row (when supported on Web/Preview) */}
+        {canInstall && (
+          <button
+            type="button"
+            onClick={() => void promptInstall()}
+            className="flex min-h-[46px] w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+            style={{
+              backgroundColor: 'var(--md-sys-color-primary-container)',
+              borderColor: 'color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent)',
+              color: 'var(--md-sys-color-on-primary-container)',
+            }}
+          >
+            <span className="flex items-center gap-3">
+              <Smartphone className="h-4 w-4 shrink-0" />
+              <span>
+                <span className="block text-xs font-bold">Install CHVerse Web App (PWA)</span>
+                <span className="block text-[10px] opacity-85">
+                  Auto-update background Service Worker aktif
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0" />
+          </button>
+        )}
 
-        <form onSubmit={(e) => void handleSaveApiEndpoint(e)} className="space-y-2.5">
-          <input
-            type="url"
-            value={apiUrlInput}
-            onChange={(e) => setApiUrlInput(e.target.value)}
-            placeholder={getEffectiveApiBaseUrl() || 'https://api.domain-kamu.com'}
-            className="min-h-[44px] w-full rounded-xl border px-3.5 font-mono text-xs"
+        {isInstalled && !isNativeCapacitor() && (
+          <div className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-low)',
               borderColor: 'var(--md-sys-color-outline-variant)',
             }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              disabled={testingApi}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-xs font-bold disabled:opacity-60"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary)',
-                color: 'var(--md-sys-color-on-primary)',
-              }}
-            >
-              {testingApi && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>Simpan &amp; Uji Koneksi</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCustomApiBaseUrl('');
-                setApiUrlInput('');
-                setApiFeedback({
-                  ok: true,
-                  text: 'Endpoint dikembalikan ke konfigurasi bawaan aplikasi.',
-                });
-                onServerEndpointChanged?.();
-              }}
-              className="min-h-[40px] rounded-full border px-4 text-xs font-semibold"
-              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-            >
-              Reset Default
-            </button>
-          </div>
-        </form>
-
-        {apiFeedback && (
-          <div
-            className={`rounded-2xl border px-3.5 py-2 text-xs font-medium ${
-              apiFeedback.ok
-                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
-                : 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-            }`}
           >
-            {apiFeedback.text}
+            <span className="font-semibold">PWA Standalone Mode</span>
+            <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+              Installed · AutoUpdate
+            </span>
           </div>
         )}
-      </section>
 
-      {/* Maintenance & Onboarding */}
-      <section
-        className="space-y-3 border p-5 shadow-xs"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: 'var(--md-shape-card)',
-        }}
-      >
-        <h2 className="font-display text-base font-bold">Pemeliharaan &amp; Tur</h2>
+        {/* Android Interactive Floating PiP Monitor */}
+        {isNativeCapacitor() && (
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await enterNativeMonitorPip();
+                if (!ok) {
+                  setPipFeedback('Mode Picture-in-Picture hanya aktif pada Android 8.0+ saat layar tidak terkunci.');
+                } else {
+                  setPipFeedback(null);
+                }
+              }}
+              className="flex min-h-[46px] w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              <span className="flex items-center gap-3">
+                <PictureInPicture2 className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+                <span>
+                  <span className="block text-xs font-bold">Floating PiP / Bubble Monitor</span>
+                  <span className="block text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                    Pantau CHV-Track &amp; CHVAi sambil membuka dApp eksternal
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
+            </button>
+            {pipFeedback && (
+              <p className="px-1 text-[11px] text-amber-600 dark:text-amber-300">{pipFeedback}</p>
+            )}
+          </div>
+        )}
 
-        <button
-          type="button"
-          onClick={onReplayOnboarding}
-          className="flex min-h-[46px] w-full items-center justify-between rounded-2xl border px-4 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+        {/* Collapsible Server API Config Row */}
+        <div
+          className="rounded-2xl border px-3.5 py-2.5"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-low)',
             borderColor: 'var(--md-sys-color-outline-variant)',
           }}
         >
-          <span className="flex items-center gap-2.5">
-            <RotateCcw className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
-            <span>Putar Ulang Tur Onboarding Maskot &amp; 8 Agen</span>
-          </span>
-        </button>
-
-        {!confirmClearCache ? (
           <button
             type="button"
-            onClick={() => {
-              setCacheClearedMsg(false);
-              setConfirmClearCache(true);
-            }}
-            className="flex min-h-[46px] w-full items-center justify-between rounded-2xl border px-4 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-500/10 dark:text-rose-300"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-            }}
+            onClick={() => setServerExpand((v) => !v)}
+            className="flex min-h-[36px] w-full cursor-pointer items-center justify-between gap-2 text-left"
           >
-            <span className="flex items-center gap-2.5">
-              <Trash2 className="h-4 w-4" />
-              <span>Bersihkan Cache UI &amp; Notifikasi Lokal</span>
+            <span className="flex items-center gap-3">
+              <Server className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+              <span>
+                <span className="block text-xs font-bold">Server API &amp; Sinkronisasi</span>
+                <span className="block truncate font-mono text-[10px] text-[var(--md-sys-color-on-surface-variant)]">
+                  {getEffectiveApiBaseUrl() || 'On-device fallback ready'}
+                </span>
+              </span>
             </span>
+            <ChevronRight
+              className={`h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)] transition-transform ${
+                serverExpand ? 'rotate-90' : ''
+              }`}
+            />
           </button>
+
+          {serverExpand && (
+            <form onSubmit={(e) => void handleSaveApiEndpoint(e)} className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}>
+              <input
+                type="url"
+                value={apiUrlInput}
+                onChange={(e) => setApiUrlInput(e.target.value)}
+                placeholder={getEffectiveApiBaseUrl() || 'https://api.domain-kamu.com'}
+                className="min-h-[42px] w-full rounded-xl border px-3 font-mono text-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  disabled={testingApi}
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold disabled:opacity-60"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-primary)',
+                    color: 'var(--md-sys-color-on-primary)',
+                  }}
+                >
+                  {testingApi && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>Simpan &amp; Uji Koneksi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomApiBaseUrl('');
+                    setApiUrlInput('');
+                    setApiFeedback({
+                      ok: true,
+                      text: 'Endpoint dikembalikan ke konfigurasi bawaan aplikasi.',
+                    });
+                    onServerEndpointChanged?.();
+                  }}
+                  className="min-h-[36px] cursor-pointer rounded-full border px-3.5 text-xs font-semibold"
+                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                >
+                  Reset Default
+                </button>
+              </div>
+              {apiFeedback && (
+                <div
+                  className={`rounded-xl border px-3 py-2 text-[11px] font-medium ${
+                    apiFeedback.ok
+                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                      : 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                  }`}
+                >
+                  {apiFeedback.text}
+                </div>
+              )}
+            </form>
+          )}
+        </div>
+
+        {/* Replay Onboarding Walkthrough */}
+        <button
+          type="button"
+          onClick={onReplayOnboarding}
+          className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 py-1 text-left transition-opacity hover:opacity-80"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <RotateCcw className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+            <span className="min-w-0">
+              <span className="block text-xs font-bold sm:text-sm">
+                Replay Onboarding Walkthrough
+              </span>
+              <span className="block text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                Revisit the CHVerse safety &amp; 8-Agent feature tour
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
+        </button>
+
+        {/* Reset Local Research Data Row with Rose Pill matching Screenshot 1 */}
+        {!confirmClearCache ? (
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="flex min-w-0 items-center gap-3">
+              <Trash2 className="h-4 w-4 shrink-0 text-rose-500" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold sm:text-sm">Reset Local Research Data</div>
+                <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                  Clear local cache &amp; restore default alerts (keystore stays encrypted)
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCacheClearedMsg(false);
+                setConfirmClearCache(true);
+              }}
+              className="min-h-[38px] shrink-0 cursor-pointer rounded-full bg-rose-100 px-4 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-200 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/30"
+            >
+              Reset Data
+            </button>
+          </div>
         ) : (
           <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs">
             <p className="font-semibold text-rose-800 dark:text-rose-200">
-              Konfirmasi pembersihan cache? Keystore wallet terenkripsi TIDAK akan dihapus.
+              Konfirmasi reset cache lokal? Keystore wallet terenkripsi TIDAK akan dihapus.
             </p>
             <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmClearCache(false)}
-                className="min-h-[38px] rounded-full border px-4 font-semibold"
+                className="min-h-[36px] cursor-pointer rounded-full border px-4 font-semibold"
                 style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
               >
                 Batal
@@ -1726,9 +2011,9 @@ export const SettingsView: React.FC<{
                   setConfirmClearCache(false);
                   setCacheClearedMsg(true);
                 }}
-                className="min-h-[38px] rounded-full bg-rose-600 px-4 font-bold text-white"
+                className="min-h-[36px] cursor-pointer rounded-full bg-rose-600 px-4 font-bold text-white"
               >
-                Bersihkan Cache
+                Reset Sekarang
               </button>
             </div>
           </div>

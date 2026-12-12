@@ -16,8 +16,8 @@ android {
         applicationId = "com.chversedrops.fsw"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.1.1-beta"
+        versionCode = 10
+        versionName = "0.1.2-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val apiBaseUrl = (System.getenv("API_BASE_URL") ?: "").replace("\"", "")
@@ -100,6 +100,7 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("androidx.coordinatorlayout:coordinatorlayout:1.3.0")
     implementation("androidx.webkit:webkit:1.18.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation(project(":capacitor-android"))
 

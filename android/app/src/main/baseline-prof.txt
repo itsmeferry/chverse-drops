@@ -1,0 +1,15 @@
+HSPLcom/chversedrops/fsw/ChverseApp;->onCreate()V
+HSPLcom/chversedrops/fsw/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/chversedrops/fsw/MainActivity;->enterMonitorPipMode()Z
+HSPLcom/chversedrops/fsw/data/update/ChverseUpdaterPlugin;->getAppInfo(Lcom/getcapacitor/PluginCall;)V
+HSPLcom/chversedrops/fsw/data/update/ChverseUpdaterPlugin;->checkForUpdate(Lcom/getcapacitor/PluginCall;)V
+HSPLcom/chversedrops/fsw/data/update/ChverseUpdaterPlugin;->getDynamicSystemPalette(Lcom/getcapacitor/PluginCall;)V
+HSPLcom/chversedrops/fsw/data/update/ChverseUpdaterPlugin;->postLiveUpdateAlert(Lcom/getcapacitor/PluginCall;)V
+HSPLcom/chversedrops/fsw/data/update/ChverseUpdaterPlugin;->downloadAndInstall(Lcom/getcapacitor/PluginCall;)V
+HSPLcom/chversedrops/fsw/data/update/ChverseUpdateManager;->extractDynamicPaletteHexMap(Landroid/content/Context;)Ljava/util/Map;
+HSPLcom/chversedrops/fsw/data/update/ChverseUpdateManager;->checkLatestRelease(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+HSPLcom/chversedrops/fsw/data/update/ChverseBackgroundWorker;->doWork(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+HSPLcom/chversedrops/fsw/core/common/AppVersionRule;->parse(Ljava/lang/String;)Lcom/chversedrops/fsw/core/common/ParsedAppVersion;
+Lcom/chversedrops/fsw/**
+Lcom/getcapacitor/BridgeActivity;
+Lcom/getcapacitor/BridgeWebViewClient;

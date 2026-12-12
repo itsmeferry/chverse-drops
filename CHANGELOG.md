@@ -4,6 +4,27 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.1.2-beta] (Build `10`) — 2026-12-12
+
+### Added
+- **Material You Dynamic Color Bridge & 11 CHVerse Palettes (`ChverseUpdateManager.kt`, `ChverseUpdaterPlugin.kt`, `src/theme/materialYou.ts`)**:
+  - Added native Android 12–17 `system_accent1_*` / `system_accent2_*` wallpaper color extraction injected into `--md-sys-color-*` CSS variables, paired with all 11 curated CHVerse Seed Palette presets and backward-compatible ID normalization.
+- **Background Auto-Update Engine (`ChverseBackgroundWorker.kt`, `src/lib/pwaSync.ts`, `vite.config.ts`, `.github/dependabot.yml`)**:
+  - Added WorkManager 6-hour periodic background Release APK preloading (`ChverseBackgroundWorker`) + idle in-app `requestIdleCallback` silent Release APK caching (`preloadReleaseApkSilently`) so verified release updates install instantaneously.
+  - Enabled PWA `autoUpdate` Service Worker (`skipWaiting()` + `clients.claim()`) for Web & AI Studio Preview (`vite-plugin-pwa`) plus weekly Dependabot alerts across npm, Gradle, and GitHub Actions.
+- **Zero-Lag 60/120Hz Optimization & Web Workers (`HomeView.tsx`, `src/workers/chvaiCompute.worker.ts`, `src/lib/workerBridge.ts`, `MainActivity.kt`, `baseline-prof.txt`, `gradle.properties`)**:
+  - Added `@tanstack/react-virtual` window virtualization on the airdrop catalog, offloaded ABI selector checks & BIP-39 Wallet Architect derivation to a dedicated Web Worker, enabled `React.lazy` chunk splitting + `content-visibility: auto`, turned on R8 Full Mode + hardware WebView layer (`View.LAYER_TYPE_HARDWARE`), and added ART `baseline-prof.txt`.
+- **Android 17 Peripherals & Multitasking (`ChverseUpdaterPlugin.kt`, `AndroidManifest.xml`, `AppShell.tsx`, `ChvAiView.tsx`)**:
+  - Added Live Updates status alerts (`chverse_live_alerts` channel), Interactive PiP Monitor (`supportsPictureInPicture="true"`), Continue-On / Handoff share chooser, and physical keyboard shortcuts (`Alt+1..4`, `Alt+S`, `Alt+M`, `Escape`).
+
+### Changed & Fixed
+- **Settings Screen Restyle (`SecondaryViews.tsx`, `AppearanceVisualPicker.tsx`)**:
+  - Redesigned **Settings** with `Appearance & Material You` grouped card, 3-phone `System | Light | Dark` visual picker + `AMOLED Pure Black (#000)` switch, Dynamic Color mascot row, 2-column 11-preset palette swatch grid, Material 3 switches across all alert/security/workspace rows, and a centered rose `Reset Data` pill button.
+- **Smooth Bottom Navbar (`AppShell.tsx`)**:
+  - Eliminated layout-thrashing Framer Motion `layout` and `width: 0 -> 'auto'` animations on mobile floating navigation bars, replacing them with GPU-composited `transform: translate3d(...)` pill transitions and `backdrop-blur-md` glassmorphism for stutter-free 60/120Hz tab switching.
+
+---
+
 ## [0.1.1-beta] (Build `9`) — 2026-12-12
 
 ### Fixed

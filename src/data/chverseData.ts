@@ -195,7 +195,7 @@ export interface ReleaseUpdateInfo {
   source: 'github-releases' | 'local-baseline';
 }
 
-export const APP_VERSION = '0.1.1-beta';
+export const APP_VERSION = '0.1.2-beta';
 export const APP_OWNER = 'itsmeferry';
 export const APP_GITHUB_URL = 'https://github.com/itsmeferry/chverse-drops';
 export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
@@ -206,10 +206,10 @@ export const APP_DESCRIPTION_FULL =
   'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops V2 memadukan bahasa desain Material You adaptif (System, Light, Dark, AMOLED) dengan arsitektur Hybrid Capacitor Android serta orkestrasi 8 Agen AI CHVAi. Pembuatan dan backup wallet berjalan 100% non-custodial di sisi klien (PBKDF2 + AES-GCM), tanpa pernah mengirim seed phrase atau private key ke server.';
 
 export const DEFAULT_VERSION_CHANGELOG: string[] = [
-  'In-App Release APK OTA Updater: mengunduh & memasang Release APK resmi langsung di dalam aplikasi (mengecualikan apk debug & tanpa redirect browser).',
-  'Perbaikan Login APK Release (Create New Wallet, Import, Connect, & Dev Login) dengan mesin on-device fallback agar bebas error Failed to fetch.',
-  'Konfigurasi Server API dinamis di halaman login & Settings + uji koneksi /api/health real-time.',
-  'Adaptasi perangkat otomatis: dynamic viewport (dvh), floating navbar pintar saat keyboard aktif, safe-area penuh, serta layout responsif dari ponsel kompak hingga desktop.',
+  'Desain Settings Material 3 Expressive baru: picker 3-ponsel System/Light/Dark + AMOLED Pure Black (#000), Material You Dynamic Color, grid 11 palet CHVerse, dan tombol Reset Data terpusat.',
+  'Bottom Navbar super mulus 60/120Hz tanpa animasi layout patah-patah + virtualisasi feed (@tanstack/react-virtual) & Web Worker untuk audit ABI/dompet bebas jank.',
+  'Mesin Auto-Update senyap (Silent GitHub Release preload + WorkManager 6-jam + Service Worker PWA autoUpdate) serta sinkronisasi Dynamic Color Android 12–17.',
+  'Peripheral & multitasking penuh: Live Updates status snapshot/CHV-Shield, Interactive PiP monitor, Continue-On/Handoff share, dan shortcut keyboard (Alt+1..4, Alt+S, Alt+M).',
 ];
 
 interface ParsedChverseVersion {

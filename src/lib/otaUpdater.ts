@@ -5,6 +5,7 @@ import {
   ReleaseUpdateInfo,
   validateExternalUrl,
 } from '../data/chverseData';
+import { NativeDynamicPalette } from '../theme/materialYou';
 import { isNativeCapacitor } from './capacitorBridge';
 
 export type OtaDownloadStage =
@@ -34,8 +35,26 @@ export interface NativeAppInfo {
 interface ChverseUpdaterPlugin {
   getAppInfo(): Promise<NativeAppInfo>;
   checkForUpdate(): Promise<ReleaseUpdateInfo>;
-  downloadAndInstall(options: { url: string; fileName: string }): Promise<{
+  getDynamicSystemPalette(): Promise<NativeDynamicPalette>;
+  postLiveUpdateAlert(options: {
+    title: string;
+    message: string;
+    statusTag?: string;
+    severity?: 'info' | 'warning' | 'critical';
+  }): Promise<{ posted: boolean }>;
+  enterMonitorPip(): Promise<{ entered: boolean }>;
+  handoffContinueUrl(options: {
+    url: string;
+    title?: string;
+    note?: string;
+  }): Promise<{ shared: boolean }>;
+  downloadAndInstall(options: {
+    url: string;
+    fileName: string;
+    silentPreload?: boolean;
+  }): Promise<{
     startedInstaller: boolean;
+    preloaded?: boolean;
     permissionRequested?: boolean;
     filePath?: string;
   }>;
@@ -77,10 +96,73 @@ export async function getNativeAppInfo(): Promise<NativeAppInfo> {
   }
   return {
     versionName: APP_VERSION,
-    versionCode: 9,
+    versionCode: 10,
     packageName: APP_PACKAGE_ID,
     isDebug: false,
   };
+}
+
+export async function getNativeDynamicSystemPalette(): Promise<NativeDynamicPalette | null> {
+  if (!isNativeCapacitor()) return null;
+  try {
+    const res = await ChverseUpdater.getDynamicSystemPalette();
+    return res?.supported ? res : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function postNativeLiveUpdateAlert(options: {
+  title: string;
+  message: string;
+  statusTag?: string;
+  severity?: 'info' | 'warning' | 'critical';
+}): Promise<boolean> {
+  if (!isNativeCapacitor()) return false;
+  try {
+    const res = await ChverseUpdater.postLiveUpdateAlert(options);
+    return Boolean(res?.posted);
+  } catch {
+    return false;
+  }
+}
+
+export async function enterNativeMonitorPip(): Promise<boolean> {
+  if (!isNativeCapacitor()) return false;
+  try {
+    const res = await ChverseUpdater.enterMonitorPip();
+    return Boolean(res?.entered);
+  } catch {
+    return false;
+  }
+}
+
+export async function handoffContinueUrl(options: {
+  url: string;
+  title?: string;
+  note?: string;
+}): Promise<boolean> {
+  if (isNativeCapacitor()) {
+    try {
+      const res = await ChverseUpdater.handoffContinueUrl(options);
+      return Boolean(res?.shared);
+    } catch {
+      // Fallback below
+    }
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({
+        title: options.title || 'CHVerse Drops Handoff',
+        text: options.note || '',
+        url: options.url,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 export async function checkNativeOtaUpdate(): Promise<ReleaseUpdateInfo | null> {
@@ -98,6 +180,27 @@ export async function checkNativeOtaUpdate(): Promise<ReleaseUpdateInfo | null> 
     return res;
   } catch {
     return null;
+  }
+}
+
+export async function preloadReleaseApkSilently(
+  downloadUrl: string,
+  fileName: string,
+): Promise<boolean> {
+  if (!isNativeCapacitor()) return false;
+  const check = validateExternalUrl(downloadUrl);
+  if (!check.valid || !check.isHttps || fileName.toLowerCase().includes('debug')) {
+    return false;
+  }
+  try {
+    const res = await ChverseUpdater.downloadAndInstall({
+      url: downloadUrl,
+      fileName,
+      silentPreload: true,
+    });
+    return Boolean(res?.preloaded || res?.filePath);
+  } catch {
+    return false;
   }
 }
 
@@ -154,6 +257,7 @@ export async function downloadAndInstallReleaseApk(
       const result = await ChverseUpdater.downloadAndInstall({
         url: downloadUrl,
         fileName: safeName,
+        silentPreload: false,
       });
 
       if (result.startedInstaller) {

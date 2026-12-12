@@ -54,6 +54,7 @@ import {
   MOBILE_WALLET_DEEPLINKS,
   unlockSavedKeystore,
 } from '../lib/walletCrypto';
+import { generateWalletInWorker } from '../lib/workerBridge';
 import { DynamicMascot } from './DynamicMascot';
 
 interface WalletAuthGateProps {
@@ -699,11 +700,13 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        setDraftWallet(generateInAppWallet());
-                        setSelectedChipWords([]);
+                        void generateWalletInWorker().then((w) => {
+                          setDraftWallet(w);
+                          setSelectedChipWords([]);
+                        });
                       }}
-                      title="Generate alamat baru"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
+                      title="Generate alamat baru (Web Worker)"
+                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border"
                       style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                     >
                       <RotateCcw className="h-4 w-4" />

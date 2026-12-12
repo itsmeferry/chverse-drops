@@ -101,20 +101,46 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { current: tier } = computeHunterTier(totalXp);
   const device = useDeviceProfile();
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onSetDrawerOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen, onSetDrawerOpen]);
-
   const handleNavClick = (dest: NavDestination) => {
     void triggerLightHaptic();
     onNavigate(dest);
     onSetDrawerOpen(false);
   };
+
+  // Physical Keyboard & Desktop Windowing Shortcuts (Alt+1..4, Alt+S, Alt+M, Escape)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && drawerOpen) {
+        onSetDrawerOpen(false);
+        return;
+      }
+      if (!e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === '1') {
+        e.preventDefault();
+        handleNavClick('home');
+      } else if (key === '2') {
+        e.preventDefault();
+        handleNavClick('chvai');
+      } else if (key === '3') {
+        e.preventDefault();
+        handleNavClick('work');
+      } else if (key === '4') {
+        e.preventDefault();
+        handleNavClick('hub');
+      } else if (key === 's') {
+        e.preventDefault();
+        handleNavClick('settings');
+      } else if (key === 'm') {
+        e.preventDefault();
+        onSetDrawerOpen(!drawerOpen);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const activePrimaryIndex = PRIMARY_TABS.findIndex((t) => t.id === activeDest);
 
   return (
     <div
@@ -126,11 +152,12 @@ export const AppShell: React.FC<AppShellProps> = ({
     >
       {/* Android 17 Material You Top App Bar */}
       <header
-        className="chverse-safe-top sticky top-0 z-30 border-b backdrop-blur-xl transition-colors duration-200"
+        className="chverse-safe-top sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-200"
         style={{
           backgroundColor:
-            'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 92%, transparent)',
+            'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent)',
           borderColor: 'var(--md-sys-color-outline-variant)',
+          transform: 'translateZ(0)',
         }}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
@@ -143,7 +170,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onSetDrawerOpen(true);
               }}
               aria-label="Buka menu navigasi"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -151,11 +178,12 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => handleNavClick('home')}
-              className="font-display flex min-h-[40px] min-w-0 items-center gap-2 text-left text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
+              className="font-display flex min-h-[40px] min-w-0 cursor-pointer items-center gap-2 text-left text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
             >
               <img
                 src="/chverse_launcher_master.png"
                 alt="CHVerse Drops"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="h-8 w-8 shrink-0 rounded-xl object-cover shadow-xs"
               />
@@ -164,7 +192,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
 
           {/* Desktop 4-Tab Nav Links */}
-          <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-5 lg:flex" aria-label="Primary navigation">
             {PRIMARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeDest === tab.id;
@@ -173,11 +201,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => handleNavClick(tab.id)}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition-all"
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors"
                   style={{
-                    backgroundColor: isActive
-                      ? 'var(--md-sys-color-primary)'
-                      : 'transparent',
+                    backgroundColor: isActive ? 'var(--md-sys-color-primary)' : 'transparent',
                     color: isActive
                       ? 'var(--md-sys-color-on-primary)'
                       : 'var(--md-sys-color-on-surface-variant)',
@@ -205,12 +231,12 @@ export const AppShell: React.FC<AppShellProps> = ({
             })}
           </nav>
 
-          {/* Right: Notification Bell + Profile Avatar */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Right: Wallet chip + Bell + Settings quick icon + Avatar */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => handleNavClick('hub')}
-              className="hidden min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-semibold transition-colors hover:bg-black/5 sm:inline-flex dark:hover:bg-white/10"
+              className="hidden min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-semibold transition-colors hover:bg-black/5 sm:inline-flex dark:hover:bg-white/10"
               style={{
                 backgroundColor: 'var(--md-sys-color-surface-container-low)',
                 borderColor: 'var(--md-sys-color-outline-variant)',
@@ -226,7 +252,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => handleNavClick('notifications')}
               aria-label="Notifications"
-              className="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              className="relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
             >
               <Bell className="h-5 w-5" />
               {totalAlerts > 0 && (
@@ -246,7 +272,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => handleNavClick('profile')}
               aria-label="Buka Profile"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
+              className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
             >
               <ProfileMascotAvatar
                 sizeClass="h-9 w-9"
@@ -266,7 +292,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.16 }}
               onClick={() => onSetDrawerOpen(false)}
               className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
             />
@@ -275,7 +301,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 38 }}
               aria-label="App navigation drawer"
               className="chverse-safe-top chverse-safe-bottom relative z-10 flex h-full w-[min(86vw,330px)] flex-col overflow-y-auto border-r p-4 shadow-2xl"
               style={{
@@ -289,6 +315,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <img
                     src="/chverse_launcher_master.png"
                     alt="CHVerse Drops"
+                    decoding="async"
                     className="h-8 w-8 rounded-xl object-cover"
                   />
                   <div>
@@ -296,7 +323,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       CHVerse Drops
                     </div>
                     <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                      Material You Navigation
+                      Android 17 Material You
                     </div>
                   </div>
                 </div>
@@ -304,7 +331,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => onSetDrawerOpen(false)}
                   aria-label="Tutup drawer"
-                  className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -314,7 +341,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavClick('profile')}
-                className="flex w-full items-center gap-3 rounded-3xl border p-3.5 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                className="flex w-full cursor-pointer items-center gap-3 rounded-3xl border p-3.5 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
                 style={{
                   backgroundColor: 'var(--md-sys-color-primary-container)',
                   borderColor: 'color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent)',
@@ -358,7 +385,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         key={tab.id}
                         type="button"
                         onClick={() => handleNavClick(tab.id)}
-                        className="flex min-h-[44px] w-full items-center justify-between rounded-full px-3.5 text-sm font-semibold transition-colors"
+                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-full px-3.5 text-sm font-semibold transition-colors"
                         style={{
                           backgroundColor: active
                             ? 'var(--md-sys-color-primary)'
@@ -400,7 +427,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => handleNavClick(item.id)}
-                        className="flex min-h-[44px] w-full items-center justify-between rounded-2xl px-3.5 py-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-2xl px-3.5 py-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                         style={{
                           backgroundColor: active
                             ? 'var(--md-sys-color-primary-container)'
@@ -451,7 +478,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         key={m}
                         type="button"
                         onClick={() => onChangeThemeMode(m)}
-                        className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase transition-colors"
+                        className="cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold uppercase transition-colors"
                         style={{
                           backgroundColor:
                             themeMode === m ? 'var(--md-sys-color-primary)' : 'transparent',
@@ -483,7 +510,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         onClick={() => onSelectSeed(preset.id, preset.hex)}
                         title={preset.name}
                         aria-label={`Pilih tema ${preset.name}`}
-                        className={`h-7 w-7 rounded-full border-2 transition-transform ${
+                        className={`h-6 w-6 cursor-pointer rounded-lg border-2 transition-transform ${
                           active ? 'scale-110 ring-2 ring-[var(--md-sys-color-primary)] ring-offset-1' : ''
                         }`}
                         style={{
@@ -503,7 +530,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   onSetDrawerOpen(false);
                   onOpenDevConsole();
                 }}
-                className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                className="mt-4 flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                 style={{
                   backgroundColor: 'var(--md-sys-color-surface-container-low)',
                   borderColor: 'var(--md-sys-color-outline-variant)',
@@ -542,7 +569,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       key={tab.id}
                       type="button"
                       onClick={() => handleNavClick(tab.id)}
-                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-full px-3.5 py-2 text-left text-sm font-semibold transition-colors"
+                      className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-full px-3.5 py-2 text-left text-sm font-semibold transition-colors"
                       style={{
                         backgroundColor: isActive
                           ? 'var(--md-sys-color-primary-container)'
@@ -583,7 +610,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       key={link.id}
                       type="button"
                       onClick={() => handleNavClick(link.id)}
-                      className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-full px-3.5 py-1.5 text-left text-xs font-semibold transition-colors"
+                      className="flex min-h-[40px] w-full cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-1.5 text-left text-xs font-semibold transition-colors"
                       style={{
                         backgroundColor: isActive
                           ? 'var(--md-sys-color-primary-container)'
@@ -606,6 +633,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                   );
                 })}
               </div>
+
+              <div
+                className="mt-3 border-t px-3 pt-2.5 text-[10px] text-[var(--md-sys-color-on-surface-variant)]"
+                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+              >
+                Shortcuts: Alt+1..4 tabs · Alt+S settings
+              </div>
             </div>
           </div>
         </aside>
@@ -614,58 +648,74 @@ export const AppShell: React.FC<AppShellProps> = ({
         <main className="min-w-0 lg:col-span-9">{children}</main>
       </div>
 
-      {/* Compact Dynamic Floating Bottom Navbar (Mobile & Tablet, auto-hidden on soft keyboard) */}
+      {/* Zero-Lag 60/120Hz GPU-Composited Bottom Floating Capsule Bar (Mobile & Tablet) */}
       {!device.isKeyboardOpen && (
-        <div className="chverse-safe-bottom-nav pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3 sm:px-4 lg:hidden">
+        <div
+          className="chverse-safe-bottom-nav pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3 sm:px-4 lg:hidden"
+          style={{
+            transform: 'translate3d(0, 0, 0)',
+            contain: 'layout style',
+          }}
+        >
           <nav
-            aria-label="Mobile dynamic navigation"
-            className="pointer-events-auto inline-flex items-center gap-1 rounded-full border p-1.5 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.28)] backdrop-blur-xl"
+            aria-label="Mobile navigation"
+            className="pointer-events-auto relative grid w-full max-w-[360px] grid-cols-4 items-center rounded-full border p-1.5 shadow-[0_12px_28px_-8px_rgba(15,23,42,0.28)] backdrop-blur-md"
             style={{
               backgroundColor:
-                'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent)',
+                'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 96%, transparent)',
               borderColor: 'var(--md-sys-color-outline-variant)',
+              willChange: 'transform',
             }}
           >
+            {/* Pure GPU-Composited Sliding Indicator Pill (zero width/padding reflow) */}
+            {activePrimaryIndex >= 0 && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] rounded-full transition-transform duration-200 ease-out"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-primary)',
+                  transform: `translate3d(${activePrimaryIndex * 100}%, 0, 0)`,
+                  willChange: 'transform',
+                }}
+              />
+            )}
+
             {PRIMARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeDest === tab.id;
               return (
-                <motion.button
+                <button
                   key={tab.id}
-                  layout
                   type="button"
                   onClick={() => handleNavClick(tab.id)}
                   aria-label={tab.label}
                   aria-current={isActive ? 'page' : undefined}
-                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                  className="relative flex min-h-[46px] items-center justify-center gap-2 rounded-full transition-colors active:scale-95"
+                  className="relative z-10 flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-colors duration-150 active:scale-[0.96]"
                   style={{
-                    paddingLeft: isActive ? (device.isCompact ? '13px' : '16px') : device.isCompact ? '11px' : '13px',
-                    paddingRight: isActive ? (device.isCompact ? '13px' : '16px') : device.isCompact ? '11px' : '13px',
-                    backgroundColor: isActive ? 'var(--md-sys-color-primary)' : 'transparent',
                     color: isActive
                       ? 'var(--md-sys-color-on-primary)'
                       : 'var(--md-sys-color-on-surface-variant)',
                   }}
                 >
-                  <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
-                  {isActive && (
-                    <motion.span
-                      initial={{ opacity: 0, width: 0 }}
-                      animate={{ opacity: 1, width: 'auto' }}
-                      exit={{ opacity: 0, width: 0 }}
-                      className="overflow-hidden whitespace-nowrap text-xs font-bold tracking-tight"
-                    >
-                      {tab.label}
-                    </motion.span>
-                  )}
+                  <Icon
+                    className="h-[19px] w-[19px] shrink-0"
+                    strokeWidth={isActive ? 2.3 : 1.85}
+                  />
+                  <span
+                    className={`truncate text-[10px] leading-none tracking-tight ${
+                      isActive ? 'font-bold' : 'font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </span>
+
                   {tab.id === 'work' && unreadReminders > 0 && !isActive && (
                     <span
-                      className="absolute right-2.5 top-2 h-2 w-2 rounded-full"
+                      className="absolute right-3.5 top-2 h-2 w-2 rounded-full"
                       style={{ backgroundColor: 'var(--md-sys-color-primary)' }}
                     />
                   )}
-                </motion.button>
+                </button>
               );
             })}
           </nav>

@@ -1,7 +1,9 @@
 package com.chversedrops.fsw.data.update
 
+import android.content.Intent
 import androidx.activity.result.ActivityResult
 import com.chversedrops.fsw.BuildConfig
+import com.chversedrops.fsw.MainActivity
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -43,6 +45,73 @@ class ChverseUpdaterPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getDynamicSystemPalette(call: PluginCall) {
+        val palette = ChverseUpdateManager.extractDynamicPaletteHexMap(context)
+        val payload = JSObject()
+        palette.forEach { (k, v) -> payload.put(k, v) }
+        call.resolve(payload)
+    }
+
+    @PluginMethod
+    fun postLiveUpdateAlert(call: PluginCall) {
+        val title = call.getString("title")?.trim().orEmpty()
+        val message = call.getString("message")?.trim().orEmpty()
+        val statusTag = call.getString("statusTag")?.trim()
+        val severity = call.getString("severity")?.trim() ?: "info"
+
+        if (message.isBlank()) {
+            call.resolve(JSObject().apply { put("posted", false) })
+            return
+        }
+
+        val posted = ChverseUpdateManager.postLiveUpdateNotification(
+            context = context,
+            title = title,
+            message = message,
+            statusTag = statusTag,
+            severity = severity,
+        )
+        call.resolve(JSObject().apply { put("posted", posted) })
+    }
+
+    @PluginMethod
+    fun enterMonitorPip(call: PluginCall) {
+        pluginScope.launch(Dispatchers.Main) {
+            val entered = (activity as? MainActivity)?.enterMonitorPipMode() ?: false
+            call.resolve(JSObject().apply { put("entered", entered) })
+        }
+    }
+
+    @PluginMethod
+    fun handoffContinueUrl(call: PluginCall) {
+        val url = call.getString("url")?.trim().orEmpty()
+        val title = call.getString("title")?.trim().orEmpty().ifBlank { "CHVerse Drops Handoff" }
+        val note = call.getString("note")?.trim().orEmpty()
+
+        if (!url.startsWith("https://")) {
+            call.reject("Handoff URL wajib HTTPS.")
+            return
+        }
+
+        pluginScope.launch(Dispatchers.Main) {
+            val shareText = if (note.isNotBlank()) "$title\n$note\n$url" else "$title\n$url"
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            val chooser = Intent.createChooser(sendIntent, "Continue On / Handoff").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val shared = runCatching {
+                context.startActivity(chooser)
+                true
+            }.getOrDefault(false)
+            call.resolve(JSObject().apply { put("shared", shared) })
+        }
+    }
+
+    @PluginMethod
     fun checkForUpdate(call: PluginCall) {
         pluginScope.launch {
             val info = ChverseUpdateManager.checkLatestRelease()
@@ -72,6 +141,7 @@ class ChverseUpdaterPlugin : Plugin() {
         val url = call.getString("url")?.trim().orEmpty()
         val fileName = call.getString("fileName")?.trim()
             ?.takeIf { it.isNotBlank() } ?: "chverse-drops-release.apk"
+        val silentPreload = call.getBoolean("silentPreload") ?: false
 
         if (!url.startsWith("https://")) {
             call.reject("URL APK wajib menggunakan HTTPS.")
@@ -82,27 +152,37 @@ class ChverseUpdaterPlugin : Plugin() {
             return
         }
 
-        // Reuse valid downloaded APK if user is retrying right after granting install permission
-        val existingPending = pendingApkFile
-        if (existingPending != null &&
-            existingPending.exists() &&
-            existingPending.name.contains(fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")) &&
-            ChverseUpdateManager.canInstallPackages(context)
-        ) {
+        // Reuse valid preloaded/pending APK immediately if user tapped Install
+        val cachedValidFile = ChverseUpdateManager.findCachedApkFile(context, fileName)
+        if (silentPreload && cachedValidFile != null) {
+            call.resolve(
+                JSObject().apply {
+                    put("startedInstaller", false)
+                    put("preloaded", true)
+                    put("filePath", cachedValidFile.absolutePath)
+                },
+            )
+            return
+        }
+
+        val readyFile = cachedValidFile ?: pendingApkFile?.takeIf {
+            it.exists() && it.name.contains(fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_"))
+        }
+        if (!silentPreload && readyFile != null && ChverseUpdateManager.canInstallPackages(context)) {
             pluginScope.launch(Dispatchers.Main) {
                 emitProgress(
                     stage = "installing",
                     progress = 100,
-                    downloadedBytes = existingPending.length(),
-                    totalBytes = existingPending.length(),
+                    downloadedBytes = readyFile.length(),
+                    totalBytes = readyFile.length(),
                     message = "Membuka pemasang paket Android...",
                 )
-                ChverseUpdateManager.launchApkInstaller(context, existingPending)
+                ChverseUpdateManager.launchApkInstaller(context, readyFile)
                 pendingApkFile = null
                 call.resolve(
                     JSObject().apply {
                         put("startedInstaller", true)
-                        put("filePath", existingPending.absolutePath)
+                        put("filePath", readyFile.absolutePath)
                     },
                 )
             }
@@ -110,44 +190,62 @@ class ChverseUpdaterPlugin : Plugin() {
         }
 
         pluginScope.launch {
-            emitProgress(
-                stage = "downloading",
-                progress = 0,
-                downloadedBytes = 0L,
-                totalBytes = 0L,
-                message = "Mengunduh $fileName...",
-            )
+            if (!silentPreload) {
+                emitProgress(
+                    stage = "downloading",
+                    progress = 0,
+                    downloadedBytes = 0L,
+                    totalBytes = 0L,
+                    message = "Mengunduh $fileName...",
+                )
+            }
 
             val downloadResult = ChverseUpdateManager.downloadApkFile(
                 context = context,
                 downloadUrl = url,
                 fileName = fileName,
                 onProgress = { pct, downloaded, total ->
-                    emitProgress(
-                        stage = "downloading",
-                        progress = pct,
-                        downloadedBytes = downloaded,
-                        totalBytes = total,
-                        message = if (total > 0L) {
-                            "Mengunduh Release APK ($pct%)..."
-                        } else {
-                            "Mengunduh Release APK..."
-                        },
-                    )
+                    if (!silentPreload) {
+                        emitProgress(
+                            stage = "downloading",
+                            progress = pct,
+                            downloadedBytes = downloaded,
+                            totalBytes = total,
+                            message = if (total > 0L) {
+                                "Mengunduh Release APK ($pct%)..."
+                            } else {
+                                "Mengunduh Release APK..."
+                            },
+                        )
+                    }
                 },
             )
 
             downloadResult.onFailure { err ->
                 val message = err.message ?: "Gagal mengunduh Release APK."
-                emitProgress(
-                    stage = "error",
-                    progress = 0,
-                    downloadedBytes = 0L,
-                    totalBytes = 0L,
-                    message = message,
-                )
+                if (!silentPreload) {
+                    emitProgress(
+                        stage = "error",
+                        progress = 0,
+                        downloadedBytes = 0L,
+                        totalBytes = 0L,
+                        message = message,
+                    )
+                }
                 call.reject(message)
             }.onSuccess { apkFile ->
+                if (silentPreload) {
+                    pendingApkFile = apkFile
+                    call.resolve(
+                        JSObject().apply {
+                            put("startedInstaller", false)
+                            put("preloaded", true)
+                            put("filePath", apkFile.absolutePath)
+                        },
+                    )
+                    return@onSuccess
+                }
+
                 emitProgress(
                     stage = "verifying",
                     progress = 100,

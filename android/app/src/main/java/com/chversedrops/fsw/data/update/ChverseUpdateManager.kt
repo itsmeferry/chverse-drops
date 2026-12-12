@@ -47,9 +47,9 @@ data class ApkUpdateInfo(
 )
 
 private val DEFAULT_CHANGELOG = listOf(
-    "OTA updater mengunduh dan memasang Release APK langsung di dalam aplikasi tanpa mengalihkan ke browser atau paket debug.",
-    "Perbaikan akses login wallet & Developer Console di APK Release dengan mesin on-device fallback agar bebas error Failed to fetch.",
-    "Antarmuka Material You adaptif dengan deteksi ukuran layar, notch/safe-area, keyboard, dan endpoint Server API yang dapat dikonfigurasi.",
+    "Desain Settings Material 3 Expressive baru, 11 varian palet CHVerse, dan sinkronisasi Android Dynamic Color wallpaper real-time.",
+    "Bottom Navbar super responsif 60/120Hz tanpa lag, daftar airdrop tervirtualisasi, dan Web Worker untuk audit ABI & dompet.",
+    "Silent Background OTA & WorkManager radar otomatis + Service Worker autoUpdate PWA & dukungan Interactive PiP/Handoff.",
 )
 
 private fun formatNowLabel(): String =
@@ -63,8 +63,10 @@ private fun formatNowIso(): String =
 object ChverseUpdateManager {
 
     const val CHANNEL_ID = "chverse_app_updates"
+    const val LIVE_ALERTS_CHANNEL_ID = "chverse_live_alerts"
     const val EXTRA_OPEN_UPDATER = "extra_open_updater"
     private const val UPDATE_NOTIFICATION_ID = 17001
+    private const val LIVE_ALERT_NOTIFICATION_ID = 17002
     private const val MAX_HTTPS_REDIRECTS = 6
     private const val MIN_VALID_APK_BYTES = 100_000L
 
@@ -72,8 +74,7 @@ object ChverseUpdateManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
-            val existing = manager.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
                     "CHVerse APK Updates",
@@ -82,6 +83,16 @@ object ChverseUpdateManager {
                     description = "Real-time notifications when a newer signed Release APK is available."
                 }
                 manager.createNotificationChannel(channel)
+            }
+            if (manager.getNotificationChannel(LIVE_ALERTS_CHANNEL_ID) == null) {
+                val liveChannel = NotificationChannel(
+                    LIVE_ALERTS_CHANNEL_ID,
+                    "CHV-Track & Shield Live Updates",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = "Live status alerts for snapshot deadlines, STALE data, and CHV-Shield risks."
+                }
+                manager.createNotificationChannel(liveChannel)
             }
         }
     }
@@ -120,6 +131,98 @@ object ChverseUpdateManager {
         runCatching {
             NotificationManagerCompat.from(context).notify(UPDATE_NOTIFICATION_ID, notification)
         }
+    }
+
+    fun postLiveUpdateNotification(
+        context: Context,
+        title: String,
+        message: String,
+        statusTag: String? = null,
+        severity: String = "info",
+    ): Boolean {
+        ensureNotificationChannel(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) return false
+        }
+
+        val tapIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            LIVE_ALERT_NOTIFICATION_ID,
+            tapIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val semanticColor = when (severity.lowercase(Locale.ROOT)) {
+            "critical" -> 0xFFEF4444.toInt()
+            "warning" -> 0xFFF59E0B.toInt()
+            else -> 0xFF0284C7.toInt()
+        }
+
+        val builder = NotificationCompat.Builder(context, LIVE_ALERTS_CHANNEL_ID)
+            .setSmallIcon(R.drawable.chverse_foreground)
+            .setContentTitle(title.ifBlank { "CHVerse Drops Live Monitor" })
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setColor(semanticColor)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+
+        if (!statusTag.isNullOrBlank()) {
+            builder.setSubText(statusTag)
+        }
+
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(LIVE_ALERT_NOTIFICATION_ID, builder.build())
+            true
+        }.getOrDefault(false)
+    }
+
+    fun extractDynamicPaletteHexMap(context: Context): Map<String, Any> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return mapOf("supported" to false)
+        }
+        return runCatching {
+            val primaryColor = ContextCompat.getColor(context, android.R.color.system_accent1_600)
+            val secondaryColor = ContextCompat.getColor(context, android.R.color.system_accent2_500)
+            val containerLightColor = ContextCompat.getColor(context, android.R.color.system_accent1_100)
+            val containerDarkColor = ContextCompat.getColor(context, android.R.color.system_accent1_800)
+
+            fun toHex(color: Int): String = String.format(Locale.US, "#%06X", 0xFFFFFF and color)
+
+            val primaryHex = toHex(primaryColor)
+            mapOf(
+                "supported" to true,
+                "seedHex" to primaryHex,
+                "accentPrimaryHex" to primaryHex,
+                "accentSecondaryHex" to toHex(secondaryColor),
+                "containerLightHex" to toHex(containerLightColor),
+                "containerDarkHex" to toHex(containerDarkColor),
+                "sourceLabel" to "Android ${Build.VERSION.RELEASE} Material You Wallpaper",
+            )
+        }.getOrElse {
+            mapOf("supported" to false)
+        }
+    }
+
+    fun findCachedApkFile(context: Context, fileName: String): File? {
+        val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            .ifBlank { "chverse-drops-release.apk" }
+        val file = File(File(context.cacheDir, "updates"), safeFileName)
+        if (!file.exists() || file.length() < MIN_VALID_APK_BYTES) return null
+        val header = ByteArray(2)
+        val headerRead = runCatching { FileInputStream(file).use { it.read(header) } }.getOrDefault(0)
+        if (headerRead < 2 || header[0] != 0x50.toByte() || header[1] != 0x4B.toByte()) {
+            return null
+        }
+        return file
     }
 
     suspend fun checkLatestRelease(): ApkUpdateInfo = withContext(Dispatchers.IO) {

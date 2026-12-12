@@ -11,56 +11,120 @@ export interface SeedPreset {
   subtitle: string;
 }
 
+export interface NativeDynamicPalette {
+  supported: boolean;
+  seedHex: string;
+  accentPrimaryHex: string;
+  accentSecondaryHex: string;
+  containerLightHex?: string;
+  containerDarkHex?: string;
+  sourceLabel?: string;
+}
+
+/**
+ * 11 curated Material You Expressive presets for CHVerse Drops.
+ * Top 7 match the canonical CHVerse Seed Palette grid; 4 extended accents complete all 11 variants.
+ */
 export const CHVERSE_SEED_PRESETS: SeedPreset[] = [
   {
-    id: 'lime',
-    name: 'Lime / Volt',
-    hex: '#65A30D',
-    accentHex: '#BEF264',
-    launcherImg: '/reference/preview/chverse_green_launcher.png',
-    subtitle: 'Android 17 Expressive Volt & Electric Lime',
+    id: 'aqua_mint',
+    name: 'Aqua Mint',
+    hex: '#0284C7',
+    accentHex: '#00D8FF',
+    launcherImg: '/chverse_launcher_master.png',
+    subtitle: 'Official CHVerse Aqua Mint & Deep Cyan',
   },
   {
-    id: 'emerald',
-    name: 'Emerald',
-    hex: '#059669',
-    accentHex: '#10B981',
-    launcherImg: '/reference/preview/chverse_green_launcher.png',
-    subtitle: 'Botanical Emerald & Mint Surfaces',
+    id: 'indigo_cyan',
+    name: 'Indigo Cyan',
+    hex: '#160F80',
+    accentHex: '#6366F1',
+    launcherImg: '/chverse_launcher_master.png',
+    subtitle: 'Adaptive launcher icon signature',
   },
   {
-    id: 'violet',
-    name: 'Violet',
-    hex: '#6D28D9',
+    id: 'deep_blue',
+    name: 'Deep Blue',
+    hex: '#082670',
+    accentHex: '#3B82F6',
+    subtitle: 'Cobalt Night & Crisp Electric Blue',
+  },
+  {
+    id: 'royal_violet',
+    name: 'Royal Violet',
+    hex: '#2A0C70',
     accentHex: '#A78BFA',
-    launcherImg: '/reference/preview/chverse_purple_launcher.png',
     subtitle: 'Expressive Royal Violet & Lavender',
   },
   {
-    id: 'amber',
-    name: 'Amber',
-    hex: '#D97706',
+    id: 'emerald_teal',
+    name: 'Emerald Teal',
+    hex: '#054241',
+    accentHex: '#10B981',
+    subtitle: 'Deep Mineral Teal & Botanical Mint',
+  },
+  {
+    id: 'berry_rose',
+    name: 'Berry Rose',
+    hex: '#4C124B',
+    accentHex: '#EC4899',
+    subtitle: 'Velvet Plum & Neon Berry',
+  },
+  {
+    id: 'warm_amber',
+    name: 'Warm Amber',
+    hex: '#4E2B0A',
     accentHex: '#F59E0B',
-    launcherImg: '/reference/preview/chverse_amber_launcher.png',
-    subtitle: 'Warm Golden Amber & Bronze',
+    subtitle: 'Warm Bronze & Golden Amber',
   },
   {
-    id: 'cyan',
-    name: 'Cyan',
-    hex: '#0284C7',
-    accentHex: '#00B8D9',
-    launcherImg: '/reference/preview/chverse_cyan_launcher.png',
-    subtitle: 'Official CHVerse Cyan & Deep Sky',
+    id: 'volt_lime',
+    name: 'Volt Lime',
+    hex: '#65A30D',
+    accentHex: '#BEF264',
+    subtitle: 'Android 17 Expressive Volt & Lime',
   },
   {
-    id: 'indigo',
-    name: 'CHVerse Indigo',
-    hex: '#160F80',
-    accentHex: '#6366F1',
-    launcherImg: '/reference/preview/chverse_blue_launcher.png',
-    subtitle: 'Adaptive launcher icon signature',
+    id: 'crimson_ruby',
+    name: 'Crimson Ruby',
+    hex: '#991B1B',
+    accentHex: '#FB7185',
+    subtitle: 'High-Contrast Coral & Ruby Red',
+  },
+  {
+    id: 'steel_ocean',
+    name: 'Steel Ocean',
+    hex: '#0F4C81',
+    accentHex: '#38BDF8',
+    subtitle: 'Nordic Slate & Deep Ocean Mist',
+  },
+  {
+    id: 'obsidian_gold',
+    name: 'Obsidian Gold',
+    hex: '#92400E',
+    accentHex: '#FBBF24',
+    subtitle: 'Burnished Gold & Sovereign Ink',
   },
 ];
+
+const LEGACY_SEED_ID_MAP: Record<string, string> = {
+  cyan: 'aqua_mint',
+  indigo: 'indigo_cyan',
+  lime: 'volt_lime',
+  emerald: 'emerald_teal',
+  violet: 'royal_violet',
+  amber: 'warm_amber',
+};
+
+export function normalizeSeedPreset(seedId: string, fallbackHex?: string): SeedPreset {
+  const mappedId = LEGACY_SEED_ID_MAP[seedId] ?? seedId;
+  const found =
+    CHVERSE_SEED_PRESETS.find((p) => p.id === mappedId) ??
+    CHVERSE_SEED_PRESETS.find(
+      (p) => fallbackHex && p.hex.toLowerCase() === fallbackHex.trim().toLowerCase(),
+    );
+  return found ?? CHVERSE_SEED_PRESETS[0];
+}
 
 interface HslColor {
   h: number;
@@ -160,12 +224,17 @@ export interface MaterialYouTokens {
 }
 
 const PRESET_MASCOT_PALETTES: Record<string, { hood: string; trim: string; glow: string }> = {
-  '#65a30d': { hood: '#1A2E05', trim: '#BEF264', glow: '#84CC16' }, // Lime / Volt
-  '#059669': { hood: '#022C22', trim: '#34D399', glow: '#10B981' }, // Emerald
-  '#6d28d9': { hood: '#2E1065', trim: '#C4B5FD', glow: '#8B5CF6' }, // Violet
-  '#d97706': { hood: '#451A03', trim: '#FCD34D', glow: '#F59E0B' }, // Amber
-  '#0284c7': { hood: '#091F54', trim: '#00D8FF', glow: '#00B8D9' }, // Cyan
-  '#160f80': { hood: '#1E018A', trim: '#7C5CFF', glow: '#6366F1' }, // Indigo
+  '#0284c7': { hood: '#091F54', trim: '#00D8FF', glow: '#00B8D9' },
+  '#160f80': { hood: '#1E018A', trim: '#7C5CFF', glow: '#6366F1' },
+  '#082670': { hood: '#061A4D', trim: '#60A5FA', glow: '#3B82F6' },
+  '#2a0c70': { hood: '#22095E', trim: '#C4B5FD', glow: '#8B5CF6' },
+  '#054241': { hood: '#032B2B', trim: '#2DD4BF', glow: '#14B8A6' },
+  '#4c124b': { hood: '#3A0B39', trim: '#F472B6', glow: '#EC4899' },
+  '#4e2b0a': { hood: '#3B1E06', trim: '#FCD34D', glow: '#F59E0B' },
+  '#65a30d': { hood: '#1A2E05', trim: '#BEF264', glow: '#84CC16' },
+  '#991b1b': { hood: '#450A0A', trim: '#FDA4AF', glow: '#F43F5E' },
+  '#0f4c81': { hood: '#082A49', trim: '#7DD3FC', glow: '#38BDF8' },
+  '#92400e': { hood: '#451A03', trim: '#FDE68A', glow: '#FBBF24' },
 };
 
 function deriveMascotTokens(
@@ -194,24 +263,37 @@ export function generateMaterialYouTokens(
   seedHex: string,
   isDark: boolean,
   isAmoled = false,
+  dynamicPalette?: NativeDynamicPalette | null,
 ): MaterialYouTokens {
-  const { r, g, b } = hexToRgb(seedHex);
+  const effectiveSeed =
+    dynamicPalette?.supported && dynamicPalette.seedHex ? dynamicPalette.seedHex : seedHex;
+  const { r, g, b } = hexToRgb(effectiveSeed);
   const { h, s } = rgbToHsl(r, g, b);
-  const chroma = Math.max(42, Math.min(84, s));
+  const chroma = Math.max(44, Math.min(84, s));
   const neutralSat = Math.min(18, Math.max(6, Math.round(s * 0.16)));
-  const secondaryHue = (h + 152) % 360;
+
+  const secRgb = dynamicPalette?.accentSecondaryHex
+    ? hexToRgb(dynamicPalette.accentSecondaryHex)
+    : null;
+  const secondaryHue = secRgb ? rgbToHsl(secRgb.r, secRgb.g, secRgb.b).h : (h + 152) % 360;
   const tertiaryHue = (h + 44) % 360;
-  const mascot = deriveMascotTokens(seedHex, h, chroma, isDark);
+  const mascot = deriveMascotTokens(effectiveSeed, h, chroma, isDark);
 
   if (!isDark) {
-    const primaryLightness = h >= 42 && h <= 195 ? 36 : 43;
+    const primaryLightness = h >= 42 && h <= 195 ? 36 : 42;
     const lum = relativeLuminance(r, g, b);
     const useWhiteOnPrimary = lum < 0.58 || primaryLightness <= 45;
 
     return {
-      primary: hsl(h, chroma, primaryLightness),
+      primary:
+        dynamicPalette?.supported && dynamicPalette.accentPrimaryHex
+          ? dynamicPalette.accentPrimaryHex
+          : hsl(h, chroma, primaryLightness),
       onPrimary: useWhiteOnPrimary ? '#ffffff' : '#0f172a',
-      primaryContainer: hsl(h, Math.min(88, chroma + 10), 91),
+      primaryContainer:
+        dynamicPalette?.supported && dynamicPalette.containerLightHex
+          ? dynamicPalette.containerLightHex
+          : hsl(h, Math.min(88, chroma + 10), 91),
       onPrimaryContainer: hsl(h, Math.min(90, chroma + 8), 16),
       secondary: hsl(secondaryHue, 58, 34),
       onSecondary: '#ffffff',
@@ -234,9 +316,15 @@ export function generateMaterialYouTokens(
   }
 
   return {
-    primary: hsl(h, Math.min(88, chroma + 10), 70),
+    primary:
+      dynamicPalette?.supported && dynamicPalette.accentPrimaryHex && !isAmoled
+        ? dynamicPalette.accentPrimaryHex
+        : hsl(h, Math.min(86, chroma + 12), 70),
     onPrimary: hsl(h, Math.min(92, chroma + 10), 12),
-    primaryContainer: hsl(h, Math.min(72, chroma), isAmoled ? 18 : 24),
+    primaryContainer:
+      dynamicPalette?.supported && dynamicPalette.containerDarkHex && !isAmoled
+        ? dynamicPalette.containerDarkHex
+        : hsl(h, Math.min(72, chroma), isAmoled ? 18 : 24),
     onPrimaryContainer: hsl(h, 88, 92),
     secondary: hsl(secondaryHue, 56, 68),
     onSecondary: hsl(secondaryHue, 72, 13),
@@ -270,6 +358,7 @@ export function applyMaterialYouTheme(
   seedHex: string,
   mode: ThemeMode,
   shapeDensity: ShapeDensity,
+  dynamicPalette?: NativeDynamicPalette | null,
 ): boolean {
   const isAmoled = mode === 'amoled';
   const isDark = resolveEffectiveDark(mode);
@@ -278,7 +367,7 @@ export function applyMaterialYouTheme(
   root.classList.toggle('dark', isDark);
   root.classList.toggle('amoled', isAmoled);
 
-  const tokens = generateMaterialYouTokens(seedHex, isDark, isAmoled);
+  const tokens = generateMaterialYouTokens(seedHex, isDark, isAmoled, dynamicPalette);
   root.style.setProperty('--md-sys-color-primary', tokens.primary);
   root.style.setProperty('--md-sys-color-on-primary', tokens.onPrimary);
   root.style.setProperty('--md-sys-color-primary-container', tokens.primaryContainer);
@@ -304,7 +393,7 @@ export function applyMaterialYouTheme(
   root.style.setProperty('--md-mascot-glow', tokens.mascotGlow);
 
   const cardRadius =
-    shapeDensity === 'compact' ? '16px' : shapeDensity === 'expressive' ? '28px' : '22px';
+    shapeDensity === 'compact' ? '16px' : shapeDensity === 'expressive' ? '26px' : '22px';
   const pillRadius =
     shapeDensity === 'compact' ? '12px' : shapeDensity === 'expressive' ? '20px' : '16px';
   root.style.setProperty('--md-shape-card', cardRadius);

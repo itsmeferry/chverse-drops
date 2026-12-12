@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,6 +22,7 @@ import {
   WorkEntry,
 } from '../data/chverseData';
 import { triggerLightHaptic } from '../lib/capacitorBridge';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 import { ProjectAvatar } from './ProjectAvatar';
 
 interface HomeViewProps {
@@ -62,6 +64,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<'All' | AirdropCategory>('All');
   const [searchText, setSearchText] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const device = useDeviceProfile();
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
 
   const passedDrops = useMemo(
     () => drops.filter((d) => d.screeningStatus === 'PASSED'),
@@ -82,6 +86,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
     });
   }, [passedDrops, selectedCategory, searchText]);
 
+  const columnCount = device.viewportWidth >= 768 ? 2 : 1;
+  const rowCount = Math.ceil(filteredDrops.length / columnCount);
+
+  const rowVirtualizer = useWindowVirtualizer({
+    count: rowCount,
+    estimateSize: () => 318,
+    overscan: 3,
+    scrollMargin: listContainerRef.current?.offsetTop ?? 0,
+  });
+
   const topPick = useMemo(() => {
     if (passedDrops.length === 0) return null;
     return [...passedDrops].sort((a, b) => b.opportunityScore - a.opportunityScore)[0];
@@ -96,6 +110,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const pct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
     return { activeProjects: works.length, totalTasks, doneTasks, pct };
   }, [works]);
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
 
   return (
     <div className="space-y-5">
@@ -117,7 +133,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             void triggerLightHaptic();
             onTriggerWorker();
           }}
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10"
+          className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10"
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
@@ -189,7 +205,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       `${topPick.name}${topPick.hasDevReferral ? ' (Verified Referral)' : ''}`,
                     )
                   }
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold"
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold"
                   style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -198,7 +214,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onStartTasks(topPick)}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-4 text-xs font-bold shadow-xs"
+                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold shadow-xs"
                   style={{
                     backgroundColor: trackedDropIds.has(topPick.id)
                       ? 'var(--md-sys-color-primary-container)'
@@ -233,7 +249,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               void triggerLightHaptic();
               onNavigateTab('chvai');
             }}
-            className="flex flex-col justify-between border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
+            className="flex cursor-pointer flex-col justify-between border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
@@ -270,7 +286,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               void triggerLightHaptic();
               onNavigateTab('work');
             }}
-            className="flex flex-col justify-between border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
+            className="flex cursor-pointer flex-col justify-between border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
               borderColor: 'var(--md-sys-color-outline-variant)',
@@ -328,7 +344,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 key={category}
                 type="button"
                 onClick={() => setSelectedCategory(category)}
-                className="min-h-[38px] shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
+                className="min-h-[38px] shrink-0 cursor-pointer rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
                 style={{
                   backgroundColor: active
                     ? 'var(--md-sys-color-primary)'
@@ -348,7 +364,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Curated Drops List */}
+      {/* Virtualized 60/120Hz Curated Drops Feed (@tanstack/react-virtual) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Curated Drops</h2>
@@ -372,159 +388,205 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {filteredDrops.map((drop) => {
-              const isTracked = trackedDropIds.has(drop.id);
-              const isExpanded = expandedId === drop.id;
-              const fundingDisplay = drop.totalFunding || 'Undisclosed (Eskalasi Sosial)';
-              const backersDisplay =
-                drop.backers.length > 0 ? drop.backers.join(' · ') : 'Community-Backed Organik';
+          <div
+            ref={listContainerRef}
+            className="relative w-full"
+            style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+          >
+            {virtualRows.map((virtualRow) => {
+              const startIndex = virtualRow.index * columnCount;
+              const rowItems = filteredDrops.slice(startIndex, startIndex + columnCount);
 
               return (
-                <article
-                  key={drop.id}
-                  className="flex flex-col justify-between border p-5 shadow-xs transition-shadow hover:shadow-md"
+                <div
+                  key={virtualRow.key}
+                  data-index={virtualRow.index}
+                  ref={rowVirtualizer.measureElement}
+                  className="absolute left-0 top-0 grid w-full grid-cols-1 gap-4 pb-4 md:grid-cols-2"
                   style={{
-                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                    borderColor: 'var(--md-sys-color-outline-variant)',
-                    borderRadius: 'var(--md-shape-card)',
+                    transform: `translate3d(0, ${
+                      virtualRow.start - rowVirtualizer.options.scrollMargin
+                    }px, 0)`,
                   }}
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <ProjectAvatar projectId={drop.id} name={drop.name} size="md" />
-                        <div className="min-w-0">
-                          <h3 className="font-display truncate text-base font-bold">{drop.name}</h3>
-                          <div className="mt-0.5 truncate text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                            {drop.category} · {drop.chain}
+                  {rowItems.map((drop) => {
+                    const isTracked = trackedDropIds.has(drop.id);
+                    const isExpanded = expandedId === drop.id;
+                    const fundingDisplay =
+                      drop.totalFunding || 'Undisclosed (Eskalasi Sosial)';
+                    const backersDisplay =
+                      drop.backers.length > 0
+                        ? drop.backers.join(' · ')
+                        : 'Community-Backed Organik';
+
+                    return (
+                      <article
+                        key={drop.id}
+                        className="chverse-card-auto flex flex-col justify-between border p-5 shadow-xs transition-shadow hover:shadow-md"
+                        style={{
+                          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                          borderColor: 'var(--md-sys-color-outline-variant)',
+                          borderRadius: 'var(--md-shape-card)',
+                        }}
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <ProjectAvatar
+                                projectId={drop.id}
+                                name={drop.name}
+                                size="md"
+                              />
+                              <div className="min-w-0">
+                                <h3 className="font-display truncate text-base font-bold">
+                                  {drop.name}
+                                </h3>
+                                <div className="mt-0.5 truncate text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                                  {drop.category} · {drop.chain}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="shrink-0 text-right">
+                              <div className="font-mono text-sm font-bold tabular-nums text-[var(--md-sys-color-primary)]">
+                                {drop.opportunityScore}/100
+                              </div>
+                              <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                                Risk {drop.riskScore}/100
+                              </div>
+                            </div>
                           </div>
+
+                          <p className="mt-3 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)] sm:text-sm">
+                            {drop.shortTagline}
+                          </p>
+
+                          <div
+                            className="mt-4 space-y-1.5 border-t pt-3 text-xs"
+                            style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                          >
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[var(--md-sys-color-on-surface-variant)]">
+                                Funding
+                              </span>
+                              <span className="text-right font-semibold">{fundingDisplay}</span>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[var(--md-sys-color-on-surface-variant)]">
+                                Backers
+                              </span>
+                              <span className="max-w-[68%] truncate text-right font-medium">
+                                {backersDisplay}
+                              </span>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[var(--md-sys-color-on-surface-variant)]">
+                                Snapshot
+                              </span>
+                              <span className="text-right font-medium">
+                                {drop.snapshotWindow || 'Pantau Update'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {drop.socialEscalation.triggered && (
+                            <div className="mt-3 flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                              <span>
+                                <strong>Social Escalation Verified:</strong> Organik{' '}
+                                {drop.socialEscalation.organicRatio}% ·{' '}
+                                {drop.socialEscalation.communityActivity}
+                              </span>
+                            </div>
+                          )}
+
+                          {isExpanded && (
+                            <div
+                              className="mt-3 space-y-2 border-t pt-3 text-xs text-[var(--md-sys-color-on-surface-variant)]"
+                              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                            >
+                              <div className="flex items-center gap-1.5 font-semibold text-[var(--md-sys-color-on-surface)]">
+                                <Users className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                                <span>
+                                  Checklist Template ({drop.tasksTemplate.length} Task)
+                                </span>
+                              </div>
+                              <ul className="list-disc space-y-1 pl-4">
+                                {drop.tasksTemplate.map((t) => (
+                                  <li key={t.id}>
+                                    {t.title}{' '}
+                                    <span className="font-mono text-[11px]">
+                                      ({t.frequency})
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                              <p className="text-[11px]">
+                                Catatan CHVAi: {drop.socialEscalation.verdictNote}
+                              </p>
+                            </div>
+                          )}
                         </div>
-                      </div>
 
-                      <div className="shrink-0 text-right">
-                        <div className="font-mono text-sm font-bold tabular-nums text-[var(--md-sys-color-primary)]">
-                          {drop.opportunityScore}/100
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpandedId(isExpanded ? null : drop.id);
+                                window.requestAnimationFrame(() => rowVirtualizer.measure());
+                              }}
+                              className="min-h-[40px] cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                            >
+                              {isExpanded ? 'Tutup Detail' : 'Detail & Task'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onInspectUrl(
+                                  drop.effectiveActionUrl,
+                                  `${drop.name}${drop.hasDevReferral ? ' (Verified Referral)' : ''}`,
+                                )
+                              }
+                              aria-label={`Buka portal ${drop.name}`}
+                              className="flex h-[40px] w-[40px] cursor-pointer items-center justify-center rounded-full border transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => onStartTasks(drop)}
+                            className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow-xs transition-opacity hover:opacity-95"
+                            style={{
+                              backgroundColor: isTracked
+                                ? 'var(--md-sys-color-primary-container)'
+                                : 'var(--md-sys-color-primary)',
+                              color: isTracked
+                                ? 'var(--md-sys-color-on-primary-container)'
+                                : 'var(--md-sys-color-on-primary)',
+                            }}
+                          >
+                            {isTracked ? (
+                              <>
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>Buka di My Work</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>Start Tasks</span>
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                              </>
+                            )}
+                          </button>
                         </div>
-                        <div className="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                          Risk {drop.riskScore}/100
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="mt-3 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)] sm:text-sm">
-                      {drop.shortTagline}
-                    </p>
-
-                    <div
-                      className="mt-4 space-y-1.5 border-t pt-3 text-xs"
-                      style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[var(--md-sys-color-on-surface-variant)]">Funding</span>
-                        <span className="text-right font-semibold">{fundingDisplay}</span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[var(--md-sys-color-on-surface-variant)]">Backers</span>
-                        <span className="max-w-[68%] truncate text-right font-medium">
-                          {backersDisplay}
-                        </span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[var(--md-sys-color-on-surface-variant)]">Snapshot</span>
-                        <span className="text-right font-medium">
-                          {drop.snapshotWindow || 'Pantau Update'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {drop.socialEscalation.triggered && (
-                      <div className="mt-3 flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
-                        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>
-                          <strong>Social Escalation Verified:</strong> Organik{' '}
-                          {drop.socialEscalation.organicRatio}% ·{' '}
-                          {drop.socialEscalation.communityActivity}
-                        </span>
-                      </div>
-                    )}
-
-                    {isExpanded && (
-                      <div
-                        className="mt-3 space-y-2 border-t pt-3 text-xs text-[var(--md-sys-color-on-surface-variant)]"
-                        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                      >
-                        <div className="flex items-center gap-1.5 font-semibold text-[var(--md-sys-color-on-surface)]">
-                          <Users className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
-                          <span>Checklist Template ({drop.tasksTemplate.length} Task)</span>
-                        </div>
-                        <ul className="list-disc space-y-1 pl-4">
-                          {drop.tasksTemplate.map((t) => (
-                            <li key={t.id}>
-                              {t.title} <span className="font-mono text-[11px]">({t.frequency})</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <p className="text-[11px]">
-                          Catatan CHVAi: {drop.socialEscalation.verdictNote}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedId(isExpanded ? null : drop.id)}
-                        className="min-h-[40px] rounded-full border px-3.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                      >
-                        {isExpanded ? 'Tutup Detail' : 'Detail & Task'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onInspectUrl(
-                            drop.effectiveActionUrl,
-                            `${drop.name}${drop.hasDevReferral ? ' (Verified Referral)' : ''}`,
-                          )
-                        }
-                        aria-label={`Buka portal ${drop.name}`}
-                        className="flex h-[40px] w-[40px] items-center justify-center rounded-full border transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onStartTasks(drop)}
-                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow-xs transition-opacity hover:opacity-95"
-                      style={{
-                        backgroundColor: isTracked
-                          ? 'var(--md-sys-color-primary-container)'
-                          : 'var(--md-sys-color-primary)',
-                        color: isTracked
-                          ? 'var(--md-sys-color-on-primary-container)'
-                          : 'var(--md-sys-color-on-primary)',
-                      }}
-                    >
-                      {isTracked ? (
-                        <>
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Buka di My Work</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Start Tasks</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </article>
+                      </article>
+                    );
+                  })}
+                </div>
               );
             })}
           </div>

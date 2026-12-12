@@ -10,6 +10,7 @@ import {
   Loader2,
   Plus,
   Radar,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -22,7 +23,8 @@ import {
   WorkEntry,
 } from '../data/chverseData';
 import { ApiConnectivityError, apiRequestJson } from '../lib/apiConfig';
-import { localRunManualAudit } from '../lib/localFallbackApi';
+import { handoffContinueUrl } from '../lib/otaUpdater';
+import { runAuditInWorker } from '../lib/workerBridge';
 import { DynamicMascot } from './DynamicMascot';
 
 interface ChvAiViewProps {
@@ -148,7 +150,8 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
     setAddedSuccess(false);
 
     if (sessionToken.startsWith('local-')) {
-      setResult(localRunManualAudit(target));
+      const workerResult = await runAuditInWorker(target);
+      setResult(workerResult);
       setLoading(false);
       return;
     }
@@ -165,7 +168,8 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
       setResult(data);
     } catch (err) {
       if (err instanceof ApiConnectivityError) {
-        setResult(localRunManualAudit(target));
+        const workerResult = await runAuditInWorker(target);
+        setResult(workerResult);
       } else {
         setErrorMsg(
           err instanceof Error ? err.message : 'Gagal memproses audit CHVAi.',
@@ -389,6 +393,8 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
                 <img
                   src={agent.icon}
                   alt={agent.name}
+                  loading="lazy"
+                  decoding="async"
                   className="h-10 w-10 shrink-0 rounded-xl object-cover"
                 />
                 <div className="min-w-0">
@@ -492,13 +498,29 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
                       onClick={() =>
                         onInspectUrl(result.primaryData.websiteUrl, result.primaryData.name)
                       }
-                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold"
+                      className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold"
                       style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
                       <span>Inspeksi URL via CHV-Guard</span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handoffContinueUrl({
+                        url: result.primaryData.websiteUrl,
+                        title: `CHVAi Audit · ${result.primaryData.name}`,
+                        note: `${result.verdictLabel} (${result.opportunityScore}/100 Opp, ${result.riskScore}/100 Risk) — ${result.summary}`,
+                      })
+                    }
+                    className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold"
+                    style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>Continue On / Handoff</span>
+                  </button>
                 </div>
               </div>
             );

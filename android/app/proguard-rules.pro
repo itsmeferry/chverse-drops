@@ -26,6 +26,11 @@
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 -dontwarn kotlinx.coroutines.flow.**
 
+# WorkManager Background Sync Workers (R8 Full Mode safe)
+-keep class * extends androidx.work.CoroutineWorker { *; }
+-keep class * extends androidx.work.Worker { *; }
+
 # Preserve entry points
 -keep class com.chversedrops.fsw.ChverseApp { *; }
 -keep class com.chversedrops.fsw.MainActivity { *; }
+
