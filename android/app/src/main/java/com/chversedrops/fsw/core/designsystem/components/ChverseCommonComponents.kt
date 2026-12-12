@@ -114,19 +114,11 @@ fun ChverseTopAppBar(
                 }
 
                 IconButton(onClick = onOpenProfile) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(3.dp)) {
-                            CHVerseDynamicMascot(
-                                modifier = Modifier.size(28.dp),
-                                contentDescription = "Profile",
-                            )
-                        }
-                    }
+                    ProfileMascotAvatar(
+                        size = 34.dp,
+                        innerPadding = 4.dp,
+                        contentDescription = "Profile",
+                    )
                 }
             }
         }

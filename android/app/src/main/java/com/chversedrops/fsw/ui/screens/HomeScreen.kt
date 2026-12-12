@@ -239,7 +239,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Demo Mode is hidden and Phase 04 backend sync is pending.",
+                            text = "Demo Mode is hidden. Enable Demo Mode to inspect curated sample projects.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

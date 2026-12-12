@@ -34,8 +34,10 @@ Web3 AI-Powered Airdrop Research Platform · Material You Dynamic Color · Andro
 ## 1. Core Capabilities
 
 - **Evidence-First Airdrop Radar & Explore**: Discover and filter projects across Layer 1, Layer 2, DeFi, RWA, Cross-chain, and AI / DePIN with strict provenance badges, timestamped evidence links, and Demo Mode dataset isolation.
-- **8-Agent CHVAi Intelligence (`CHV-*`)**: Server-side Gemini (`gemini-4-hydrogen`) orchestration coordinating 8 specialized agents (`CHV-Scout` through `CHV-Core`) across **Quick Ask** and **Full 8-Agent Audit** modes, strictly separating Facts, Estimates, Suggestions, and Missing Data.
-- **Theme-Reactive 4-Layer Dynamic Mascot**: Composited hood, inner trim, glowing eyes, and hexagon emblem artwork that smoothly shifts colors in real time with Material You seed presets, custom hex inputs, wallpaper dynamic colors (Android 12+), and Light / Dark / System modes.
+- **8 Agent CHVAi Intelligence**: Server-side Gemini (`gemini-4-hydrogen`) orchestration coordinating 8 specialized agents (`CHV-Scout` through `CHV-Core`) across **Quick Ask** and **Full 8-Agent Audit** modes, strictly separating Facts, Estimates, Suggestions, and Missing Data.
+- **Ringless Theme-Reactive 4-Layer Dynamic Mascot**: Composited hood, inner trim, glowing eyes, and hexagon emblem artwork — plus seamless radial `ProfileMascotAvatar` shading — that smoothly shifts colors in real time with Material You seed presets, custom hex inputs, wallpaper dynamic colors (Android 12+), and Light / Dark / System modes.
+- **Profile Readiness & Dedicated Settings**: Separated `Profile` (with interactive **Connect Social Media** handles for Telegram, X, Discord, GitHub, and TikTok / YouTube for airdrop registration readiness) and categorized `Settings` (`Appearance & Material You`, `Alerts & Real-Time Updates`, `Security & Privacy`, `Workspace & Data`).
+- **Official Community, Exchanges & Web3 Partners**: Integrated registry featuring **CHVerse Official Social Media** (10 official channels), **22 Official Exchange Partners** with region filters (`All`, `Global`, `Indonesia`, `SEA`) and official logos, plus **8 Web3 Ecosystem Partners**.
 - **Manual Editable Tasks & Project Tracker**: Organize personal research checklists and participation stages (`Researching`, `Farming`, `Snapshot`, `Claimable`, `Closed`) with local XP progression — zero auto-farming claims.
 - **HTTPS-Only Phishing Guard**: Every outbound domain passes `validateExternalUrl` (Web) or `UrlPhishingGuard` (Android) inside an explicit confirmation modal (`PhishingGuardModal` / `PhishingGuardDialog`) before leaving the app.
 - **Dual-Platform UI Parity**: 6-stage onboarding flow, adaptive Navigation Rail / Floating Capsule Bottom Bar, and synchronized design tokens across React 19 + Tailwind CSS v4 and Jetpack Compose Material 3 Expressive.
@@ -145,7 +147,7 @@ Per [`docs/product/MASTER_BUILDER.md`](docs/product/MASTER_BUILDER.md) §4 and [
 
 - **Navigation Destinations (`AppShell.tsx` & `MainActivity.kt`)**:
   - **5 Primary Tabs** (Desktop Navigation Rail / Sidebar & Mobile Floating Capsule Bottom Bar): `Home`, `Explore`, `CHVAi`, `Tasks`, `Tracker`.
-  - **Unified Top Bar & Secondary Views**: Persistent top bar with unread notifications badge & mascot profile button leading to `Profile`, `Settings` (Material You Studio + Dynamic Mascot live preview + Android 17 Engine toggles), `Notifications` (filter tabs + mark-all-read + opt-in consent), `Rewards` (local XP ledger & history), `Community` (Telegram & Owner Portfolio), and `About`.
+  - **Unified Top Bar & Secondary Views**: Persistent top bar with unread notifications badge & ringless adaptive mascot profile button leading to `Profile` (with **Connect Social Media** airdrop readiness), categorized `Settings` (Material You Studio, Real-Time APK Auto Check, Security & Privacy, Workspace & Data), `Notifications` (swipe-right remove / swipe-left archive + Clear All + real-time update banners), `Rewards` (local XP ledger & history), `Community` (Official Channels, 22 Official Exchange Partners & 8 Web3 Ecosystem Partners), and `About` (**8 Agent CHVAi** overview, **CHVerse Official Social Media**, and built-in APK Updater).
   - **6-Stage Onboarding (`OnboardingFlow.tsx` / `OnboardingScreen.kt`)**: Interactive walkthrough covering brand intro, airdrop discovery, 8-agent CHVAi mesh + Dynamic Mascot showcase, tasks/tracker, local rewards, and live Light/Dark/System Appearance Picker.
 - **Backend Server (`server.ts`)**:
   - Serves static `/docs` and `/reference/preview` directories.
@@ -282,15 +284,22 @@ All in-app APK update checks (`AppVersionRule.kt` & `/api/releases/latest`) stri
 
 ---
 
-## 11. Community & Official Links
+## 11. CHVerse Official Social Media & Verified Partners
 
-- **Official Telegram Channel**: [t.me/CHVerse](https://t.me/CHVerse)
-- **Community Discussion Group**: [t.me/CHVerse_Chat](https://t.me/CHVerse_Chat)
+### CHVerse Official Social Media (`CHVERSE_OFFICIAL_SOCIALS`)
+- **Telegram Community**: [t.me/CHVerse](https://t.me/CHVerse) · **Chat Group**: [t.me/CHVerse_Chat](https://t.me/CHVerse_Chat) · **Discussion**: [t.me/CHVerse_Discussion](https://t.me/CHVerse_Discussion) · **News**: [t.me/CHVerse_News](https://t.me/CHVerse_News) · **Partnership**: [t.me/CHVerse_Partnership](https://t.me/CHVerse_Partnership)
+- **X (Twitter)**: [@CHVerse_ID](https://x.com/CHVerse_ID) · [@ItsmeFSW](https://x.com/ItsmeFSW)
+- **Link3 / Hub**: [link3.to/CHVerse](https://link3.to/CHVerse) · [Linktree](https://linktr.ee/CHVerse)
 - **Creator & Owner Portfolio**: [itsmefsw-portfolio.ai.studio](https://itsmefsw-portfolio.ai.studio/)
+
+### Official Exchange & Web3 Ecosystem Registry
+- **22 Official Exchange Partners** (`Global`, `Indonesia`, `SEA`): LBank, Binance, Bybit, Bitget, OKX, Tokocrypto, Pintu, Reku, Bittime, Tokenomy, BingX, MEXC, BYDFI, Zipmex, Bitrue, BKEX, MoonXBT, Boboo, CREX24, Aevo, NOBI, BRCDEX — rendered with bundled local brand logos (`public/assets/partners/` & `android/app/src/main/res/drawable-nodpi/partner_*`).
+- **8 Web3 Ecosystem Partners**: CHVerse Hub, The Sandbox, VCGamers, Cardano, Bullets, C-Fund, MediaKrypto, Web3 Foundation.
 
 ---
 
-## 12. Licensing & Asset Rights
+## 12. Changelog & Licensing
 
+- **Release History**: See [`CHANGELOG.md`](CHANGELOG.md) for chronological updates across Web, Android 17 APK, CI/CD, and Ecosystem Partner registries.
 - **Source Code**: Licensed under the [Apache License 2.0](LICENSE).
 - **Visual & Brand Assets**: CHVerse / CHVerse Drops names, logos, 8 agent icons, mascot artwork, launcher icons, and UI mockups are **excluded** from the Apache-2.0 source-code grant and remain reserved by their rights holders — see [NOTICE](NOTICE) and [docs/ASSET-LICENSE.md](docs/ASSET-LICENSE.md).

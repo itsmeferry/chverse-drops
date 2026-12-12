@@ -146,11 +146,26 @@ class MainActivity : ComponentActivity() {
                         onToggleBiometric = { enabled ->
                             scope.launch { container.preferencesStorage.setBiometricLock(enabled) }
                         },
+                        onTogglePhishingGuard = { enabled ->
+                            scope.launch { container.preferencesStorage.setPhishingGuard(enabled) }
+                        },
+                        onToggleAutoCheckUpdates = { enabled ->
+                            scope.launch { container.preferencesStorage.setAutoCheckUpdates(enabled) }
+                        },
                         onToggleNotifications = { enabled ->
                             scope.launch { container.preferencesStorage.setNotificationsConsent(enabled) }
                         },
                         onSaveNotifications = { updated ->
                             scope.launch { container.preferencesStorage.saveNotifications(updated) }
+                        },
+                        onSaveSocialHandle = { platformId, handle ->
+                            scope.launch { container.preferencesStorage.saveSocialHandle(platformId, handle) }
+                        },
+                        onResetWorkspace = {
+                            scope.launch {
+                                container.preferencesStorage.clearSocialsAndResetPrefs()
+                                container.preferencesStorage.setDemoMode(true)
+                            }
                         },
                         onReplayOnboarding = {
                             scope.launch { container.preferencesStorage.setOnboardingCompleted(false) }
@@ -214,8 +229,12 @@ private fun ChverseMainAppShell(
     onToggleDynamicColor: (Boolean) -> Unit,
     onSelectSeed: (com.chversedrops.fsw.core.designsystem.theme.ChverseSeedPalette) -> Unit,
     onToggleBiometric: (Boolean) -> Unit,
+    onTogglePhishingGuard: (Boolean) -> Unit,
+    onToggleAutoCheckUpdates: (Boolean) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
     onSaveNotifications: (List<NotificationItem>) -> Unit,
+    onSaveSocialHandle: (String, String) -> Unit,
+    onResetWorkspace: () -> Unit,
     onReplayOnboarding: () -> Unit,
     onToggleTask: (String) -> Unit,
     onAddTask: (String, String, String, Int) -> Unit,
@@ -289,7 +308,8 @@ private fun ChverseMainAppShell(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(prefs.autoCheckUpdatesEnabled) {
+        if (!prefs.autoCheckUpdatesEnabled) return@LaunchedEffect
         while (true) {
             runRealtimeUpdateCheck()
             delay(120_000L)
@@ -351,17 +371,14 @@ private fun ChverseMainAppShell(
                     completedTasks = tasks.count { it.completed },
                     projectCount = projects.size,
                     unreadNotifications = unreadCount,
+                    connectedSocials = prefs.connectedSocials,
+                    onSaveSocialHandle = onSaveSocialHandle,
                     onBack = { navigateBackFromSecondary() },
                     onOpenSettings = { navigateSecondary(SecondaryDestination.SETTINGS) },
                     onOpenNotifications = { navigateSecondary(SecondaryDestination.NOTIFICATIONS) },
                     onOpenRewards = { navigateSecondary(SecondaryDestination.REWARDS) },
                     onOpenCommunity = { navigateSecondary(SecondaryDestination.COMMUNITY) },
                     onOpenAbout = { navigateSecondary(SecondaryDestination.ABOUT) },
-                    onReplayOnboarding = {
-                        secondaryDest = SecondaryDestination.NONE
-                        secondaryOrigin = SecondaryDestination.NONE
-                        onReplayOnboarding()
-                    },
                 )
             }
             secondaryDest == SecondaryDestination.SETTINGS -> {
@@ -373,8 +390,15 @@ private fun ChverseMainAppShell(
                     onSelectSeedPalette = onSelectSeed,
                     onToggleDemoMode = onToggleDemo,
                     onToggleBiometric = onToggleBiometric,
+                    onTogglePhishingGuard = onTogglePhishingGuard,
+                    onToggleAutoCheckUpdates = onToggleAutoCheckUpdates,
                     onToggleNotifications = onToggleNotifications,
-                    onReplayOnboardingDebug = onReplayOnboarding,
+                    onReplayOnboarding = {
+                        secondaryDest = SecondaryDestination.NONE
+                        secondaryOrigin = SecondaryDestination.NONE
+                        onReplayOnboarding()
+                    },
+                    onResetWorkspace = onResetWorkspace,
                 )
             }
             secondaryDest == SecondaryDestination.NOTIFICATIONS -> {
@@ -412,12 +436,16 @@ private fun ChverseMainAppShell(
                 )
             }
             secondaryDest == SecondaryDestination.COMMUNITY -> {
-                CommunityScreen(onBack = { navigateBackFromSecondary() })
+                CommunityScreen(
+                    phishingGuardEnabled = prefs.phishingGuardEnabled,
+                    onBack = { navigateBackFromSecondary() },
+                )
             }
             secondaryDest == SecondaryDestination.ABOUT -> {
                 AboutScreen(
                     updateInfo = updateInfo,
                     isCheckingUpdate = isCheckingUpdate,
+                    phishingGuardEnabled = prefs.phishingGuardEnabled,
                     onCheckUpdate = { scope.launch { runRealtimeUpdateCheck() } },
                     onBack = { navigateBackFromSecondary() },
                 )

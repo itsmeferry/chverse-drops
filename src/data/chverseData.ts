@@ -317,27 +317,537 @@ export const PROVENANCE_META: Record<
   },
 };
 
-export const OFFICIAL_COMMUNITY_LINKS = [
+export interface OfficialSocialChannel {
+  id: string;
+  platform: string;
+  name: string;
+  handle: string;
+  description: string;
+  url: string;
+  accentHex: string;
+  category: 'chverse' | 'creator';
+}
+
+export interface OfficialExchangePartner {
+  id: string;
+  name: string;
+  listedAs: string;
+  region: 'Global' | 'Indonesia' | 'SEA';
+  tier: string;
+  role: string;
+  highlights: string;
+  logo: string;
+  url: string;
+}
+
+export interface Web3EcosystemPartner {
+  id: string;
+  name: string;
+  ticker: string;
+  category: string;
+  description: string;
+  logo: string;
+  url: string;
+}
+
+export type SocialConnectPlatformId = 'telegram' | 'x' | 'discord' | 'github' | 'tiktok';
+
+export interface SocialConnectProfileSpec {
+  id: SocialConnectPlatformId;
+  name: string;
+  placeholder: string;
+  helper: string;
+  requiredForDrops: boolean;
+  accentHex: string;
+}
+
+export type ConnectedSocialHandles = Record<SocialConnectPlatformId, string>;
+
+export const SOCIAL_CONNECT_SPECS: SocialConnectProfileSpec[] = [
   {
-    id: 'tg-channel',
-    name: 'CHVerse Official Telegram Channel',
-    handle: 't.me/CHVerse',
-    description: 'Announcements, checkpoint updates, and verified product releases.',
+    id: 'telegram',
+    name: 'Telegram',
+    placeholder: '@username',
+    helper: 'Wajib untuk AMA CHVerse, bot verifikasi & grup airdrop',
+    requiredForDrops: true,
+    accentHex: '#26A5E4',
+  },
+  {
+    id: 'x',
+    name: 'X (Twitter)',
+    placeholder: '@handle',
+    helper: 'Dibutuhkan untuk verifikasi tugas sosial & kampanye ekosistem',
+    requiredForDrops: true,
+    accentHex: '#0F172A',
+  },
+  {
+    id: 'discord',
+    name: 'Discord',
+    placeholder: 'username#0 atau @handle',
+    helper: 'Verifikasi role komunitas testnet, NFT & validator',
+    requiredForDrops: true,
+    accentHex: '#5865F2',
+  },
+  {
+    id: 'github',
+    name: 'GitHub',
+    placeholder: 'username',
+    helper: 'Aktivitas open-source & klaim developer/testnet',
+    requiredForDrops: false,
+    accentHex: '#24292F',
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok / YouTube',
+    placeholder: '@handle',
+    helper: 'Opsional untuk kampanye kreator & edukasi Web3',
+    requiredForDrops: false,
+    accentHex: '#EC4899',
+  },
+];
+
+export const DEFAULT_CONNECTED_SOCIALS: ConnectedSocialHandles = {
+  telegram: '',
+  x: '',
+  discord: '',
+  github: '',
+  tiktok: '',
+};
+
+export const CHVERSE_OFFICIAL_SOCIALS: OfficialSocialChannel[] = [
+  {
+    id: 'chv-channel',
+    platform: 'Telegram',
+    name: 'CHVerse Official Channel',
+    handle: '@CHVerse',
+    description: 'Pengumuman resmi, riset proyek & jadwal kampanye airdrop.',
+    url: 'https://t.me/CHVerse',
+    accentHex: '#26A5E4',
+    category: 'chverse',
+  },
+  {
+    id: 'chv-chat',
+    platform: 'Telegram',
+    name: 'CHVerse Community Chat',
+    handle: '@CHVerse_Chat',
+    description: 'Diskusi komunitas terbuka, tanya-jawab riset & berbagi info testnet.',
+    url: 'https://t.me/CHVerse_Chat',
+    accentHex: '#0EA5E9',
+    category: 'chverse',
+  },
+  {
+    id: 'chv-trading',
+    platform: 'Telegram',
+    name: 'CHVerse Trading',
+    handle: '@CHVerse_Trading',
+    description: 'Analisa teknikal market, TRABAR live & manajemen risiko.',
+    url: 'https://t.me/CHVerse_Trading',
+    accentHex: '#0284C7',
+    category: 'chverse',
+  },
+  {
+    id: 'chv-ama',
+    platform: 'Telegram',
+    name: 'CHVerse AMA Archive',
+    handle: '@CHVerse_AM',
+    description: 'Arsip AMA proyek, kolaborasi developer & highlight partner.',
+    url: 'https://t.me/CHVerse_AM',
+    accentHex: '#38BDF8',
+    category: 'chverse',
+  },
+  {
+    id: 'chv-x',
+    platform: 'X (Twitter)',
+    name: 'CHVerse Official X',
+    handle: '@CHVerse_ID',
+    description: 'Update resmi agensi digital CHVerse, thread riset & event.',
+    url: 'https://x.com/CHVerse_ID',
+    accentHex: '#0F172A',
+    category: 'chverse',
+  },
+  {
+    id: 'chv-link3',
+    platform: 'Link3',
+    name: 'CHVerse Link3 Hub',
+    handle: 'link3.to/chverse',
+    description: 'Direktori lengkap mitra exchange, proyek & kanal resmi CHVerse.',
+    url: 'https://link3.to/chverse',
+    accentHex: '#2563EB',
+    category: 'chverse',
+  },
+  {
+    id: 'creator-youtube',
+    platform: 'YouTube',
+    name: 'YouTube @itsmefsw',
+    handle: '@itsmefsw',
+    description: 'Tutorial Web3, edukasi blockchain, analisa market & review ekosistem.',
+    url: 'https://youtube.com/@itsmefsw',
+    accentHex: '#FF0000',
+    category: 'creator',
+  },
+  {
+    id: 'creator-tiktok',
+    platform: 'TikTok',
+    name: 'TikTok @itsmefsw',
+    handle: '@itsmefsw',
+    description: 'Video singkat edukasi trading & insight peluang crypto harian.',
+    url: 'https://tiktok.com/@itsmefsw',
+    accentHex: '#111827',
+    category: 'creator',
+  },
+  {
+    id: 'creator-instagram',
+    platform: 'Instagram',
+    name: 'Instagram @itsmefsw',
+    handle: '@itsmefsw',
+    description: 'Highlight kolaborasi event, komunitas & profil founder CHVerse.',
+    url: 'https://instagram.com/@itsmefsw',
+    accentHex: '#E4405F',
+    category: 'creator',
+  },
+  {
+    id: 'creator-github',
+    platform: 'GitHub',
+    name: 'GitHub @itsmeferry',
+    handle: 'github.com/itsmeferry',
+    description: 'Repositori sumber terbuka aplikasi Android & Web3 CHVerse.',
+    url: 'https://github.com/itsmeferry',
+    accentHex: '#24292F',
+    category: 'creator',
+  },
+];
+
+export const OFFICIAL_COMMUNITY_LINKS = [
+  ...CHVERSE_OFFICIAL_SOCIALS.slice(0, 6),
+  {
+    id: 'owner-portfolio',
+    platform: 'Portfolio',
+    name: 'Creator & Owner Portfolio',
+    handle: 'itsmefsw-portfolio.ai.studio',
+    description: 'Portofolio resmi Ferry Surya Windy (@itsmefsw) · Founder CHVerse & 16+ Exchange Track Record.',
+    url: 'https://itsmefsw-portfolio.ai.studio/',
+    accentHex: '#160F80',
+    category: 'creator' as const,
+  },
+];
+
+export const OFFICIAL_EXCHANGE_PARTNERS: OfficialExchangePartner[] = [
+  {
+    id: 'lbank',
+    name: 'LBank Exchange',
+    listedAs: 'LBank',
+    region: 'Global',
+    tier: 'Global Listing Exchange',
+    role: 'Business Development & 35+ Event Kolaborasi',
+    highlights: '25+ tur AMA komunitas Indonesia, Voice AMA & 16 Episode TRABAS.',
+    logo: '/assets/partners/lbank_cmc.png',
+    url: 'https://www.lbank.com',
+  },
+  {
+    id: 'binance',
+    name: 'Binance',
+    listedAs: 'Binance',
+    region: 'Global',
+    tier: 'Tier-1 Global Exchange',
+    role: 'Binance Live (CHVerse_Official), Feed & AMA Host',
+    highlights: 'Live Analisa Market di Binance Live & Crypto Hunters × Binance Indonesia AMA.',
+    logo: '/assets/partners/binance_cmc.png',
+    url: 'https://www.binance.com',
+  },
+  {
+    id: 'bybit',
+    name: 'Bybit',
+    listedAs: 'Bybit',
+    region: 'Global',
+    tier: 'Derivatives & Spot Exchange',
+    role: 'Brand Ambassador (2021–2022) & Partner',
+    highlights: 'Special AMA Copy Trade Bybit & kampanye co-promo Bybit × PINTU.',
+    logo: '/assets/partners/bybit_cmc.png',
+    url: 'https://www.bybit.com',
+  },
+  {
+    id: 'bitget',
+    name: 'Bitget',
+    listedAs: 'Bitget',
+    region: 'Global',
+    tier: 'Tier-1 Copy & Derivatives',
+    role: 'BD Associate (2019–2020) & CHVerse Partner',
+    highlights: 'Ekspansi komunitas Indonesia & edukasi Copy Trade Bitget.',
+    logo: '/assets/partners/bitget_cmc.png',
+    url: 'https://www.bitget.com',
+  },
+  {
+    id: 'okx',
+    name: 'OKX',
+    listedAs: 'OKX (ex-OKEx)',
+    region: 'Global',
+    tier: 'Tier-1 Global Exchange',
+    role: 'Trading Coach & CHVerse Exchange Partner',
+    highlights: 'OKEx ID Trading Live Class & kolaborasi edukasi pasar global.',
+    logo: '/assets/partners/okx_cmc.png',
+    url: 'https://www.okx.com',
+  },
+  {
+    id: 'tokocrypto',
+    name: 'Tokocrypto',
+    listedAs: 'Tokocrypto',
+    region: 'Indonesia',
+    tier: 'Licensed Indonesian Exchange',
+    role: 'Community & Ecosystem Partner',
+    highlights: 'Airdrop 1.500 TKO & kampanye kolaborasi Tokocrypto × The Sandbox.',
+    logo: '/assets/partners/tokocrypto_cmc.png',
+    url: 'https://www.tokocrypto.com',
+  },
+  {
+    id: 'pintu',
+    name: 'PINTU',
+    listedAs: 'PINTU',
+    region: 'Indonesia',
+    tier: 'OJK / CFX Regulated Exchange',
+    role: 'Local Market Partner & Content Creator',
+    highlights: 'Kampanye co-promo PINTU × Bybit × CHVerse bagi komunitas Indonesia.',
+    logo: '/assets/partners/pintu_v3.jpg',
+    url: 'https://pintu.co.id',
+  },
+  {
+    id: 'reku',
+    name: 'Reku',
+    listedAs: 'Reku',
+    region: 'Indonesia',
+    tier: 'Licensed Crypto & US Stocks',
+    role: 'Media & Community Roadshow Partner',
+    highlights: 'Sesi edukasi Bulan Literasi Kripto & diskusi komunitas trader Indonesia.',
+    logo: '/assets/partners/reku_v3.jpg',
+    url: 'https://reku.id',
+  },
+  {
+    id: 'bittime',
+    name: 'Bittime',
+    listedAs: 'Bittime',
+    region: 'Indonesia',
+    tier: 'Licensed Indonesian Exchange',
+    role: 'Exchange Partner & Content Creator',
+    highlights: 'Aktivasi pasar kripto teregulasi & edukasi ekosistem lokal.',
+    logo: '/assets/partners/bittime_fav.png',
+    url: 'https://www.bittime.com',
+  },
+  {
+    id: 'tokenomy',
+    name: 'Tokenomy',
+    listedAs: 'Tokenomy',
+    region: 'SEA',
+    tier: 'Token Launchpad & Exchange',
+    role: 'Featured Speaker & Launchpad Partner',
+    highlights: 'Live Trading & kolaborasi peluncuran proyek Web3 Asia Tenggara.',
+    logo: '/assets/partners/tokenomy_v3.jpg',
+    url: 'https://www.tokenomy.com',
+  },
+  {
+    id: 'bingx',
+    name: 'BingX',
+    listedAs: 'BingX Exchange',
+    region: 'Global',
+    tier: 'Social Copy & Derivatives',
+    role: 'Community Builder & Project Partner',
+    highlights: 'Kemitraan komunitas trader aktif & kampanye edukasi derivatif.',
+    logo: '/assets/partners/bingx_official.png',
+    url: 'https://bingx.com',
+  },
+  {
+    id: 'mexc',
+    name: 'MEXC',
+    listedAs: 'MEXC (ex-MXC)',
+    region: 'Global',
+    tier: 'Global Altcoin Exchange',
+    role: 'Project Partner & AMA Market Expansion',
+    highlights: 'Kolaborasi listing token & ekspansi komunitas altcoin global.',
+    logo: '/assets/partners/mexc_official.png',
+    url: 'https://www.mexc.com',
+  },
+  {
+    id: 'bydfi',
+    name: 'BYDFi',
+    listedAs: 'BYDFi (ex-Bityard)',
+    region: 'Global',
+    tier: 'Derivatives & Social Trading',
+    role: 'Affiliate Partner & Live Educator',
+    highlights: 'Edukasi trading manajemen risiko & kompetisi komunitas.',
+    logo: '/assets/partners/bydfi_official.png',
+    url: 'https://www.bydfi.com',
+  },
+  {
+    id: 'zipmex',
+    name: 'Zipmex',
+    listedAs: 'Zipmex',
+    region: 'SEA',
+    tier: 'Regional Exchange Partner',
+    role: 'Community Builder & Project Partner',
+    highlights: 'Jejak kemitraan ekosistem aset digital Asia Tenggara.',
+    logo: '/assets/partners/zipmex_v3.png',
+    url: 'https://zipmex.com',
+  },
+  {
+    id: 'bitrue',
+    name: 'Bitrue',
+    listedAs: 'Bitrue Exchange',
+    region: 'Global',
+    tier: 'Global Altcoin & Staking',
+    role: 'Exchange Ecosystem & AMA Partner',
+    highlights: 'Penyelenggaraan AMA ekosistem & aktivasi proyek Web3.',
+    logo: '/assets/partners/bitrue_cmc.png',
+    url: 'https://www.bitrue.com',
+  },
+  {
+    id: 'bkex',
+    name: 'BKEX',
+    listedAs: 'BKEX Exchange',
+    region: 'Global',
+    tier: 'Global Spot & Altcoin',
+    role: 'CHVerse Exchange AMA Partner',
+    highlights: 'Sesi AMA resmi BKEX Global bersama komunitas CHVerse.',
+    logo: '/assets/partners/bkex_official_v3.png',
+    url: 'https://t.me/CHVerse/1778',
+  },
+  {
+    id: 'moonxbt',
+    name: 'MoonXBT',
+    listedAs: 'MoonXBT Exchange',
+    region: 'Global',
+    tier: 'Social Derivatives Exchange',
+    role: 'Derivatives Community & AMA Partner',
+    highlights: 'Kolaborasi AMA derivatif & kampanye edukasi komunitas.',
+    logo: '/assets/partners/moonxbt_official.png',
+    url: 'https://t.me/CHVerse/992',
+  },
+  {
+    id: 'boboo',
+    name: 'Boboo',
+    listedAs: 'Boboo Exchange',
+    region: 'Global',
+    tier: 'Global Digital Asset Exchange',
+    role: 'Project Partner & Community Promoter',
+    highlights: 'Program komunitas & kampanye token ekosistem Boboo.',
+    logo: '/assets/partners/boboo_official_v3.png',
     url: 'https://t.me/CHVerse',
   },
   {
-    id: 'tg-group',
-    name: 'CHVerse Community Chat',
-    handle: 't.me/CHVerse_Chat',
-    description: 'Open discussion with fellow airdrop researchers and testers.',
-    url: 'https://t.me/CHVerse_Chat',
+    id: 'crex24',
+    name: 'Crex24',
+    listedAs: 'Crex24 Exchange',
+    region: 'Global',
+    tier: 'Altcoin Market Exchange',
+    role: 'Altcoin Trader & Liquidity Partner',
+    highlights: 'Jejak aktivitas komunitas altcoin & likuiditas global.',
+    logo: '/assets/partners/crex24_official_v3.png',
+    url: 'https://t.me/CHVerse',
   },
   {
-    id: 'owner-portfolio',
-    name: 'Creator & Owner Portfolio',
-    handle: 'itsmefsw-portfolio.ai.studio',
-    description: 'Product architecture portfolio and verified builder links.',
-    url: 'https://itsmefsw-portfolio.ai.studio/',
+    id: 'aevo',
+    name: 'Aevo',
+    listedAs: 'Aevo Exchange',
+    region: 'Global',
+    tier: 'Decentralized Options & Perps',
+    role: 'Derivatives DEX Ecosystem Partner',
+    highlights: 'Riset & kolaborasi protokol derivatif terdesentralisasi.',
+    logo: '/assets/partners/aevo_cmc.png',
+    url: 'https://app.aevo.xyz',
+  },
+  {
+    id: 'nobi',
+    name: 'NOBI',
+    listedAs: 'NOBI (Honest Mining)',
+    region: 'Indonesia',
+    tier: 'Crypto Yield & Portfolio App',
+    role: 'Indonesian Ecosystem & AMA Partner',
+    highlights: 'AMA komunitas staking & yield portfolio di Indonesia.',
+    logo: '/assets/partners/nobi_mark.svg',
+    url: 'https://t.me/CHVerse/1573',
+  },
+  {
+    id: 'brcdex',
+    name: 'BRCDEX',
+    listedAs: 'BRCDEX (BRC-20 DEX)',
+    region: 'Global',
+    tier: 'Bitcoin BRC-20 & Ordinals DEX',
+    role: 'Web3 Ecosystem & Launchpad Partner',
+    highlights: 'Eksplorasi ekosistem Bitcoin Ordinals & BRC-20 DEX.',
+    logo: '/assets/partners/brcdex_cmc.png',
+    url: 'https://t.me/CHVerse/2394',
+  },
+];
+
+export const WEB3_ECOSYSTEM_PARTNERS: Web3EcosystemPartner[] = [
+  {
+    id: 'chverse-hub',
+    name: 'CHVerse Official Agency',
+    ticker: 'CHV · ECOSYSTEM',
+    category: 'Web3 Community & Agency',
+    description: 'Komunitas & agensi digital Web3 mengelola kemitraan 16+ exchange dan 40+ proyek blockchain.',
+    logo: '/assets/partners/chverse_official.jpg',
+    url: 'https://link3.to/chverse',
+  },
+  {
+    id: 'sandbox',
+    name: 'The Sandbox',
+    ticker: 'SAND · METAVERSE',
+    category: 'Metaverse & Gaming Partner',
+    description: 'Kampanye aktivasi $SAND bersama Tokocrypto Indonesia & ekosistem Metaverse Web3.',
+    logo: '/assets/partners/sandbox_cmc.png',
+    url: 'https://t.me/CHVerse/1302',
+  },
+  {
+    id: 'vcgamers',
+    name: 'VCGamers × Plena Wallet',
+    ticker: 'VCG · GAMEFI',
+    category: 'Web3 Gaming & Smart Wallet',
+    description: 'AMA Developer membahas adopsi smart wallet & infrastruktur GameFi Indonesia.',
+    logo: '/assets/partners/vcgamers_cmc.png',
+    url: 'https://t.me/CHVerse/2850',
+  },
+  {
+    id: 'cardano',
+    name: 'Cardano Spot Ecosystem',
+    ticker: 'ADA · L1 RESEARCH',
+    category: 'Layer-1 Research & Community',
+    description: 'Kolaborasi konten & hub riset ekosistem Cardano untuk komunitas pembangun.',
+    logo: '/assets/partners/cardano_cmc.png',
+    url: 'https://link3.to/chverse',
+  },
+  {
+    id: 'bullets',
+    name: 'Bulletswap Finance',
+    ticker: 'BLT · DEFI BOUNTY',
+    category: 'DeFi & Liquidity Protocol',
+    description: 'AMA resmi Bulletswap Finance disertai program bounty komunitas senilai $5,000.',
+    logo: '/assets/partners/bullets_official.png',
+    url: 'https://t.me/CHVerse/2248',
+  },
+  {
+    id: 'cfund',
+    name: 'PT. CFUND Asia',
+    ticker: 'CFUND · ADVISORY',
+    category: 'Digital Asset Research',
+    description: 'AMA resmi membahas prospek pasar aset kripto & strategi manajemen risiko.',
+    logo: '/assets/partners/cfund_official.png',
+    url: 'https://t.me/CHVerse',
+  },
+  {
+    id: 'mediakrypto',
+    name: 'Media Kripto Official',
+    ticker: 'MK · MEDIA',
+    category: 'Crypto Media Partner',
+    description: 'Publikasi independen berita blockchain, edukasi pasar, serta liputan AMA resmi.',
+    logo: '/assets/partners/mediakrypto_official.jpg',
+    url: 'https://link3.to/chverse',
+  },
+  {
+    id: 'web3-foundation',
+    name: 'Solana · Avalanche · Aave · SeaPAD',
+    ticker: 'L1 · DEFI · LAUNCHPAD',
+    category: 'Global Web3 Partner Network',
+    description: 'Jaringan mitra di CHVerse Link3: Solana, Avalanche, Aave, IoTeX, Archerswap, SeaPAD, NUSA, Laika AI, Taroverse, IDRT & Kommunitas.',
+    logo: '/assets/partners/web3_official.png',
+    url: 'https://link3.to/chverse',
   },
 ];
 

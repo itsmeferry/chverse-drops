@@ -31,8 +31,11 @@ data class UserPreferencesState(
     val seedPalette: ChverseSeedPalette = ChverseSeedPalette.AQUA_MINT,
     val demoModeEnabled: Boolean = true,
     val biometricLockEnabled: Boolean = true,
+    val phishingGuardEnabled: Boolean = true,
+    val autoCheckUpdatesEnabled: Boolean = true,
     val notificationsConsent: Boolean = true,
     val notifications: List<NotificationItem> = DEFAULT_NOTIFICATIONS,
+    val connectedSocials: Map<String, String> = emptyMap(),
 )
 
 class PreferencesStorage(private val context: Context) {
@@ -44,8 +47,11 @@ class PreferencesStorage(private val context: Context) {
         val SEED_PALETTE = stringPreferencesKey("seed_palette")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
+        val PHISHING_GUARD = booleanPreferencesKey("phishing_guard")
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         val NOTIFICATIONS_CONSENT = booleanPreferencesKey("notifications_consent")
         val NOTIFICATIONS_JSON = stringPreferencesKey("notifications_json")
+        val CONNECTED_SOCIALS_JSON = stringPreferencesKey("connected_socials_json")
     }
 
     val preferencesFlow: Flow<UserPreferencesState> = context.chverseDataStore.data
@@ -53,28 +59,33 @@ class PreferencesStorage(private val context: Context) {
             if (exception is IOException) emit(emptyPreferences()) else throw exception
         }
         .map { prefs ->
-        val theme = prefs[Keys.THEME_MODE]?.let { name ->
-            ThemeMode.entries.firstOrNull { it.name == name }
-        } ?: ThemeMode.SYSTEM
+            val theme = prefs[Keys.THEME_MODE]?.let { name ->
+                ThemeMode.entries.firstOrNull { it.name == name }
+            } ?: ThemeMode.SYSTEM
 
-        val seed = prefs[Keys.SEED_PALETTE]?.let { name ->
-            ChverseSeedPalette.entries.firstOrNull { it.name == name }
-        } ?: ChverseSeedPalette.AQUA_MINT
+            val seed = prefs[Keys.SEED_PALETTE]?.let { name ->
+                ChverseSeedPalette.entries.firstOrNull { it.name == name }
+            } ?: ChverseSeedPalette.AQUA_MINT
 
-        val savedNotifications = prefs[Keys.NOTIFICATIONS_JSON]?.let(::decodeNotifications)
-            ?: DEFAULT_NOTIFICATIONS
+            val savedNotifications = prefs[Keys.NOTIFICATIONS_JSON]?.let(::decodeNotifications)
+                ?: DEFAULT_NOTIFICATIONS
+            val savedSocials = prefs[Keys.CONNECTED_SOCIALS_JSON]?.let(::decodeSocials)
+                ?: emptyMap()
 
-        UserPreferencesState(
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
-            themeMode = theme,
-            useDynamicMaterialYou = prefs[Keys.USE_DYNAMIC_COLOR] ?: true,
-            seedPalette = seed,
-            demoModeEnabled = prefs[Keys.DEMO_MODE] ?: true,
-            biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK] ?: true,
-            notificationsConsent = prefs[Keys.NOTIFICATIONS_CONSENT] ?: true,
-            notifications = savedNotifications,
-        )
-    }
+            UserPreferencesState(
+                onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+                themeMode = theme,
+                useDynamicMaterialYou = prefs[Keys.USE_DYNAMIC_COLOR] ?: true,
+                seedPalette = seed,
+                demoModeEnabled = prefs[Keys.DEMO_MODE] ?: true,
+                biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK] ?: true,
+                phishingGuardEnabled = prefs[Keys.PHISHING_GUARD] ?: true,
+                autoCheckUpdatesEnabled = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
+                notificationsConsent = prefs[Keys.NOTIFICATIONS_CONSENT] ?: true,
+                notifications = savedNotifications,
+                connectedSocials = savedSocials,
+            )
+        }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.chverseDataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
@@ -100,12 +111,41 @@ class PreferencesStorage(private val context: Context) {
         context.chverseDataStore.edit { it[Keys.BIOMETRIC_LOCK] = enabled }
     }
 
+    suspend fun setPhishingGuard(enabled: Boolean) {
+        context.chverseDataStore.edit { it[Keys.PHISHING_GUARD] = enabled }
+    }
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) {
+        context.chverseDataStore.edit { it[Keys.AUTO_CHECK_UPDATES] = enabled }
+    }
+
     suspend fun setNotificationsConsent(consented: Boolean) {
         context.chverseDataStore.edit { it[Keys.NOTIFICATIONS_CONSENT] = consented }
     }
 
     suspend fun saveNotifications(list: List<NotificationItem>) {
         context.chverseDataStore.edit { it[Keys.NOTIFICATIONS_JSON] = encodeNotifications(list) }
+    }
+
+    suspend fun saveSocialHandle(platformId: String, handle: String) {
+        context.chverseDataStore.edit { prefs ->
+            val current = prefs[Keys.CONNECTED_SOCIALS_JSON]?.let(::decodeSocials)?.toMutableMap()
+                ?: mutableMapOf()
+            val cleaned = handle.trim()
+            if (cleaned.isEmpty()) {
+                current.remove(platformId)
+            } else {
+                current[platformId] = cleaned
+            }
+            prefs[Keys.CONNECTED_SOCIALS_JSON] = JSONObject(current as Map<*, *>).toString()
+        }
+    }
+
+    suspend fun clearSocialsAndResetPrefs() {
+        context.chverseDataStore.edit { prefs ->
+            prefs.remove(Keys.CONNECTED_SOCIALS_JSON)
+            prefs[Keys.NOTIFICATIONS_JSON] = encodeNotifications(DEFAULT_NOTIFICATIONS)
+        }
     }
 
     private fun encodeNotifications(list: List<NotificationItem>): String {
@@ -150,4 +190,16 @@ class PreferencesStorage(private val context: Context) {
             }
         }
     }.getOrElse { DEFAULT_NOTIFICATIONS }
+
+    private fun decodeSocials(raw: String): Map<String, String> = runCatching {
+        val obj = JSONObject(raw)
+        buildMap {
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = obj.optString(k, "").trim()
+                if (v.isNotEmpty()) put(k, v)
+            }
+        }
+    }.getOrElse { emptyMap() }
 }

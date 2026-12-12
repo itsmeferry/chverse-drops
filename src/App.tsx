@@ -20,6 +20,8 @@ import { TrackerView } from './components/TrackerView';
 import {
   AirdropProject,
   APP_VERSION,
+  ConnectedSocialHandles,
+  DEFAULT_CONNECTED_SOCIALS,
   DEFAULT_NOTIFICATIONS,
   DEFAULT_REWARDS,
   DEFAULT_TASKS,
@@ -27,8 +29,10 @@ import {
   DEMO_PROJECTS,
   NotificationItem,
   ReleaseUpdateInfo,
+  SocialConnectPlatformId,
   TaskItem,
   TrackerEntry,
+  validateExternalUrl,
 } from './data/chverseData';
 import {
   applyMaterialYouTheme,
@@ -49,6 +53,9 @@ const STORAGE_KEYS = {
   shapeDensity: 'chverse_shape_density_v2',
   demoMode: 'chverse_demo_mode_v2',
   biometricGuard: 'chverse_biometric_v2',
+  phishingGuardEnabled: 'chverse_phishing_guard_v1',
+  autoCheckUpdatesEnabled: 'chverse_auto_check_updates_v1',
+  connectedSocials: 'chverse_connected_socials_v1',
 };
 
 const PRIMARY_TABS: NavDestination[] = ['home', 'explore', 'chvai', 'tasks', 'tracker'];
@@ -93,6 +100,16 @@ export default function App() {
   const [biometricGuard, setBiometricGuard] = useState<boolean>(() =>
     readJsonStorage<boolean>(STORAGE_KEYS.biometricGuard, true)
   );
+  const [phishingGuardEnabled, setPhishingGuardEnabled] = useState<boolean>(() =>
+    readJsonStorage<boolean>(STORAGE_KEYS.phishingGuardEnabled, true)
+  );
+  const [autoCheckUpdatesEnabled, setAutoCheckUpdatesEnabled] = useState<boolean>(() =>
+    readJsonStorage<boolean>(STORAGE_KEYS.autoCheckUpdatesEnabled, true)
+  );
+  const [connectedSocials, setConnectedSocials] = useState<ConnectedSocialHandles>(() => ({
+    ...DEFAULT_CONNECTED_SOCIALS,
+    ...readJsonStorage<Partial<ConnectedSocialHandles>>(STORAGE_KEYS.connectedSocials, {}),
+  }));
 
   const [tasks, setTasks] = useState<TaskItem[]>(() =>
     readJsonStorage<TaskItem[]>(STORAGE_KEYS.tasks, DEFAULT_TASKS)
@@ -149,6 +166,18 @@ export default function App() {
     localStorage.setItem(STORAGE_KEYS.biometricGuard, JSON.stringify(biometricGuard));
   }, [biometricGuard]);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.phishingGuardEnabled, JSON.stringify(phishingGuardEnabled));
+  }, [phishingGuardEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.autoCheckUpdatesEnabled, JSON.stringify(autoCheckUpdatesEnabled));
+  }, [autoCheckUpdatesEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.connectedSocials, JSON.stringify(connectedSocials));
+  }, [connectedSocials]);
+
   const handleCheckUpdates = useCallback(async () => {
     setIsCheckingUpdate(true);
     try {
@@ -194,10 +223,11 @@ export default function App() {
   }, [notificationConsent]);
 
   useEffect(() => {
+    if (!autoCheckUpdatesEnabled) return;
     handleCheckUpdates();
     const timer = window.setInterval(handleCheckUpdates, 120_000);
     return () => window.clearInterval(timer);
-  }, [handleCheckUpdates]);
+  }, [autoCheckUpdatesEnabled, handleCheckUpdates]);
 
   const handleToggleNotificationConsent = () => {
     setNotificationConsent((prev) => {
@@ -300,6 +330,34 @@ export default function App() {
 
   const handleDeleteTrackerEntry = (id: string) => {
     setTrackerEntries((prev) => prev.filter((e) => e.id !== id));
+  };
+
+  const handleSaveSocialHandle = (platformId: SocialConnectPlatformId, value: string) => {
+    setConnectedSocials((prev) => ({
+      ...prev,
+      [platformId]: value.trim(),
+    }));
+  };
+
+  const handleResetWorkspace = () => {
+    setTasks(DEFAULT_TASKS);
+    setTrackerEntries(DEFAULT_TRACKER_ENTRIES);
+    setNotifications(DEFAULT_NOTIFICATIONS);
+    setConnectedSocials(DEFAULT_CONNECTED_SOCIALS);
+    setDemoMode(true);
+  };
+
+  const handleInspectUrl = (url: string, label: string) => {
+    const check = validateExternalUrl(url);
+    if (!check.valid || phishingGuardEnabled) {
+      setPhishingUrl({ url, label });
+      return;
+    }
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    anchor.click();
   };
 
   const completedTaskXp = tasks.filter((t) => t.completed).reduce((sum, t) => sum + t.xp, 0);
@@ -425,11 +483,9 @@ export default function App() {
               completedTasks={tasks.filter((t) => t.completed).length}
               projectCount={DEMO_PROJECTS.length}
               unreadNotifications={unreadNotifications}
+              connectedSocials={connectedSocials}
+              onSaveSocialHandle={handleSaveSocialHandle}
               onNavigate={handleNavigate}
-              onReplayOnboarding={() => {
-                setOnboardingCompleted(false);
-                localStorage.setItem(STORAGE_KEYS.onboardingCompleted, JSON.stringify(false));
-              }}
               onBack={handleSecondaryBack}
             />
           )}
@@ -450,15 +506,24 @@ export default function App() {
               onToggleDemoMode={() => setDemoMode((d) => !d)}
               biometricGuard={biometricGuard}
               onToggleBiometricGuard={() => setBiometricGuard((b) => !b)}
+              phishingGuardEnabled={phishingGuardEnabled}
+              onTogglePhishingGuard={() => setPhishingGuardEnabled((p) => !p)}
               notificationConsent={notificationConsent}
               onToggleNotificationConsent={handleToggleNotificationConsent}
+              autoCheckUpdatesEnabled={autoCheckUpdatesEnabled}
+              onToggleAutoCheckUpdates={() => setAutoCheckUpdatesEnabled((u) => !u)}
+              onReplayOnboarding={() => {
+                setOnboardingCompleted(false);
+                localStorage.setItem(STORAGE_KEYS.onboardingCompleted, JSON.stringify(false));
+              }}
+              onResetWorkspace={handleResetWorkspace}
               onBack={handleSecondaryBack}
             />
           )}
 
           {activeDest === 'community' && (
             <CommunityView
-              onInspectUrl={(url, label) => setPhishingUrl({ url, label })}
+              onInspectUrl={handleInspectUrl}
               onBack={handleSecondaryBack}
             />
           )}
@@ -468,7 +533,7 @@ export default function App() {
               updateInfo={updateInfo}
               isCheckingUpdate={isCheckingUpdate}
               onCheckUpdate={handleCheckUpdates}
-              onInspectUrl={(url, label) => setPhishingUrl({ url, label })}
+              onInspectUrl={handleInspectUrl}
               onBack={handleSecondaryBack}
             />
           )}
@@ -484,7 +549,7 @@ export default function App() {
         onClose={() => setSelectedProject(null)}
         onAddToTracker={handleAddProjectToTracker}
         onAddTask={(proj, title, xp) => handleCreateTask(proj.id, proj.name, title, xp)}
-        onInspectUrl={(url, label) => setPhishingUrl({ url, label })}
+        onInspectUrl={handleInspectUrl}
       />
 
       <PhishingGuardModal

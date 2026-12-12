@@ -148,7 +148,7 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
       },
       {
         field: 'Live Mainnet Indexer Telemetry',
-        whyItMatters: 'Backend live indexer connects in Phase 04; sample records remain clearly labeled DEMO.',
+        whyItMatters: 'Live network telemetry is optional; curated sample records remain clearly labeled DEMO.',
       },
     ],
     disclaimer:
@@ -359,7 +359,7 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({ projects, onAddTask }) => 
           <div className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
             <h2 className="font-display text-base font-bold">
-              8 CHVerse Specialist Agents (CHV-* Mesh)
+              8 Agent CHVAi · Specialist Mesh
             </h2>
           </div>
           <span className="font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)]">

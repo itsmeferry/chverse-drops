@@ -4,18 +4,27 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.chversedrops.fsw.R
 import com.chversedrops.fsw.domain.model.ChvAgentId
 
@@ -31,6 +40,41 @@ fun ChvAgentId.iconRes(): Int = when (this) {
     ChvAgentId.CHV_CORE -> R.drawable.agent_chv_core
 }
 
+@DrawableRes
+fun partnerLogoRes(id: String): Int = when (id) {
+    "lbank" -> R.drawable.partner_lbank
+    "binance" -> R.drawable.partner_binance
+    "bybit" -> R.drawable.partner_bybit
+    "bitget" -> R.drawable.partner_bitget
+    "okx" -> R.drawable.partner_okx
+    "tokocrypto" -> R.drawable.partner_tokocrypto
+    "pintu" -> R.drawable.partner_pintu
+    "reku" -> R.drawable.partner_reku
+    "bittime" -> R.drawable.partner_bittime
+    "tokenomy" -> R.drawable.partner_tokenomy
+    "bingx" -> R.drawable.partner_bingx
+    "mexc" -> R.drawable.partner_mexc
+    "bydfi" -> R.drawable.partner_bydfi
+    "zipmex" -> R.drawable.partner_zipmex
+    "bitrue" -> R.drawable.partner_bitrue
+    "bkex" -> R.drawable.partner_bkex
+    "moonxbt" -> R.drawable.partner_moonxbt
+    "boboo" -> R.drawable.partner_boboo
+    "crex24" -> R.drawable.partner_crex24
+    "aevo" -> R.drawable.partner_aevo
+    "nobi" -> R.drawable.partner_nobi
+    "brcdex" -> R.drawable.partner_brcdex
+    "chverse-hub" -> R.drawable.partner_chverse
+    "sandbox" -> R.drawable.partner_sandbox
+    "vcgamers" -> R.drawable.partner_vcgamers
+    "cardano" -> R.drawable.partner_cardano
+    "bullets" -> R.drawable.partner_bullets
+    "cfund" -> R.drawable.partner_cfund
+    "mediakrypto" -> R.drawable.partner_mediakrypto
+    "web3-foundation" -> R.drawable.partner_web3
+    else -> R.drawable.partner_chverse
+}
+
 enum class CHVerseMascotPalette(val hoodColor: Color, val trimColor: Color) {
     INDIGO(Color(0xFF1E018A), Color(0xFF7C5CFF)),
     ROYAL_BLUE(Color(0xFF003094), Color(0xFF3385FF)),
@@ -44,6 +88,41 @@ enum class CHVerseMascotPalette(val hoodColor: Color, val trimColor: Color) {
     SOFT_LAVENDER(Color(0xFF372B67), Color(0xFFB39EFF)),
     SLATE_GRAY(Color(0xFF2B3442), Color(0xFF94A3B8)),
     DYNAMIC_MATERIAL_YOU(Color.Unspecified, Color.Unspecified),
+}
+
+@Composable
+fun ProfileMascotAvatar(
+    size: Dp = 88.dp,
+    innerPadding: Dp = 10.dp,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "CHVerse profile avatar",
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
+    val centerTint = lerp(primaryContainer, primary, 0.24f)
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        centerTint,
+                        primaryContainer,
+                        secondaryContainer,
+                    ),
+                ),
+            )
+            .padding(innerPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        CHVerseDynamicMascot(
+            modifier = Modifier.fillMaxSize(),
+            contentDescription = contentDescription,
+        )
+    }
 }
 
 @Composable

@@ -30,26 +30,36 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.Apartment
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Unarchive
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -63,15 +73,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,13 +103,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chversedrops.fsw.BuildConfig
 import com.chversedrops.fsw.R
 import com.chversedrops.fsw.core.designsystem.components.AppearanceVisualPicker
 import com.chversedrops.fsw.core.designsystem.components.CHVerseDynamicMascot
 import com.chversedrops.fsw.core.designsystem.components.PhishingGuardDialog
+import com.chversedrops.fsw.core.designsystem.components.ProfileMascotAvatar
 import com.chversedrops.fsw.core.designsystem.components.iconRes
+import com.chversedrops.fsw.core.designsystem.components.partnerLogoRes
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseSeedPalette
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
@@ -105,9 +121,42 @@ import com.chversedrops.fsw.data.local.UserPreferencesState
 import com.chversedrops.fsw.data.update.ApkUpdateInfo
 import com.chversedrops.fsw.data.update.ChverseUpdateManager
 import com.chversedrops.fsw.domain.model.CHV_AGENTS_REGISTRY
+import com.chversedrops.fsw.domain.model.CHVERSE_OFFICIAL_SOCIALS
 import com.chversedrops.fsw.domain.model.NotificationItem
+import com.chversedrops.fsw.domain.model.OFFICIAL_EXCHANGE_PARTNERS
+import com.chversedrops.fsw.domain.model.OfficialSocialChannel
 import com.chversedrops.fsw.domain.model.RewardEvent
+import com.chversedrops.fsw.domain.model.SOCIAL_CONNECT_SPECS
+import com.chversedrops.fsw.domain.model.SocialConnectSpec
+import com.chversedrops.fsw.domain.model.WEB3_ECOSYSTEM_PARTNERS
 import kotlinx.coroutines.launch
+
+private fun socialIconForPlatform(platform: String): ImageVector {
+    val p = platform.lowercase()
+    return when {
+        p.contains("telegram") -> Icons.Rounded.Send
+        p == "x" || p.contains("twitter") -> Icons.Rounded.AlternateEmail
+        p.contains("discord") -> Icons.Rounded.Forum
+        p.contains("portfolio") -> Icons.Rounded.Public
+        else -> Icons.Rounded.Link
+    }
+}
+
+private fun socialColorForId(id: String): Color = when (id) {
+    "telegram", "chv-channel" -> Color(0xFF26A5E4)
+    "chv-chat" -> Color(0xFF0EA5E9)
+    "chv-trading" -> Color(0xFF0284C7)
+    "chv-ama" -> Color(0xFF38BDF8)
+    "x", "chv-x" -> Color(0xFF0F172A)
+    "discord" -> Color(0xFF5865F2)
+    "github", "creator-github" -> Color(0xFF24292F)
+    "tiktok" -> Color(0xFFEC4899)
+    "creator-tiktok" -> Color(0xFF111827)
+    "creator-youtube" -> Color(0xFFFF0000)
+    "creator-instagram" -> Color(0xFFE4405F)
+    "chv-link3" -> Color(0xFF2563EB)
+    else -> Color(0xFF160F80)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,14 +165,74 @@ fun ProfileScreen(
     completedTasks: Int,
     projectCount: Int,
     unreadNotifications: Int,
+    connectedSocials: Map<String, String> = emptyMap(),
+    onSaveSocialHandle: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenRewards: () -> Unit,
     onOpenCommunity: () -> Unit,
     onOpenAbout: () -> Unit,
-    onReplayOnboarding: () -> Unit,
 ) {
+    var editingSpec by remember { mutableStateOf<SocialConnectSpec?>(null) }
+    var draftHandle by remember { mutableStateOf("") }
+
+    editingSpec?.let { spec ->
+        val existing = connectedSocials[spec.id].orEmpty().trim()
+        AlertDialog(
+            onDismissRequest = { editingSpec = null },
+            title = { Text("Connect ${spec.name}", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = spec.helper,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = draftHandle,
+                        onValueChange = { draftHandle = it },
+                        label = { Text(spec.name) },
+                        placeholder = { Text(spec.placeholder) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (existing.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                onSaveSocialHandle(spec.id, "")
+                                editingSpec = null
+                            },
+                        ) {
+                            Text("Unlink", color = ChverseStatusColors.stale)
+                        }
+                    }
+                    TextButton(onClick = { editingSpec = null }) {
+                        Text("Cancel")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onSaveSocialHandle(spec.id, draftHandle)
+                        editingSpec = null
+                    },
+                    shape = CircleShape,
+                ) {
+                    Text("Save")
+                }
+            },
+        )
+    }
+
+    val linkedCount = SOCIAL_CONNECT_SPECS.count { !connectedSocials[it.id].isNullOrBlank() }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -131,6 +240,11 @@ fun ProfileScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Rounded.Settings, contentDescription = "Settings")
                     }
                 },
             )
@@ -143,6 +257,7 @@ fun ProfileScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            // Ringless Theme-Reactive Profile Hero Card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -157,17 +272,12 @@ fun ProfileScreen(
                             .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(84.dp),
-                        ) {
-                            CHVerseDynamicMascot(
-                                modifier = Modifier.padding(8.dp),
-                                contentDescription = "Official CHVerse Mascot Avatar",
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        ProfileMascotAvatar(
+                            size = 88.dp,
+                            innerPadding = 10.dp,
+                            contentDescription = "Official CHVerse Mascot Avatar",
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "CHVerse Member",
                             style = MaterialTheme.typography.titleMedium,
@@ -200,6 +310,151 @@ fun ProfileScreen(
                 }
             }
 
+            // Connect Social Media Card (Telegram, X, Discord, GitHub, TikTok/YouTube)
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Connect Social Media",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = "Simpan akun sosial lokal (Telegram, X, Discord) untuk kesiapan daftar airdrop.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = "$linkedCount/${SOCIAL_CONNECT_SPECS.size} Linked",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (linkedCount >= 3) {
+                                    ChverseStatusColors.verified
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                            )
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { linkedCount.toFloat() / SOCIAL_CONNECT_SPECS.size.toFloat() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape),
+                        )
+
+                        SOCIAL_CONNECT_SPECS.forEach { spec ->
+                            val currentVal = connectedSocials[spec.id].orEmpty().trim()
+                            val isConnected = currentVal.isNotEmpty()
+                            Surface(
+                                onClick = {
+                                    draftHandle = currentVal
+                                    editingSpec = spec
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(socialColorForId(spec.id)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = socialIconForPlatform(spec.name),
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                Text(
+                                                    text = spec.name,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                                if (spec.requiredForDrops && !isConnected) {
+                                                    Text(
+                                                        text = "Required",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = ChverseStatusColors.stale,
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = if (isConnected) currentVal else spec.helper,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (isConnected) {
+                                            ChverseStatusColors.verifiedContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        },
+                                    ) {
+                                        Text(
+                                            text = if (isConnected) "Edit" else "Connect",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isConnected) {
+                                                ChverseStatusColors.verified
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            },
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Account & Ecosystem Shortcuts (Settings cleanly separated)
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -210,21 +465,6 @@ fun ProfileScreen(
                 ) {
                     Column {
                         ProfileMenuRow(
-                            icon = Icons.Rounded.Palette,
-                            title = "Appearance & Material You",
-                            subtitle = "Light, Dark, System & dynamic seed palettes",
-                            onClick = onOpenSettings,
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        ProfileMenuRow(
-                            icon = Icons.Rounded.AccountBalanceWallet,
-                            title = "Wallet Connection",
-                            subtitle = "Walletless default — external approval deferred to Phase 03",
-                            badge = "Optional",
-                            onClick = onOpenAbout,
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        ProfileMenuRow(
                             icon = Icons.Rounded.CardGiftcard,
                             title = "Rewards Ledger",
                             subtitle = "Local research XP & milestone history",
@@ -232,61 +472,32 @@ fun ProfileScreen(
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProfileMenuRow(
+                            icon = Icons.Rounded.Groups,
+                            title = "Community & Partnerships",
+                            subtitle = "Official channels, 22 exchanges & Web3 partners",
+                            onClick = onOpenCommunity,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        ProfileMenuRow(
                             icon = Icons.Rounded.Notifications,
                             title = "Notifications",
-                            subtitle = "Manage alert opt-in, archive & APK updates",
+                            subtitle = "Inbox updates, archive & real-time APK alerts",
                             badge = if (unreadNotifications > 0) "$unreadNotifications new" else null,
                             onClick = onOpenNotifications,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProfileMenuRow(
-                            icon = Icons.Rounded.Security,
-                            title = "Security & Privacy",
-                            subtitle = "Biometric guard & Phishing Protection",
-                            onClick = onOpenSettings,
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        ProfileMenuRow(
-                            icon = Icons.Rounded.Groups,
-                            title = "Community & Help",
-                            subtitle = "Official Telegram channels & Owner links",
-                            onClick = onOpenCommunity,
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        ProfileMenuRow(
                             icon = Icons.Rounded.SystemUpdate,
                             title = "About & APK Updater",
-                            subtitle = "v${BuildConfig.VERSION_NAME} · Pembaruan aplikasi & info",
+                            subtitle = "v${BuildConfig.VERSION_NAME} · Update installer & 8 Agent CHVAi",
                             onClick = onOpenAbout,
                         )
-                    }
-                }
-            }
-
-            item {
-                Surface(
-                    onClick = onReplayOnboarding,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape,
-                    color = ChverseStatusColors.staleContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 14.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Replay,
-                            contentDescription = null,
-                            tint = ChverseStatusColors.stale,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.size(8.dp))
-                        Text(
-                            text = "Replay 6-Stage Onboarding Walkthrough",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ChverseStatusColors.stale,
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        ProfileMenuRow(
+                            icon = Icons.Rounded.Settings,
+                            title = "Settings",
+                            subtitle = "Theme Studio, security guards & workspace preferences",
+                            onClick = onOpenSettings,
                         )
                     }
                 }
@@ -379,9 +590,43 @@ fun SettingsScreen(
     onSelectSeedPalette: (ChverseSeedPalette) -> Unit,
     onToggleDemoMode: (Boolean) -> Unit,
     onToggleBiometric: (Boolean) -> Unit,
+    onTogglePhishingGuard: (Boolean) -> Unit = {},
+    onToggleAutoCheckUpdates: (Boolean) -> Unit = {},
     onToggleNotifications: (Boolean) -> Unit,
-    onReplayOnboardingDebug: () -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onResetWorkspace: () -> Unit = {},
 ) {
+    var confirmResetDialog by remember { mutableStateOf(false) }
+
+    if (confirmResetDialog) {
+        AlertDialog(
+            onDismissRequest = { confirmResetDialog = false },
+            title = { Text("Reset Local Research Data?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Menghapus tautan sosial media tersimpan dan memulihkan notifikasi bawaan tanpa mengubah pengaturan tema.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmResetDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmResetDialog = false
+                        onResetWorkspace()
+                    },
+                    shape = CircleShape,
+                ) {
+                    Text("Confirm Reset")
+                }
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -401,9 +646,10 @@ fun SettingsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // Appearance & Material You
             item {
                 Text(
-                    text = "App Preferences · Appearance",
+                    text = "Appearance & Material You",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -432,7 +678,7 @@ fun SettingsScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                color = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier.size(48.dp),
                             ) {
                                 CHVerseDynamicMascot(
@@ -443,7 +689,7 @@ fun SettingsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 SettingsSwitchRow(
                                     title = "Material You Dynamic Color",
-                                    subtitle = "Syncs wallpaper & mascot colors",
+                                    subtitle = "Syncs wallpaper & mascot colors automatically",
                                     checked = prefs.useDynamicMaterialYou,
                                     onCheckedChange = onToggleDynamicColor,
                                 )
@@ -480,6 +726,7 @@ fun SettingsScreen(
                 }
             }
 
+            // Alerts & Real-Time Updates
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -492,17 +739,47 @@ fun SettingsScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        SettingsSwitchRow(
-                            title = "Demo Dataset Mode",
-                            subtitle = "Isolate sample entries from live feeds",
-                            checked = prefs.demoModeEnabled,
-                            onCheckedChange = onToggleDemoMode,
+                        Text(
+                            text = "Alerts & Real-Time Updates",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         SettingsSwitchRow(
                             title = "Notifications Opt-In",
-                            subtitle = "Real-time APK update & airdrop alerts",
+                            subtitle = "Push alerts for new airdrop updates & APK releases",
                             checked = prefs.notificationsConsent,
                             onCheckedChange = onToggleNotifications,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        SettingsSwitchRow(
+                            title = "Real-Time APK Auto Check",
+                            subtitle = "Automatically check GitHub Releases for newer APK versions",
+                            checked = prefs.autoCheckUpdatesEnabled,
+                            onCheckedChange = onToggleAutoCheckUpdates,
+                        )
+                    }
+                }
+            }
+
+            // Security & Privacy
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(ChverseRadius.card),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "Security & Privacy",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         SettingsSwitchRow(
                             title = "Biometric Login & Auto-Lock",
@@ -510,18 +787,158 @@ fun SettingsScreen(
                             checked = prefs.biometricLockEnabled,
                             onCheckedChange = onToggleBiometric,
                         )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        SettingsSwitchRow(
+                            title = "External Link Phishing Guard",
+                            subtitle = "Inspect domain & HTTPS safety before leaving app",
+                            checked = prefs.phishingGuardEnabled,
+                            onCheckedChange = onTogglePhishingGuard,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountBalanceWallet,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = "Walletless Research Mode",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = "Zero seed-phrase, zero forced wallet connection",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Active",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = ChverseStatusColors.verified,
+                            )
+                        }
                     }
                 }
             }
 
-            if (BuildConfig.DEBUG) {
-                item {
-                    OutlinedButton(
-                        onClick = onReplayOnboardingDebug,
-                        shape = CircleShape,
-                        modifier = Modifier.fillMaxWidth(),
+            // Workspace & Data
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(ChverseRadius.card),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Debug: Replay 6-Stage Onboarding")
+                        Text(
+                            text = "Workspace & Data",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        SettingsSwitchRow(
+                            title = "Demo Dataset Mode",
+                            subtitle = "Isolate sample entries from live feeds",
+                            checked = prefs.demoModeEnabled,
+                            onCheckedChange = onToggleDemoMode,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onReplayOnboarding)
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Replay,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = "Replay Onboarding Walkthrough",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = "Revisit the 6-stage CHVerse safety & feature tour",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { confirmResetDialog = true }
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteSweep,
+                                    contentDescription = null,
+                                    tint = ChverseStatusColors.stale,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = "Reset Local Research Data",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = "Clear social links & restore default notifications",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Reset",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = ChverseStatusColors.stale,
+                            )
+                        }
                     }
                 }
             }
@@ -710,21 +1127,19 @@ fun NotificationsScreen(
             }
 
             items(filtered, key = { it.id }) { item ->
-                val dismissState = rememberSwipeToDismissBoxState(
-                    confirmValueChange = { value ->
-                        when (value) {
-                            SwipeToDismissBoxValue.StartToEnd -> {
-                                onRemoveNotification(item.id)
-                                true
-                            }
-                            SwipeToDismissBoxValue.EndToStart -> {
-                                onArchiveNotification(item.id)
-                                true
-                            }
-                            SwipeToDismissBoxValue.Settled -> false
+                val dismissState = rememberSwipeToDismissBoxState()
+                LaunchedEffect(dismissState.currentValue) {
+                    when (dismissState.currentValue) {
+                        SwipeToDismissBoxValue.StartToEnd -> {
+                            onRemoveNotification(item.id)
                         }
-                    },
-                )
+                        SwipeToDismissBoxValue.EndToStart -> {
+                            onArchiveNotification(item.id)
+                            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                        }
+                        SwipeToDismissBoxValue.Settled -> Unit
+                    }
+                }
 
                 SwipeToDismissBox(
                     state = dismissState,
@@ -1004,9 +1419,23 @@ fun RewardsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommunityScreen(onBack: () -> Unit) {
+fun CommunityScreen(
+    phishingGuardEnabled: Boolean = true,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     var pendingLink by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var regionFilter by remember { mutableStateOf("All") }
+
+    fun handleLinkClick(url: String, label: String) {
+        if (phishingGuardEnabled || !url.startsWith("https://")) {
+            pendingLink = url to label
+        } else {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
+        }
+    }
 
     pendingLink?.let { (url, label) ->
         PhishingGuardDialog(
@@ -1022,16 +1451,29 @@ fun CommunityScreen(onBack: () -> Unit) {
         )
     }
 
-    val links = listOf(
-        "CHVerse Telegram Channel" to "https://t.me/CHVerse",
-        "CHVerse Community Chat" to "https://t.me/CHVerse_Chat",
-        "Owner Portfolio" to "https://itsmefsw-portfolio.ai.studio/",
-    )
+    val officialChannels = remember {
+        CHVERSE_OFFICIAL_SOCIALS.take(6) + OfficialSocialChannel(
+            id = "owner-portfolio",
+            platform = "Portfolio",
+            name = "Creator & Owner Portfolio",
+            handle = "itsmefsw-portfolio.ai.studio",
+            description = "Portofolio resmi Ferry Surya Windy (@itsmefsw) · Founder CHVerse & 16+ Exchange Track Record.",
+            url = "https://itsmefsw-portfolio.ai.studio/",
+        )
+    }
+
+    val filteredExchanges = remember(regionFilter) {
+        if (regionFilter == "All") {
+            OFFICIAL_EXCHANGE_PARTNERS
+        } else {
+            OFFICIAL_EXCHANGE_PARTNERS.filter { it.region == regionFilter }
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Community", fontWeight = FontWeight.Bold) },
+                title = { Text("Community & Partnerships", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -1040,20 +1482,320 @@ fun CommunityScreen(onBack: () -> Unit) {
             )
         },
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            links.forEach { (label, url) ->
-                OutlinedButton(
-                    onClick = { pendingLink = url to label },
-                    shape = CircleShape,
+            item {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("$label ($url)")
+                    Text(
+                        text = "Official CHVerse Channels",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "${officialChannels.size} Channels",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            items(officialChannels, key = { it.id }) { channel ->
+                Card(
+                    onClick = { handleLinkClick(channel.url, channel.name) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(socialColorForId(channel.id)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = socialIconForPlatform(channel.platform),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = channel.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = channel.handle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = channel.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Apartment,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Official Exchange Partners",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Text(
+                        text = "${filteredExchanges.size} Exchanges",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("All", "Global", "Indonesia", "SEA").forEach { region ->
+                        FilterChip(
+                            selected = regionFilter == region,
+                            onClick = { regionFilter = region },
+                            shape = CircleShape,
+                            label = {
+                                Text(
+                                    if (region == "All") {
+                                        "All (${OFFICIAL_EXCHANGE_PARTNERS.size})"
+                                    } else {
+                                        region
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            items(filteredExchanges, key = { it.id }) { ex ->
+                Card(
+                    onClick = { handleLinkClick(ex.url, ex.name) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(46.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        ) {
+                            Image(
+                                painter = painterResource(id = partnerLogoRes(ex.id)),
+                                contentDescription = "${ex.name} logo",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(6.dp),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = ex.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "${ex.region} · ${ex.tier}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = ex.role,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Web3 Ecosystem Partners",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Text(
+                        text = "${WEB3_ECOSYSTEM_PARTNERS.size} Partners",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            items(WEB3_ECOSYSTEM_PARTNERS, key = { it.id }) { partner ->
+                Card(
+                    onClick = { handleLinkClick(partner.url, partner.name) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        ) {
+                            Image(
+                                painter = painterResource(id = partnerLogoRes(partner.id)),
+                                contentDescription = "${partner.name} logo",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(6.dp),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = partner.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "${partner.ticker} · ${partner.category}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = partner.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "Verified CHVerse Ecosystem & Exchange Registry",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "Seluruh mitra exchange dan proyek Web3 di atas bersumber dari arsip resmi CHVerse & portofolio pemilik (@itsmefsw). Setiap tautan eksternal tetap dilindungi External Link Phishing Guard.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -1065,6 +1807,7 @@ fun CommunityScreen(onBack: () -> Unit) {
 fun AboutScreen(
     updateInfo: ApkUpdateInfo,
     isCheckingUpdate: Boolean,
+    phishingGuardEnabled: Boolean = true,
     onCheckUpdate: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -1074,6 +1817,16 @@ fun AboutScreen(
     var isDownloading by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var updaterError by remember { mutableStateOf<String?>(null) }
+
+    fun handleLinkClick(url: String, label: String) {
+        if (phishingGuardEnabled || !url.startsWith("https://")) {
+            pendingLink = url to label
+        } else {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
+        }
+    }
 
     pendingLink?.let { (url, label) ->
         PhishingGuardDialog(
@@ -1108,7 +1861,7 @@ fun AboutScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Centered Brand Hero matching Screenshot 1 layout
+            // Centered Brand Hero
             item {
                 Column(
                     modifier = Modifier
@@ -1171,7 +1924,10 @@ fun AboutScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    pendingLink = "https://github.com/itsmeferry/chverse-drops" to "GitHub Repository (itsmeferry)"
+                                    handleLinkClick(
+                                        "https://github.com/itsmeferry/chverse-drops",
+                                        "GitHub Repository (itsmeferry)",
+                                    )
                                 }
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1204,7 +1960,7 @@ fun AboutScreen(
                 }
             }
 
-            // APK Updater Card matching Screenshot 1 (NASHIRA reference)
+            // APK Updater Card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -1429,7 +2185,7 @@ fun AboutScreen(
                 }
             }
 
-            // Versioning Rules Summary Card
+            // 8 Agent CHVAi heading ABOVE full description (no versioning card, no (CHV-* Suite))
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -1440,28 +2196,20 @@ fun AboutScreen(
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "Skema Rilis Versi CHVerse Drops",
-                            style = MaterialTheme.typography.titleSmall,
+                            text = "8 Agent CHVAi",
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "• Beta: 0.0.1-beta sampai 0.1.0-beta\n• Alpha: 0.1.0-alpha sampai 1.0.0-alpha\n• Release: 1.0.0 sampai seterusnya",
+                            text = stringResource(id = R.string.app_description_full),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-            }
-
-            item {
-                Text(
-                    text = "8 Agen AI CHVAi (CHV-* Suite)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
             }
 
             CHV_AGENTS_REGISTRY.forEach { agent ->
@@ -1512,6 +2260,87 @@ fun AboutScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            // CHVerse Official Social Media section
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "CHVerse Official Social Media",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "Ikuti kanal resmi CHVerse & kreator untuk update riset dan event komunitas.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = "${CHVERSE_OFFICIAL_SOCIALS.size} Channels",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            items(CHVERSE_OFFICIAL_SOCIALS, key = { it.id }) { social ->
+                Card(
+                    onClick = { handleLinkClick(social.url, social.name) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(socialColorForId(social.id)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = socialIconForPlatform(social.platform),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = social.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = social.handle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
             }

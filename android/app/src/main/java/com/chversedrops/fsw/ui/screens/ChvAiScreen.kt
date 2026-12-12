@@ -245,7 +245,7 @@ fun ChvAiScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "8 CHVerse Specialist Agents (CHV-* Mesh)",
+                    text = "8 Agent CHVAi · Specialist Mesh",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),

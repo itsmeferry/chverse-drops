@@ -373,7 +373,100 @@ object ChvAiOrchestratorPreview {
             facts = "• $projName berstatus $provLabel (${project?.category ?: "Web3"} · ${project?.network ?: "Multi-chain"}).\n• Opportunity: $oppDisplay | Risk: $riskDisplay.",
             estimates = "• Estimasi tenggat: $deadlineLabel (Uncertainty: High — jadwal resmi dapat berubah kapan saja tanpa pemberitahuan).",
             suggestions = "• Pertahankan riset mode walletless-first dan verifikasi link resmi lewat CHV-Guard sebelum berinteraksi di luar aplikasi.",
-            missingData = "• Total Raise ($projName): $raiseLabel.\n• Live HTTPS BFF AI proxy terjadwal terhubung penuh pada Phase 05.",
+            missingData = "• Total Raise ($projName): $raiseLabel.\n• Sinkronisasi indeks jaringan langsung bersifat opsional; analisis Gemini AI berjalan aman lewat proxy CHVerse.",
         )
     }
 }
+
+data class OfficialSocialChannel(
+    val id: String,
+    val platform: String,
+    val name: String,
+    val handle: String,
+    val description: String,
+    val url: String,
+)
+
+data class OfficialExchangePartner(
+    val id: String,
+    val name: String,
+    val region: String,
+    val tier: String,
+    val role: String,
+    val url: String,
+)
+
+data class Web3EcosystemPartner(
+    val id: String,
+    val name: String,
+    val ticker: String,
+    val category: String,
+    val description: String,
+    val url: String,
+)
+
+data class SocialConnectSpec(
+    val id: String,
+    val name: String,
+    val placeholder: String,
+    val helper: String,
+    val requiredForDrops: Boolean,
+)
+
+val SOCIAL_CONNECT_SPECS: List<SocialConnectSpec> = listOf(
+    SocialConnectSpec("telegram", "Telegram", "@username", "Wajib untuk AMA CHVerse, bot verifikasi & grup airdrop", true),
+    SocialConnectSpec("x", "X (Twitter)", "@handle", "Dibutuhkan untuk verifikasi tugas sosial & kampanye ekosistem", true),
+    SocialConnectSpec("discord", "Discord", "username", "Verifikasi role komunitas testnet, NFT & validator", true),
+    SocialConnectSpec("github", "GitHub", "username", "Aktivitas open-source & klaim developer/testnet", false),
+    SocialConnectSpec("tiktok", "TikTok / YouTube", "@handle", "Opsional untuk kampanye kreator & edukasi Web3", false),
+)
+
+val CHVERSE_OFFICIAL_SOCIALS: List<OfficialSocialChannel> = listOf(
+    OfficialSocialChannel("chv-channel", "Telegram", "CHVerse Official Channel", "@CHVerse", "Pengumuman resmi, riset proyek & jadwal kampanye airdrop.", "https://t.me/CHVerse"),
+    OfficialSocialChannel("chv-chat", "Telegram", "CHVerse Community Chat", "@CHVerse_Chat", "Diskusi komunitas terbuka, tanya-jawab riset & info testnet.", "https://t.me/CHVerse_Chat"),
+    OfficialSocialChannel("chv-trading", "Telegram", "CHVerse Trading", "@CHVerse_Trading", "Analisa teknikal market, TRABAR live & manajemen risiko.", "https://t.me/CHVerse_Trading"),
+    OfficialSocialChannel("chv-ama", "Telegram", "CHVerse AMA Archive", "@CHVerse_AM", "Arsip AMA proyek, kolaborasi developer & highlight partner.", "https://t.me/CHVerse_AM"),
+    OfficialSocialChannel("chv-x", "X (Twitter)", "CHVerse Official X", "@CHVerse_ID", "Update resmi agensi digital CHVerse, thread riset & event.", "https://x.com/CHVerse_ID"),
+    OfficialSocialChannel("chv-link3", "Link3", "CHVerse Link3 Hub", "link3.to/chverse", "Direktori lengkap mitra exchange, proyek & kanal resmi.", "https://link3.to/chverse"),
+    OfficialSocialChannel("creator-youtube", "YouTube", "YouTube @itsmefsw", "@itsmefsw", "Tutorial Web3, edukasi blockchain & analisa market.", "https://youtube.com/@itsmefsw"),
+    OfficialSocialChannel("creator-tiktok", "TikTok", "TikTok @itsmefsw", "@itsmefsw", "Video singkat edukasi trading & insight peluang crypto.", "https://tiktok.com/@itsmefsw"),
+    OfficialSocialChannel("creator-instagram", "Instagram", "Instagram @itsmefsw", "@itsmefsw", "Highlight event komunitas & profil founder CHVerse.", "https://instagram.com/@itsmefsw"),
+    OfficialSocialChannel("creator-github", "GitHub", "GitHub @itsmeferry", "github.com/itsmeferry", "Repositori sumber terbuka aplikasi Android & Web3 CHVerse.", "https://github.com/itsmeferry"),
+)
+
+val OFFICIAL_EXCHANGE_PARTNERS: List<OfficialExchangePartner> = listOf(
+    OfficialExchangePartner("lbank", "LBank Exchange", "Global", "Global Listing Exchange", "Business Development & 35+ Event Kolaborasi", "https://www.lbank.com"),
+    OfficialExchangePartner("binance", "Binance", "Global", "Tier-1 Global Exchange", "Binance Live (CHVerse_Official), Feed & AMA Host", "https://www.binance.com"),
+    OfficialExchangePartner("bybit", "Bybit", "Global", "Derivatives & Spot Exchange", "Brand Ambassador (2021–2022) & Partner", "https://www.bybit.com"),
+    OfficialExchangePartner("bitget", "Bitget", "Global", "Tier-1 Copy & Derivatives", "BD Associate (2019–2020) & CHVerse Partner", "https://www.bitget.com"),
+    OfficialExchangePartner("okx", "OKX (ex-OKEx)", "Global", "Tier-1 Global Exchange", "Trading Coach & CHVerse Exchange Partner", "https://www.okx.com"),
+    OfficialExchangePartner("tokocrypto", "Tokocrypto", "Indonesia", "Licensed Indonesian Exchange", "Community & Ecosystem Partner (TKO / SAND)", "https://www.tokocrypto.com"),
+    OfficialExchangePartner("pintu", "PINTU", "Indonesia", "OJK / CFX Regulated Exchange", "Local Market Partner & Content Creator", "https://pintu.co.id"),
+    OfficialExchangePartner("reku", "Reku", "Indonesia", "Licensed Crypto & US Stocks", "Media & Community Roadshow Partner", "https://reku.id"),
+    OfficialExchangePartner("bittime", "Bittime", "Indonesia", "Licensed Indonesian Exchange", "Exchange Partner & Content Creator", "https://www.bittime.com"),
+    OfficialExchangePartner("tokenomy", "Tokenomy", "SEA", "Token Launchpad & Exchange", "Featured Speaker & Launchpad Partner", "https://www.tokenomy.com"),
+    OfficialExchangePartner("bingx", "BingX", "Global", "Social Copy & Derivatives", "Community Builder & Project Partner", "https://bingx.com"),
+    OfficialExchangePartner("mexc", "MEXC (ex-MXC)", "Global", "Global Altcoin Exchange", "Project Partner & AMA Market Expansion", "https://www.mexc.com"),
+    OfficialExchangePartner("bydfi", "BYDFi (ex-Bityard)", "Global", "Derivatives & Social Trading", "Affiliate Partner & Live Educator", "https://www.bydfi.com"),
+    OfficialExchangePartner("zipmex", "Zipmex", "SEA", "Regional Exchange Partner", "Community Builder & Project Partner", "https://zipmex.com"),
+    OfficialExchangePartner("bitrue", "Bitrue", "Global", "Global Altcoin & Staking", "Exchange Ecosystem & AMA Partner", "https://www.bitrue.com"),
+    OfficialExchangePartner("bkex", "BKEX", "Global", "Global Spot & Altcoin", "CHVerse Exchange AMA Partner", "https://t.me/CHVerse/1778"),
+    OfficialExchangePartner("moonxbt", "MoonXBT", "Global", "Social Derivatives Exchange", "Derivatives Community & AMA Partner", "https://t.me/CHVerse/992"),
+    OfficialExchangePartner("boboo", "Boboo", "Global", "Global Digital Asset Exchange", "Project Partner & Community Promoter", "https://t.me/CHVerse"),
+    OfficialExchangePartner("crex24", "Crex24", "Global", "Altcoin Market Exchange", "Altcoin Trader & Liquidity Partner", "https://t.me/CHVerse"),
+    OfficialExchangePartner("aevo", "Aevo", "Global", "Decentralized Options & Perps", "Derivatives DEX Ecosystem Partner", "https://app.aevo.xyz"),
+    OfficialExchangePartner("nobi", "NOBI (Honest Mining)", "Indonesia", "Crypto Yield & Portfolio App", "Indonesian Ecosystem & AMA Partner", "https://t.me/CHVerse/1573"),
+    OfficialExchangePartner("brcdex", "BRCDEX (BRC-20 DEX)", "Global", "Bitcoin BRC-20 & Ordinals DEX", "Web3 Ecosystem & Launchpad Partner", "https://t.me/CHVerse/2394"),
+)
+
+val WEB3_ECOSYSTEM_PARTNERS: List<Web3EcosystemPartner> = listOf(
+    Web3EcosystemPartner("chverse-hub", "CHVerse Official Agency", "CHV · ECOSYSTEM", "Web3 Community & Agency", "Mengelola kemitraan resmi dengan 16+ exchange dan 40+ proyek blockchain.", "https://link3.to/chverse"),
+    Web3EcosystemPartner("sandbox", "The Sandbox", "SAND · METAVERSE", "Metaverse & Gaming Partner", "Kampanye aktivasi \$SAND bersama Tokocrypto Indonesia & ekosistem Metaverse Web3.", "https://t.me/CHVerse/1302"),
+    Web3EcosystemPartner("vcgamers", "VCGamers × Plena Wallet", "VCG · GAMEFI", "Web3 Gaming & Smart Wallet", "AMA Developer membahas adopsi smart wallet & infrastruktur GameFi Indonesia.", "https://t.me/CHVerse/2850"),
+    Web3EcosystemPartner("cardano", "Cardano Spot Ecosystem", "ADA · L1 RESEARCH", "Layer-1 Research & Community", "Kolaborasi konten & hub riset ekosistem Cardano untuk komunitas pembangun.", "https://link3.to/chverse"),
+    Web3EcosystemPartner("bullets", "Bulletswap Finance", "BLT · DEFI BOUNTY", "DeFi & Liquidity Protocol", "AMA resmi Bulletswap Finance disertai program bounty komunitas senilai \$5,000.", "https://t.me/CHVerse/2248"),
+    Web3EcosystemPartner("cfund", "PT. CFUND Asia", "CFUND · ADVISORY", "Digital Asset Research", "AMA resmi membahas prospek pasar aset kripto & strategi manajemen risiko.", "https://t.me/CHVerse"),
+    Web3EcosystemPartner("mediakrypto", "Media Kripto Official", "MK · MEDIA", "Crypto Media Partner", "Publikasi independen berita blockchain, edukasi pasar, serta liputan AMA resmi.", "https://link3.to/chverse"),
+    Web3EcosystemPartner("web3-foundation", "Solana · Avalanche · Aave · SeaPAD", "L1 · DEFI · LAUNCHPAD", "Global Web3 Partner Network", "Solana, Avalanche, Aave, IoTeX, Archerswap, SeaPAD, NUSA, Laika AI, Taroverse, IDRT & Kommunitas.", "https://link3.to/chverse"),
+)
+

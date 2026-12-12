@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ThemeMode } from '../theme/materialYou';
-import { DynamicMascot } from './DynamicMascot';
+import { ProfileMascotAvatar } from './DynamicMascot';
 
 export type NavDestination =
   | 'home'
@@ -147,20 +147,13 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => onNavigate('profile')}
               aria-label="Open profile"
-              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full transition-transform active:scale-95"
+              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
             >
-              <div
-                className="flex h-8 w-8 items-center justify-center rounded-full border p-0.5 shadow-xs transition-colors"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-primary-container)',
-                  borderColor:
-                    activeDest === 'profile'
-                      ? 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-outline-variant)',
-                }}
-              >
-                <DynamicMascot className="h-full w-full" alt="CHVerse mascot avatar" />
-              </div>
+              <ProfileMascotAvatar
+                sizeClass="h-8 w-8"
+                paddingClass="p-1"
+                alt="CHVerse mascot avatar"
+              />
             </button>
 
             <button

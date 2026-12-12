@@ -4,28 +4,39 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  AtSign,
   Award,
   Bell,
   BellOff,
+  Building2,
   CalendarCheck2,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Compass,
+  Database,
   Download,
   ExternalLink,
   Gem,
   Gift,
-  HelpCircle,
+  Globe,
+  Link2,
   Loader2,
   Lock,
+  MessageCircle,
   Palette,
+  Pencil,
   RefreshCw,
   RotateCcw,
+  Send,
+  Settings,
   Shield,
   ShieldCheck,
-  Smartphone,
+  Sparkles,
   Trash2,
   Users,
   Wallet,
+  X,
 } from 'lucide-react';
 import {
   APP_DESCRIPTION_FULL,
@@ -36,16 +47,22 @@ import {
   APP_TAGLINE,
   APP_VERSION,
   CHV_AGENTS,
+  CHVERSE_OFFICIAL_SOCIALS,
+  ConnectedSocialHandles,
   DEFAULT_VERSION_CHANGELOG,
   NotificationItem,
   OFFICIAL_COMMUNITY_LINKS,
+  OFFICIAL_EXCHANGE_PARTNERS,
   ReleaseUpdateInfo,
   RewardEvent,
+  SOCIAL_CONNECT_SPECS,
+  SocialConnectPlatformId,
+  WEB3_ECOSYSTEM_PARTNERS,
 } from '../data/chverseData';
 import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
 import { NavDestination } from './AppShell';
-import { DynamicMascot } from './DynamicMascot';
+import { DynamicMascot, ProfileMascotAvatar } from './DynamicMascot';
 
 const SecondaryBackBar: React.FC<{
   title: string;
@@ -456,26 +473,49 @@ export const RewardsView: React.FC<{
 };
 
 /* -------------------------------------------------------------------------- */
-/* Profile View (Centered Avatar + Stats + Grouped List)                      */
+/* Profile View (Ringless Theme Avatar + Social Connect + Account Shortcuts)  */
 /* -------------------------------------------------------------------------- */
+function SocialPlatformIcon({ platform, className = 'h-4 w-4' }: { platform: string; className?: string }) {
+  const p = platform.toLowerCase();
+  if (p.includes('telegram')) return <Send className={className} />;
+  if (p === 'x' || p.includes('twitter')) return <AtSign className={className} />;
+  if (p.includes('discord')) return <MessageCircle className={className} />;
+  if (p.includes('github')) return <Compass className={className} />;
+  if (p.includes('portfolio')) return <Globe className={className} />;
+  return <Link2 className={className} />;
+}
+
 export const ProfileView: React.FC<{
   trackedCount: number;
   completedTasks: number;
   projectCount: number;
   unreadNotifications?: number;
+  connectedSocials: ConnectedSocialHandles;
+  onSaveSocialHandle: (platformId: SocialConnectPlatformId, value: string) => void;
   onNavigate: (dest: NavDestination) => void;
-  onReplayOnboarding: () => void;
   onBack?: () => void;
 }> = ({
   trackedCount,
   completedTasks,
   projectCount,
   unreadNotifications = 0,
+  connectedSocials,
+  onSaveSocialHandle,
   onNavigate,
-  onReplayOnboarding,
   onBack,
 }) => {
-  const menuItems: Array<{
+  const [editingPlatform, setEditingPlatform] = useState<SocialConnectPlatformId | null>(null);
+  const [draftHandle, setDraftHandle] = useState('');
+
+  const connectedCount = SOCIAL_CONNECT_SPECS.filter(
+    (spec) => connectedSocials[spec.id]?.trim().length > 0
+  ).length;
+  const requiredSpecs = SOCIAL_CONNECT_SPECS.filter((s) => s.requiredForDrops);
+  const requiredDone = requiredSpecs.filter(
+    (s) => connectedSocials[s.id]?.trim().length > 0
+  ).length;
+
+  const accountItems: Array<{
     label: string;
     subtitle: string;
     badge?: string;
@@ -483,55 +523,71 @@ export const ProfileView: React.FC<{
     action: () => void;
   }> = [
     {
-      label: 'Appearance & Material You',
-      subtitle: 'Light, Dark, System & dynamic seed palettes',
-      icon: Palette,
-      action: () => onNavigate('settings'),
-    },
-    {
-      label: 'Wallet Connection',
-      subtitle: 'Walletless default — external approval deferred to Phase 03',
-      badge: 'Optional',
-      icon: Wallet,
-      action: () => onNavigate('about'),
-    },
-    {
       label: 'Rewards Ledger',
       subtitle: 'Local research XP & milestone history',
       icon: Gift,
       action: () => onNavigate('rewards'),
     },
     {
+      label: 'Community & Partnerships',
+      subtitle: 'Official channels, 22 exchanges & Web3 ecosystem partners',
+      icon: Users,
+      action: () => onNavigate('community'),
+    },
+    {
       label: 'Notifications',
-      subtitle: 'Manage alert opt-in, archive & APK updates',
+      subtitle: 'Inbox updates, archive & real-time APK alerts',
       badge: unreadNotifications > 0 ? `${unreadNotifications} new` : undefined,
       icon: Bell,
       action: () => onNavigate('notifications'),
     },
     {
-      label: 'Security & Privacy',
-      subtitle: 'Biometric guard & Phishing Protection',
-      icon: Shield,
-      action: () => onNavigate('settings'),
-    },
-    {
-      label: 'Community & Help',
-      subtitle: 'Official Telegram channels & Owner links',
-      icon: HelpCircle,
-      action: () => onNavigate('community'),
-    },
-    {
       label: 'About & APK Updater',
-      subtitle: `v${APP_VERSION} · Pembaruan aplikasi & info`,
+      subtitle: `v${APP_VERSION} · Update installer & 8 Agent CHVAi`,
       icon: Download,
       action: () => onNavigate('about'),
     },
+    {
+      label: 'Settings',
+      subtitle: 'Theme Studio, security guards & workspace preferences',
+      icon: Settings,
+      action: () => onNavigate('settings'),
+    },
   ];
+
+  const startEditing = (platformId: SocialConnectPlatformId) => {
+    setEditingPlatform(platformId);
+    setDraftHandle(connectedSocials[platformId] ?? '');
+  };
+
+  const commitEdit = (platformId: SocialConnectPlatformId) => {
+    onSaveSocialHandle(platformId, draftHandle);
+    setEditingPlatform(null);
+    setDraftHandle('');
+  };
 
   return (
     <div className="space-y-6">
-      <SecondaryBackBar title="Profile" onBack={onBack} />
+      <SecondaryBackBar
+        title="Profile"
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            aria-label="Open settings"
+            className="flex h-10 w-10 items-center justify-center rounded-full border shadow-xs transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+        }
+        onBack={onBack}
+      />
 
+      {/* Ringless Theme-Reactive Profile Hero Card */}
       <section
         className="flex flex-col items-center border p-6 text-center shadow-xs"
         style={{
@@ -540,20 +596,14 @@ export const ProfileView: React.FC<{
           borderRadius: '26px',
         }}
       >
-        <div
-          className="flex h-22 w-22 items-center justify-center rounded-full border-2 p-2 shadow-md"
-          style={{
-            backgroundColor: 'var(--md-sys-color-primary-container)',
-            borderColor: 'var(--md-sys-color-primary)',
-          }}
-        >
-          <DynamicMascot
-            animated
-            className="h-full w-full"
-            alt="Official theme-reactive CHVerse mascot avatar"
-          />
-        </div>
-        <h2 className="font-display mt-3 text-xl font-bold">CHVerse Member</h2>
+        <ProfileMascotAvatar
+          sizeClass="h-24 w-24"
+          paddingClass="p-2.5"
+          animated
+          alt="Official theme-reactive CHVerse mascot avatar"
+        />
+
+        <h2 className="font-display mt-3.5 text-xl font-bold">CHVerse Member</h2>
         <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
           @chverse_user · Walletless Researcher
         </p>
@@ -580,6 +630,181 @@ export const ProfileView: React.FC<{
         </div>
       </section>
 
+      {/* Connect Social Media (Airdrop Registration & Eligibility Readiness) */}
+      <section
+        className="space-y-4 border p-5 shadow-xs"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+          borderRadius: '24px',
+        }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-bold">Connect Social Media</h3>
+            <p className="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+              Simpan akun sosial lokal (Telegram, X, Discord) untuk kesiapan daftar airdrop.
+            </p>
+          </div>
+          <span
+            className="font-mono text-xs font-bold"
+            style={{
+              color:
+                requiredDone === requiredSpecs.length
+                  ? '#10B981'
+                  : 'var(--md-sys-color-primary)',
+            }}
+          >
+            {connectedCount}/{SOCIAL_CONNECT_SPECS.length} Linked
+          </span>
+        </div>
+
+        {/* Readiness Progress Bar */}
+        <div
+          className="h-2 w-full overflow-hidden rounded-full"
+          style={{ backgroundColor: 'var(--md-sys-color-surface-container-low)' }}
+        >
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{
+              width: `${Math.round((connectedCount / SOCIAL_CONNECT_SPECS.length) * 100)}%`,
+              background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)',
+            }}
+          />
+        </div>
+
+        <div className="space-y-2.5">
+          {SOCIAL_CONNECT_SPECS.map((spec) => {
+            const currentVal = connectedSocials[spec.id]?.trim() ?? '';
+            const isConnected = currentVal.length > 0;
+            const isEditing = editingPlatform === spec.id;
+
+            return (
+              <div
+                key={spec.id}
+                className="rounded-2xl border p-3.5 transition-colors"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderColor: isEditing
+                    ? 'var(--md-sys-color-primary)'
+                    : 'var(--md-sys-color-outline-variant)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-xs"
+                      style={{ backgroundColor: spec.accentHex }}
+                    >
+                      <SocialPlatformIcon platform={spec.id} className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold">{spec.name}</span>
+                        {spec.requiredForDrops && !isConnected && (
+                          <span className="font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                            Required
+                          </span>
+                        )}
+                      </div>
+                      <div className="truncate text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                        {isConnected ? currentVal : spec.helper}
+                      </div>
+                    </div>
+                  </div>
+
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => startEditing(spec.id)}
+                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors"
+                      style={{
+                        backgroundColor: isConnected
+                          ? 'rgba(16, 185, 129, 0.14)'
+                          : 'var(--md-sys-color-primary-container)',
+                        color: isConnected
+                          ? '#059669'
+                          : 'var(--md-sys-color-on-primary-container)',
+                      }}
+                    >
+                      {isConnected ? (
+                        <>
+                          <Pencil className="h-3 w-3" />
+                          <span>Edit</span>
+                        </>
+                      ) : (
+                        <span>Connect</span>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                {isEditing && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      commitEdit(spec.id);
+                    }}
+                    className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3"
+                    style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                  >
+                    <input
+                      type="text"
+                      value={draftHandle}
+                      onChange={(e) => setDraftHandle(e.target.value)}
+                      placeholder={spec.placeholder}
+                      aria-label={`${spec.name} username`}
+                      className="min-h-[38px] min-w-0 flex-1 rounded-full border px-3.5 text-xs outline-none"
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                        borderColor: 'var(--md-sys-color-outline-variant)',
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full px-4 text-xs font-semibold text-white"
+                      style={{ background: 'linear-gradient(90deg, #00B8D9 0%, #2563EB 100%)' }}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Save</span>
+                    </button>
+                    {isConnected && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSaveSocialHandle(spec.id, '');
+                          setEditingPlatform(null);
+                        }}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full border px-3 text-xs font-semibold text-rose-600 dark:text-rose-400"
+                        style={{
+                          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                          borderColor: 'var(--md-sys-color-outline-variant)',
+                        }}
+                      >
+                        Unlink
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setEditingPlatform(null)}
+                      aria-label="Cancel edit"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border"
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                        borderColor: 'var(--md-sys-color-outline-variant)',
+                      }}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </form>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Account & Ecosystem Shortcuts */}
       <section
         className="divide-y overflow-hidden border shadow-xs"
         style={{
@@ -588,7 +813,7 @@ export const ProfileView: React.FC<{
           borderRadius: '24px',
         }}
       >
-        {menuItems.map((item) => {
+        {accountItems.map((item) => {
           const Icon = item.icon;
           return (
             <button
@@ -628,21 +853,12 @@ export const ProfileView: React.FC<{
           );
         })}
       </section>
-
-      <button
-        type="button"
-        onClick={onReplayOnboarding}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-rose-50 px-5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
-      >
-        <RotateCcw className="h-4 w-4" />
-        <span>Replay 6-Stage Onboarding Walkthrough</span>
-      </button>
     </div>
   );
 };
 
 /* -------------------------------------------------------------------------- */
-/* Settings & Material You                                                    */
+/* Settings & Material You (Separated cleanly from Profile)                   */
 /* -------------------------------------------------------------------------- */
 export const SettingsView: React.FC<{
   themeMode: ThemeMode;
@@ -656,8 +872,14 @@ export const SettingsView: React.FC<{
   onToggleDemoMode: () => void;
   biometricGuard: boolean;
   onToggleBiometricGuard: () => void;
+  phishingGuardEnabled: boolean;
+  onTogglePhishingGuard: () => void;
   notificationConsent: boolean;
   onToggleNotificationConsent: () => void;
+  autoCheckUpdatesEnabled: boolean;
+  onToggleAutoCheckUpdates: () => void;
+  onReplayOnboarding: () => void;
+  onResetWorkspace: () => void;
   onBack?: () => void;
 }> = ({
   themeMode,
@@ -671,18 +893,27 @@ export const SettingsView: React.FC<{
   onToggleDemoMode,
   biometricGuard,
   onToggleBiometricGuard,
+  phishingGuardEnabled,
+  onTogglePhishingGuard,
   notificationConsent,
   onToggleNotificationConsent,
+  autoCheckUpdatesEnabled,
+  onToggleAutoCheckUpdates,
+  onReplayOnboarding,
+  onResetWorkspace,
   onBack,
 }) => {
+  const [confirmReset, setConfirmReset] = useState(false);
+
   return (
     <div className="space-y-6">
       <SecondaryBackBar
         title="Settings"
-        subtitle="Material 3 Expressive dynamic theme engine (Android 17 API 37) and security preferences."
+        subtitle="Appearance, real-time notifications, security guards, and local workspace preferences."
         onBack={onBack}
       />
 
+      {/* Appearance & Material You */}
       <section
         className="space-y-4 border p-5 shadow-xs"
         style={{
@@ -694,7 +925,7 @@ export const SettingsView: React.FC<{
         <div className="flex items-center justify-between">
           <div className="font-display flex items-center gap-2 text-base font-bold">
             <Palette className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
-            <span>App Preferences · Appearance</span>
+            <span>Appearance & Material You</span>
           </div>
           <span className="font-mono text-xs font-semibold capitalize text-[var(--md-sys-color-primary)]">
             {themeMode}
@@ -713,10 +944,9 @@ export const SettingsView: React.FC<{
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1.5 shadow-xs"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl p-1.5 shadow-xs"
                 style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                  borderColor: 'var(--md-sys-color-outline-variant)',
+                  backgroundColor: 'var(--md-sys-color-primary-container)',
                 }}
               >
                 <DynamicMascot
@@ -730,7 +960,7 @@ export const SettingsView: React.FC<{
                   Material You Dynamic Seed & Mascot Sync
                 </h2>
                 <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                  Recomputes tonal roles, floating navbar, and mascot hood/trim colors in real time
+                  Recomputes tonal roles, floating navbar, and mascot colors in real time
                 </p>
               </div>
             </div>
@@ -794,7 +1024,7 @@ export const SettingsView: React.FC<{
           className="border-t pt-4"
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
-          <div className="mb-2 text-xs font-semibold">Material 3 Expressive Shape Scale</div>
+          <div className="mb-2 text-xs font-semibold">Expressive Shape Density</div>
           <div className="grid grid-cols-3 gap-2">
             {(['compact', 'standard', 'expressive'] as ShapeDensity[]).map((d) => (
               <button
@@ -824,6 +1054,7 @@ export const SettingsView: React.FC<{
         </div>
       </section>
 
+      {/* Alerts & Real-Time APK Updates */}
       <section
         className="divide-y overflow-hidden border shadow-xs"
         style={{
@@ -832,19 +1063,8 @@ export const SettingsView: React.FC<{
           borderRadius: '24px',
         }}
       >
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <Smartphone className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-            <div>
-              <div className="text-sm font-semibold">Android 17 Target Stack</div>
-              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                compileSdk 37 · targetSdk 37 · Material 3 1.5.0 Expressive · Predictive Back
-              </div>
-            </div>
-          </div>
-          <span className="shrink-0 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            API 37
-          </span>
+        <div className="px-5 py-3.5 text-xs font-bold text-[var(--md-sys-color-primary)]">
+          Alerts & Real-Time Updates
         </div>
 
         <div
@@ -856,7 +1076,7 @@ export const SettingsView: React.FC<{
             <div>
               <div className="text-sm font-semibold">Notifications Opt-In</div>
               <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                Real-time APK update & airdrop alerts
+                Push alerts for new airdrop updates & APK releases
               </div>
             </div>
           </div>
@@ -882,9 +1102,53 @@ export const SettingsView: React.FC<{
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
           <div className="flex items-center gap-3">
+            <RefreshCw className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+            <div>
+              <div className="text-sm font-semibold">Real-Time APK Auto Check</div>
+              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Automatically inspect GitHub Releases for newer APK versions
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onToggleAutoCheckUpdates}
+            className="min-h-[38px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              backgroundColor: autoCheckUpdatesEnabled
+                ? 'var(--md-sys-color-primary-container)'
+                : 'var(--md-sys-color-surface-container-low)',
+              color: autoCheckUpdatesEnabled
+                ? 'var(--md-sys-color-on-primary-container)'
+                : 'var(--md-sys-color-on-surface-variant)',
+            }}
+          >
+            {autoCheckUpdatesEnabled ? 'Automatic' : 'Manual'}
+          </button>
+        </div>
+      </section>
+
+      {/* Security & Privacy */}
+      <section
+        className="divide-y overflow-hidden border shadow-xs"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+          borderRadius: '24px',
+        }}
+      >
+        <div className="px-5 py-3.5 text-xs font-bold text-[var(--md-sys-color-primary)]">
+          Security & Privacy
+        </div>
+
+        <div
+          className="flex items-center justify-between gap-4 px-5 py-4"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <div className="flex items-center gap-3">
             <Lock className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
             <div>
-              <div className="text-sm font-semibold">Biometric Login</div>
+              <div className="text-sm font-semibold">Biometric Login & Auto-Lock</div>
               <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
                 BiometricPrompt Class 3 + 5-minute Auto Lock policy
               </div>
@@ -912,11 +1176,73 @@ export const SettingsView: React.FC<{
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
           <div className="flex items-center gap-3">
+            <Shield className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+            <div>
+              <div className="text-sm font-semibold">External Link Phishing Guard</div>
+              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Inspect domain & HTTPS safety before opening any external portal
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onTogglePhishingGuard}
+            className="min-h-[38px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              backgroundColor: phishingGuardEnabled
+                ? 'var(--md-sys-color-primary-container)'
+                : 'var(--md-sys-color-surface-container-low)',
+              color: phishingGuardEnabled
+                ? 'var(--md-sys-color-on-primary-container)'
+                : 'var(--md-sys-color-on-surface-variant)',
+            }}
+          >
+            {phishingGuardEnabled ? 'Protected' : 'Quick Open'}
+          </button>
+        </div>
+
+        <div
+          className="flex items-center justify-between gap-4 px-5 py-4"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <div className="flex items-center gap-3">
+            <Wallet className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+            <div>
+              <div className="text-sm font-semibold">Walletless Research Mode</div>
+              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Zero seed-phrase, zero private-key, zero forced wallet connection
+              </div>
+            </div>
+          </div>
+          <span className="shrink-0 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+            Active
+          </span>
+        </div>
+      </section>
+
+      {/* Workspace & Data */}
+      <section
+        className="divide-y overflow-hidden border shadow-xs"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+          borderRadius: '24px',
+        }}
+      >
+        <div className="px-5 py-3.5 text-xs font-bold text-[var(--md-sys-color-primary)]">
+          Workspace & Data
+        </div>
+
+        <div
+          className="flex items-center justify-between gap-4 px-5 py-4"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <div className="flex items-center gap-3">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
             <div>
-              <div className="text-sm font-semibold">Demo Dataset Isolation Mode</div>
+              <div className="text-sm font-semibold">Demo Dataset Mode</div>
               <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                Show clearly labeled sample records until live indexer connects
+                Show clearly labeled sample airdrop entries for safe evaluation
               </div>
             </div>
           </div>
@@ -936,69 +1262,290 @@ export const SettingsView: React.FC<{
             {demoMode ? 'Active' : 'Hidden'}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onReplayOnboarding}
+          className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <div className="flex items-center gap-3">
+            <RotateCcw className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+            <div>
+              <div className="text-sm font-semibold">Replay Onboarding Walkthrough</div>
+              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Revisit the 6-stage CHVerse safety & feature tour
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-[var(--md-sys-color-on-surface-variant)]" />
+        </button>
+
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <div className="flex items-center gap-3">
+            <Database className="h-4 w-4 shrink-0 text-rose-500" />
+            <div>
+              <div className="text-sm font-semibold">Reset Local Research Data</div>
+              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Restore default tasks, tracker entries, notifications & social handles
+              </div>
+            </div>
+          </div>
+          {confirmReset ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onResetWorkspace();
+                  setConfirmReset(false);
+                }}
+                className="min-h-[36px] rounded-full bg-rose-600 px-3.5 text-xs font-semibold text-white"
+              >
+                Confirm Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="min-h-[36px] rounded-full border px-3 text-xs font-semibold"
+                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="min-h-[36px] shrink-0 rounded-full bg-rose-50 px-4 text-xs font-semibold text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"
+            >
+              Reset Data
+            </button>
+          )}
+        </div>
       </section>
     </div>
   );
 };
 
 /* -------------------------------------------------------------------------- */
-/* Community & About CHVerse Views (With Built-In APK Updater Card)           */
+/* Community & Partnerships View (Official Channels + Exchanges + Web3)       */
 /* -------------------------------------------------------------------------- */
 export const CommunityView: React.FC<{
   onInspectUrl: (url: string, label: string) => void;
   onBack?: () => void;
-}> = ({ onInspectUrl, onBack }) => (
-  <div className="space-y-6">
-    <SecondaryBackBar
-      title="Community & Partnerships"
-      subtitle="Official CHVerse channels protected by the External Link Phishing Guard."
-      onBack={onBack}
-    />
+}> = ({ onInspectUrl, onBack }) => {
+  const [regionFilter, setRegionFilter] = useState<'All' | 'Global' | 'Indonesia' | 'SEA'>('All');
+  const filteredExchanges =
+    regionFilter === 'All'
+      ? OFFICIAL_EXCHANGE_PARTNERS
+      : OFFICIAL_EXCHANGE_PARTNERS.filter((ex) => ex.region === regionFilter);
 
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      {OFFICIAL_COMMUNITY_LINKS.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={() => onInspectUrl(item.url, item.name)}
-          className="flex flex-col justify-between border p-5 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-            borderRadius: '24px',
-          }}
-        >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <Users className="h-5 w-5 text-[var(--md-sys-color-primary)]" />
-              <ExternalLink className="h-4 w-4 text-[var(--md-sys-color-on-surface-variant)]" />
-            </div>
-            <h2 className="font-display mt-3 text-base font-bold">{item.name}</h2>
-            <p className="mt-1 font-mono text-xs text-[var(--md-sys-color-primary)]">{item.handle}</p>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-              {item.description}
-            </p>
+  return (
+    <div className="space-y-6">
+      <SecondaryBackBar
+        title="Community & Partnerships"
+        subtitle="Official CHVerse channels, verified exchange partners, and Web3 ecosystem collaborators."
+        onBack={onBack}
+      />
+
+      {/* Official Community Channels */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-base font-bold">Official CHVerse Channels</h2>
+          <span className="font-mono text-xs font-semibold text-[var(--md-sys-color-primary)]">
+            {OFFICIAL_COMMUNITY_LINKS.length} Channels
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {OFFICIAL_COMMUNITY_LINKS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onInspectUrl(item.url, item.name)}
+              className="flex flex-col justify-between border p-4.5 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+                borderRadius: '22px',
+              }}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-white shadow-xs"
+                    style={{ backgroundColor: item.accentHex }}
+                  >
+                    <SocialPlatformIcon platform={item.platform} className="h-4 w-4" />
+                  </div>
+                  <ExternalLink className="h-4 w-4 text-[var(--md-sys-color-on-surface-variant)]" />
+                </div>
+                <h3 className="font-display mt-3 text-sm font-bold">{item.name}</h3>
+                <p className="mt-0.5 font-mono text-xs text-[var(--md-sys-color-primary)]">
+                  {item.handle}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                  {item.description}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Official Exchange Partners */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <h2 className="font-display text-base font-bold">Official Exchange Partners</h2>
           </div>
-        </button>
-      ))}
-    </div>
+          <span className="font-mono text-xs font-semibold text-[var(--md-sys-color-primary)]">
+            {filteredExchanges.length} Exchanges
+          </span>
+        </div>
 
-    <section
-      className="border p-5 shadow-xs"
-      style={{
-        backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-        borderColor: 'var(--md-sys-color-outline-variant)',
-        borderRadius: '24px',
-      }}
-    >
-      <div className="text-sm font-bold">Project Partnership Status: Pending Review</div>
-      <p className="mt-1 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-        Partnership intake workflows require verification review before listing. No paid placements are
-        presented as verified scores.
-      </p>
-    </section>
-  </div>
-);
+        <div className="flex flex-wrap gap-2">
+          {(['All', 'Global', 'Indonesia', 'SEA'] as const).map((region) => (
+            <button
+              key={region}
+              type="button"
+              onClick={() => setRegionFilter(region)}
+              className="min-h-[36px] rounded-full border px-4 py-1 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor:
+                  regionFilter === region
+                    ? 'var(--md-sys-color-primary)'
+                    : 'var(--md-sys-color-surface-container-lowest)',
+                borderColor:
+                  regionFilter === region
+                    ? 'var(--md-sys-color-primary)'
+                    : 'var(--md-sys-color-outline-variant)',
+                color:
+                  regionFilter === region
+                    ? 'var(--md-sys-color-on-primary)'
+                    : 'var(--md-sys-color-on-surface-variant)',
+              }}
+            >
+              {region === 'All' ? `All (${OFFICIAL_EXCHANGE_PARTNERS.length})` : region}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredExchanges.map((ex) => (
+            <button
+              key={ex.id}
+              type="button"
+              onClick={() => onInspectUrl(ex.url, ex.name)}
+              className="flex flex-col justify-between border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+                borderRadius: '20px',
+              }}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
+                      <img
+                        src={ex.logo}
+                        alt={`${ex.name} official logo`}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold">{ex.name}</div>
+                      <div className="truncate text-[11px] font-medium text-[var(--md-sys-color-primary)]">
+                        {ex.region} · {ex.tier}
+                      </div>
+                    </div>
+                  </div>
+                  <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
+                </div>
+                <div className="mt-3 text-xs font-semibold">{ex.role}</div>
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                  {ex.highlights}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Web3 Ecosystem Partners */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+            <h2 className="font-display text-base font-bold">Web3 Ecosystem Partners</h2>
+          </div>
+          <span className="font-mono text-xs font-semibold text-[var(--md-sys-color-primary)]">
+            {WEB3_ECOSYSTEM_PARTNERS.length} Partners
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {WEB3_ECOSYSTEM_PARTNERS.map((partner) => (
+            <button
+              key={partner.id}
+              type="button"
+              onClick={() => onInspectUrl(partner.url, partner.name)}
+              className="flex items-start gap-3.5 border p-4 text-left shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+                borderRadius: '20px',
+              }}
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
+                <img
+                  src={partner.logo}
+                  alt={`${partner.name} official logo`}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-bold">{partner.name}</div>
+                    <div className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-primary)]">
+                      {partner.ticker} · {partner.category}
+                    </div>
+                  </div>
+                  <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                  {partner.description}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className="border p-5 shadow-xs"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+          borderRadius: '24px',
+        }}
+      >
+        <div className="text-sm font-bold">Verified CHVerse Ecosystem & Exchange Registry</div>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+          Seluruh mitra exchange dan proyek Web3 di atas bersumber dari arsip resmi CHVerse & portofolio
+          pemilik (@itsmefsw). Setiap tautan eksternal tetap dilindungi External Link Phishing Guard.
+        </p>
+      </section>
+    </div>
+  );
+};
 
 function formatCheckedAt(iso: string): string {
   try {
@@ -1035,7 +1582,7 @@ export const AboutView: React.FC<{
     <div className="space-y-6">
       <SecondaryBackBar title="About CHVerse Drops" onBack={onBack} />
 
-      {/* Centered Brand Hero matching Screenshot 1 */}
+      {/* Centered Brand Hero */}
       <section className="flex flex-col items-center py-2 text-center">
         <div
           className="flex h-21 w-21 items-center justify-center rounded-[22px] p-2.5 shadow-md"
@@ -1091,7 +1638,7 @@ export const AboutView: React.FC<{
         </button>
       </section>
 
-      {/* APK Updater Card matching Screenshot 1 (NASHIRA reference) */}
+      {/* APK Updater Card */}
       <section
         className="space-y-4 border p-5 shadow-xs"
         style={{
@@ -1203,24 +1750,7 @@ export const AboutView: React.FC<{
         </div>
       </section>
 
-      {/* Versioning Scheme Card */}
-      <section
-        className="border p-5 text-xs shadow-xs"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '22px',
-        }}
-      >
-        <h3 className="font-display text-sm font-bold">Skema Rilis Versi CHVerse Drops</h3>
-        <ul className="mt-2 space-y-1 text-[var(--md-sys-color-on-surface-variant)]">
-          <li>1. Beta: 0.0.1-beta sampai 0.1.0-beta</li>
-          <li>2. Alpha: 0.1.0-alpha sampai 1.0.0-alpha</li>
-          <li>3. Release: 1.0.0 sampai seterusnya</li>
-        </ul>
-      </section>
-
-      {/* 8 Agent Architecture Overview */}
+      {/* 8 Agent CHVAi Card — Title moved ABOVE APP_DESCRIPTION_FULL */}
       <section
         className="space-y-4 border p-6 text-sm leading-relaxed shadow-xs"
         style={{
@@ -1229,55 +1759,92 @@ export const AboutView: React.FC<{
           borderRadius: '24px',
         }}
       >
+        <h2 className="font-display text-base font-bold">8 Agent CHVAi</h2>
+
         <p className="text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
           {APP_DESCRIPTION_FULL}
         </p>
 
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {CHV_AGENTS.map((agent) => (
+            <div
+              key={agent.id}
+              className="flex items-start gap-3 rounded-2xl border p-3 text-xs"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              <img
+                src={agent.icon}
+                alt={`${agent.name} icon`}
+                referrerPolicy="no-referrer"
+                className="h-10 w-10 shrink-0 rounded-full object-cover shadow-xs"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display font-bold" style={{ color: agent.accentHex }}>
+                    {agent.name}
+                  </span>
+                  <span className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
+                    {agent.role}
+                  </span>
+                </div>
+                <p className="mt-1 leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                  {agent.summary}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Official CHVerse Social Media Section replacing old license footer */}
         <div
-          className="border-t pt-4"
+          className="border-t pt-5"
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
-          <h2 className="font-display text-sm font-bold">Arsitektur 8 Agen AI CHVAi (CHV-* Suite)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-sm font-bold">CHVerse Official Social Media</h3>
+              <p className="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Ikuti kanal resmi CHVerse & kreator untuk update riset dan event komunitas.
+              </p>
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)]">
+              {CHVERSE_OFFICIAL_SOCIALS.length} Official Channels
+            </span>
+          </div>
+
           <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {CHV_AGENTS.map((agent) => (
-              <div
-                key={agent.id}
-                className="flex items-start gap-3 rounded-2xl border p-3 text-xs"
+            {CHVERSE_OFFICIAL_SOCIALS.map((social) => (
+              <button
+                key={social.id}
+                type="button"
+                onClick={() => onInspectUrl(social.url, social.name)}
+                className="flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
                 style={{
                   backgroundColor: 'var(--md-sys-color-surface-container-low)',
                   borderColor: 'var(--md-sys-color-outline-variant)',
                 }}
               >
-                <img
-                  src={agent.icon}
-                  alt={`${agent.name} icon`}
-                  referrerPolicy="no-referrer"
-                  className="h-10 w-10 shrink-0 rounded-full object-cover shadow-xs"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display font-bold" style={{ color: agent.accentHex }}>
-                      {agent.name}
-                    </span>
-                    <span className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
-                      {agent.role}
-                    </span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-xs"
+                    style={{ backgroundColor: social.accentHex }}
+                  >
+                    <SocialPlatformIcon platform={social.platform} className="h-4 w-4" />
                   </div>
-                  <p className="mt-1 leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-                    {agent.summary}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-bold">{social.name}</div>
+                    <div className="truncate font-mono text-[11px] text-[var(--md-sys-color-primary)]">
+                      {social.handle}
+                    </div>
+                  </div>
                 </div>
-              </div>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
+              </button>
             ))}
           </div>
-        </div>
-
-        <div
-          className="border-t pt-4 text-xs text-[var(--md-sys-color-on-surface-variant)]"
-          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-        >
-          Source code is licensed under Apache License 2.0. Brand artwork, mascot pack, launcher assets,
-          and UI mockups remain governed by NOTICE and docs/ASSET-LICENSE.md.
         </div>
       </section>
     </div>
