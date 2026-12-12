@@ -27,7 +27,7 @@ private val Context.chverseDataStore: DataStore<Preferences> by preferencesDataS
 data class UserPreferencesState(
     val onboardingCompleted: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val useDynamicMaterialYou: Boolean = true,
+    val useDynamicMaterialYou: Boolean = false,
     val seedPalette: ChverseSeedPalette = ChverseSeedPalette.AQUA_MINT,
     val demoModeEnabled: Boolean = true,
     val biometricLockEnabled: Boolean = true,
@@ -75,7 +75,7 @@ class PreferencesStorage(private val context: Context) {
             UserPreferencesState(
                 onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
                 themeMode = theme,
-                useDynamicMaterialYou = prefs[Keys.USE_DYNAMIC_COLOR] ?: true,
+                useDynamicMaterialYou = prefs[Keys.USE_DYNAMIC_COLOR] ?: false,
                 seedPalette = seed,
                 demoModeEnabled = prefs[Keys.DEMO_MODE] ?: true,
                 biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK] ?: true,

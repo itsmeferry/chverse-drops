@@ -4,6 +4,29 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.0.2-beta] (Build `5`) — 2026-12-12
+
+### Upgraded
+- **Android 17 Minor 2 SDK & Direct Gradle Configuration**:
+  - Migrated all plugin and dependency declarations directly into `android/build.gradle.kts` and `android/app/build.gradle.kts`, removing `android/gradle/libs.versions.toml` and adding `android/gradle/wrapper/gradle-wrapper.properties` pinned to **Gradle `9.9.4`**.
+  - Upgraded toolchain to **AGP `9.5.3`**, **Kotlin `2.5.0`**, **`compileSdk = 37 (minorApiLevel = 2)`** (`platforms;android-37.2`), **Room `2.8.5`**, **DataStore `1.3.0`**, **WorkManager `2.12.0`**, **Browser `1.10.0`**, **WebKit `1.18.0`**, **Kotlinx Serialization `1.13.0`**, **Coroutines `1.11.0`**, **Core-KTX `1.19.1`**, **Activity-Compose `1.13.0`**, **Lifecycle `2.11.1`**, **Navigation-Compose `2.10.2`**, **AndroidX Test Core/Runner `1.7.0`**, and `org.json:json:20260814` strictly in `testImplementation`.
+  - Configured CI workflow (`.github/workflows/android-debug.yml`) to run Gradle `9.9.4` on **JDK 21** targeting **JVM 17** bytecode (`JavaVersion.VERSION_17` / `JvmTarget.JVM_17`).
+
+### Changed
+- **100% Visual Parity (`Preview = Web = Release APK`)**:
+  - Set `useDynamicMaterialYou = false` by default (`PreferencesStorage.kt` & `ChverseTheme.kt`) so Release & Debug APKs launch with the official **Aqua Mint (`#0284C7` / `#00B8D9`)** palette matching Web and Preview, while keeping wallpaper dynamic theming available as an optional toggle in Settings.
+  - Added crisp `outlineVariant` surface borders across Android Home cards and synchronized `enableEdgeToEdge` bar styles with active Light/Dark/System themes.
+  - Replaced the Onboarding Stage 1 blue launcher square with the theme-reactive **CHVerse Dynamic Mascot** and unified Stage 1–6 artwork, copy, and 8-Agent CHVAi grid across Web (`OnboardingFlow.tsx`) and Android (`OnboardingScreen.kt`).
+
+### Fixed
+- **Adaptive Launcher Icon Scaling (`chverse_foreground.png` & `chverse_monochrome.png`)**:
+  - Regenerated 1024×1024 adaptive foreground and monochrome drawables from the 600DPI master so the CHVerse emblem fills the ~64% adaptive safe zone cleanly without appearing undersized on homescreens.
+- **About Screen Header Insets & Clean "Apa yang Baru" Notes**:
+  - Applied explicit `WindowInsets.safeDrawing` top/horizontal padding, single-line ellipsis, and balanced TopAppBar surface colors across all secondary screens (`AboutScreen`, `ProfileScreen`, `SettingsScreen`, `NotificationsScreen`, `RewardsScreen`, `CommunityScreen`) so `About CHVerse Drops` never clips at the top.
+  - Cleaned CI GitHub Release notes and filtered legacy technical metadata bullets (`Signed Release APK`, `Debug APK`, `Commit:`, `Changelog:`) in `ChverseUpdateManager.kt` and `server.ts`.
+
+---
+
 ## [0.0.1-beta] (Build `4`) — 2026-12-12
 
 ### Added

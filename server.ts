@@ -321,7 +321,7 @@ async function startServer() {
     }
   });
 
-  const CURRENT_APP_VERSION = '0.0.1-beta';
+  const CURRENT_APP_VERSION = '0.0.2-beta';
   const REPO_SLUG = 'itsmeferry/chverse-drops';
   let releaseCache: { fetchedAt: number; releases: unknown[] } | null = null;
 
@@ -353,25 +353,35 @@ async function startServer() {
   };
 
   const extractChangelogBullets = (body: string | undefined): string[] => {
+    const defaultBullets = [
+      'Upgrade Android SDK 37.2, AGP 9.5.3, Gradle 9.9.4 & Kotlin 2.5.0.',
+      'Penyelarasan tema Aqua Mint default & maskot CHVerse di seluruh layar (Preview = Web = APK).',
+      'Perbaikan proporsi ikon launcher, tata letak header About & catatan rilis pengguna.',
+    ];
     if (!body) {
-      return [
-        'Penyelarasan UI & fitur 100% antara Preview, Web, Debug APK, dan Release APK.',
-        'Sistem pembaruan APK otomatis (Beta 0.0.1 -> Alpha 0.1.0 -> Rilis 1.0.0+) dengan notifikasi real-time.',
-        'Gestur swipe kanan (hapus) & swipe kiri (arsipkan) serta tombol Clear All pada notifikasi.',
-      ];
+      return defaultBullets;
     }
+    const ignoredPrefixes = [
+      'signed release apk',
+      'debug apk',
+      'commit:',
+      'changelog:',
+      'sha-256',
+      'package id',
+      'build:',
+    ];
     const bullets = body
       .split('\n')
       .map((line) => line.trim())
       .filter((line) => /^[-*•]\s+/.test(line))
       .map((line) => line.replace(/^[-*•]\s+/, '').replace(/`/g, '').trim())
-      .filter(Boolean)
+      .filter((line) => {
+        if (!line) return false;
+        const lower = line.toLowerCase();
+        return !ignoredPrefixes.some((prefix) => lower.startsWith(prefix));
+      })
       .slice(0, 4);
-    return bullets.length > 0
-      ? bullets
-      : [
-          'Pembaruan sistem CHVerse Drops & optimalisasi stabilitas.',
-        ];
+    return bullets.length > 0 ? bullets : defaultBullets;
   };
 
   app.get('/api/releases/latest', async (req, res) => {

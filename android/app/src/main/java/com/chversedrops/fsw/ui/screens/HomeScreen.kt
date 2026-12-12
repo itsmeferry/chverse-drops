@@ -227,6 +227,7 @@ fun HomeScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(ChverseRadius.card),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     ),
@@ -256,6 +257,7 @@ fun HomeScreen(
                     onClick = { onSelectProject(project) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(ChverseRadius.card),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     ),
@@ -419,6 +421,7 @@ private fun HomeMetricTile(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
         Column(

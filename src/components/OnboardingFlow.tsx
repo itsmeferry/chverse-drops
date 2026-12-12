@@ -12,14 +12,28 @@ interface OnboardingFlowProps {
 }
 
 const StageOneSplashArtwork: React.FC = () => (
-  <div className="flex flex-col items-center py-4">
-    <div className="relative flex h-28 w-28 items-center justify-center rounded-[30px] shadow-[0_20px_45px_-12px_rgba(22,15,128,0.45)]">
-      <img
-        src="/chverse_launcher_master.png"
-        alt="CHVerse Drops official emblem"
-        referrerPolicy="no-referrer"
-        className="h-full w-full rounded-[30px] object-cover"
+  <div className="flex flex-col items-center py-3">
+    <div className="relative flex items-center justify-center">
+      <div
+        className="absolute h-40 w-40 rounded-full blur-2xl"
+        style={{
+          background:
+            'radial-gradient(circle, color-mix(in srgb, var(--md-mascot-trim) 42%, transparent), color-mix(in srgb, var(--md-mascot-hood) 26%, transparent))',
+        }}
       />
+      <div
+        className="relative flex h-36 w-36 items-center justify-center rounded-[32px] border p-3 shadow-[0_20px_45px_-14px_rgba(2,132,199,0.32)]"
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-low)',
+          borderColor: 'var(--md-sys-color-outline-variant)',
+        }}
+      >
+        <DynamicMascot
+          animated
+          className="h-full w-full"
+          alt="CHVerse Drops official theme-reactive mascot"
+        />
+      </div>
     </div>
     <div className="mt-6 flex items-center gap-1.5">
       <span className="h-2 w-2 rounded-full bg-[#00B8D9]" />
@@ -173,7 +187,7 @@ const STAGES: OnboardingStageDef[] = [
     id: 1,
     title: 'CHVerse Drops',
     subtitle: 'Your Multi-Agent Airdrop Intelligence Companion.',
-    footnote: 'Android 17 Material You · Walletless Research Architecture',
+    footnote: 'Material You Adaptive Engine · Walletless Research Architecture',
     cta: 'Continue',
     dotIndex: null,
   },
@@ -181,7 +195,7 @@ const STAGES: OnboardingStageDef[] = [
     id: 2,
     title: 'Discover The Best Airdrops',
     subtitle: 'Find the most legit and promising airdrop opportunities in Web3 world.',
-    footnote: '5 explicit provenance labels (VERIFIED · ESTIMATED · DEMO · UNVERIFIED · STALE)',
+    footnote: '5 explicit provenance labels: VERIFIED · ESTIMATED · DEMO · UNVERIFIED · STALE',
     cta: 'Next',
     dotIndex: 0,
   },
@@ -284,41 +298,39 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           {stage.id === 1 && <StageOneSplashArtwork />}
           {stage.id === 2 && <StageTwoParachuteArtwork />}
           {stage.id === 3 && (
-            <div className="flex flex-col items-center gap-3 py-1">
-              <div className="relative flex items-center justify-center">
-                <div
-                  className="absolute h-36 w-36 rounded-full blur-2xl"
-                  style={{
-                    background:
-                      'radial-gradient(circle, color-mix(in srgb, var(--md-mascot-trim) 42%, transparent), color-mix(in srgb, var(--md-mascot-hood) 32%, transparent))',
-                  }}
-                />
-                <div
-                  className="relative flex h-36 w-36 items-center justify-center rounded-3xl border p-3 shadow-lg"
-                  style={{
-                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                    borderColor: 'var(--md-sys-color-outline-variant)',
-                  }}
-                >
-                  <DynamicMascot
-                    animated
-                    className="h-full w-full"
-                    alt="CHVerse Drops official theme-reactive mascot"
-                  />
-                </div>
-              </div>
-              <div className="flex items-center -space-x-2">
+            <div className="flex flex-col items-center gap-3.5 py-2">
+              <div className="grid grid-cols-4 gap-2.5">
                 {CHV_AGENTS.map((agent) => (
-                  <img
+                  <div
                     key={agent.id}
-                    src={agent.icon}
-                    alt={agent.name}
-                    title={agent.name}
-                    referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-full border-2 object-cover shadow-xs"
-                    style={{ borderColor: 'var(--md-sys-color-surface-container-lowest)' }}
-                  />
+                    className="flex flex-col items-center gap-1 rounded-2xl border p-2 shadow-xs"
+                    style={{
+                      backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                      borderColor: 'var(--md-sys-color-outline-variant)',
+                    }}
+                  >
+                    <img
+                      src={agent.icon}
+                      alt={agent.name}
+                      title={agent.name}
+                      referrerPolicy="no-referrer"
+                      className="h-10 w-10 rounded-full object-cover shadow-xs"
+                    />
+                    <span className="text-[9px] font-bold tracking-tight text-[var(--md-sys-color-on-surface)]">
+                      {agent.name.replace('CHV-', '')}
+                    </span>
+                  </div>
                 ))}
+              </div>
+              <div
+                className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold text-[var(--md-sys-color-primary)]"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              >
+                <DynamicMascot className="h-5 w-5" alt="CHVerse mascot badge" />
+                <span>8-Agent CHVAi Orchestration Mesh</span>
               </div>
             </div>
           )}

@@ -50,7 +50,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.chversedrops.fsw.R
 import com.chversedrops.fsw.core.designsystem.components.AppearanceVisualPicker
 import com.chversedrops.fsw.core.designsystem.components.CHVerseDynamicMascot
 import com.chversedrops.fsw.core.designsystem.components.iconRes
@@ -73,7 +72,7 @@ private val ONBOARDING_STAGES = listOf(
         stepIndex = 1,
         title = "CHVerse Drops",
         subtitle = "Your Multi-Agent Airdrop Intelligence Companion.",
-        footnote = "Loading Experience...",
+        footnote = "Material You Adaptive Engine · Walletless Research Architecture",
         ctaLabel = "Continue",
         dotIndex = null,
     ),
@@ -81,7 +80,7 @@ private val ONBOARDING_STAGES = listOf(
         stepIndex = 2,
         title = "Discover The Best Airdrops",
         subtitle = "Find the most legit and promising airdrop opportunities in Web3 world.",
-        footnote = "5 provenance labels: VERIFIED · ESTIMATED · DEMO · UNVERIFIED · STALE",
+        footnote = "5 explicit provenance labels: VERIFIED · ESTIMATED · DEMO · UNVERIFIED · STALE",
         ctaLabel = "Next",
         dotIndex = 0,
     ),
@@ -97,7 +96,7 @@ private val ONBOARDING_STAGES = listOf(
         stepIndex = 4,
         title = "Track & Manage Your Tasks",
         subtitle = "Stay organized with smart tasks and activity tracker.",
-        footnote = "Editable manual checklist — no fake auto-farming claims",
+        footnote = "Editable manual checklists with zero fake auto-farming promises",
         ctaLabel = "Next",
         dotIndex = 2,
     ),
@@ -105,7 +104,7 @@ private val ONBOARDING_STAGES = listOf(
         stepIndex = 5,
         title = "Earn Rewards & Grow Together",
         subtitle = "Complete tasks, join community, and get amazing rewards.",
-        footnote = "Local research XP ledger — walletless & zero seed-key input",
+        footnote = "Local research XP ledger — no seed phrase or wallet custody required",
         ctaLabel = "Get Started",
         dotIndex = 3,
     ),
@@ -113,7 +112,7 @@ private val ONBOARDING_STAGES = listOf(
         stepIndex = 6,
         title = "Welcome to CHVerse Drops!",
         subtitle = "Let's explore the Web3 world together.",
-        footnote = "Choose your preferred Material You Appearance",
+        footnote = "Choose your preferred Material You Appearance below",
         ctaLabel = "Start Exploring",
         dotIndex = null,
     ),
@@ -253,6 +252,12 @@ fun OnboardingScreen(
                             )
                         }
                     }
+                } else if (currentPage == 0) {
+                    Text(
+                        text = "Loading Experience...",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 Box(
@@ -304,17 +309,54 @@ fun OnboardingScreen(
 private fun StageHeroArtwork(stepIndex: Int) {
     when (stepIndex) {
         1 -> {
-            Surface(
-                shape = RoundedCornerShape(30.dp),
-                color = Color(0xFF160F80),
-                shadowElevation = 14.dp,
-                modifier = Modifier.size(116.dp),
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
-                    Image(
-                        painter = painterResource(id = R.drawable.chverse_foreground),
-                        contentDescription = "CHVerse Drops Launcher Emblem",
-                        modifier = Modifier.fillMaxSize(),
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(164.dp)) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            color = Color(0xFF00B8D9).copy(alpha = 0.18f),
+                            radius = size.minDimension * 0.48f,
+                            center = Offset(size.width / 2f, size.height / 2f),
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(32.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        shadowElevation = 8.dp,
+                        modifier = Modifier.size(144.dp),
+                    ) {
+                        CHVerseDynamicMascot(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(12.dp),
+                            contentDescription = "CHVerse Drops Official Theme-Reactive Mascot",
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF00B8D9)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF2563EB).copy(alpha = 0.6f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF4F46E5).copy(alpha = 0.3f)),
                     )
                 }
             }
@@ -342,33 +384,67 @@ private fun StageHeroArtwork(stepIndex: Int) {
         3 -> {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(144.dp)) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawCircle(
-                            color = Color(0xFF00B8D9).copy(alpha = 0.16f),
-                            radius = size.minDimension * 0.48f,
-                            center = Offset(size.width / 2f, size.height / 2f),
-                        )
+                CHV_AGENTS_REGISTRY.chunked(4).forEach { rowAgents ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        rowAgents.forEach { agent ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = agent.id.iconRes()),
+                                        contentDescription = agent.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape),
+                                    )
+                                    Text(
+                                        text = agent.name.removePrefix("CHV-"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
                     }
-                    CHVerseDynamicMascot(
-                        modifier = Modifier.size(124.dp),
-                        contentDescription = "CHVerse Drops Official Mascot",
-                    )
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy((-6).dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant,
+                    ),
                 ) {
-                    CHV_AGENTS_REGISTRY.forEach { agent ->
-                        Image(
-                            painter = painterResource(id = agent.id.iconRes()),
-                            contentDescription = agent.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape),
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CHVerseDynamicMascot(
+                            modifier = Modifier.size(20.dp),
+                            contentDescription = "CHVerse mascot badge",
+                        )
+                        Text(
+                            text = "8-Agent CHVAi Orchestration Mesh",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }

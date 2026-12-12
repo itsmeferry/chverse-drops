@@ -115,6 +115,7 @@ private fun seedLightScheme(seed: ChverseSeedPalette): ColorScheme = lightColorS
     surfaceContainer = Color(0xFFE5F2F5),
     surfaceContainerHigh = Color(0xFFDCEBEF),
     onSurfaceVariant = Color(0xFF475569),
+    outlineVariant = Color(0x170F172A),
 )
 
 private fun seedDarkScheme(seed: ChverseSeedPalette): ColorScheme = darkColorScheme(
@@ -135,6 +136,7 @@ private fun seedDarkScheme(seed: ChverseSeedPalette): ColorScheme = darkColorSch
     surfaceContainer = Color(0xFF182336),
     surfaceContainerHigh = Color(0xFF202E45),
     onSurfaceVariant = Color(0xFF94A3B8),
+    outlineVariant = Color(0x1CF1F5F9),
 )
 
 val ChverseExpressiveShapes = Shapes(
@@ -149,7 +151,7 @@ val ChverseExpressiveShapes = Shapes(
 @Composable
 fun ChverseDropsTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    useDynamicMaterialYou: Boolean = true,
+    useDynamicMaterialYou: Boolean = false,
     seedPalette: ChverseSeedPalette = ChverseSeedPalette.AQUA_MINT,
     content: @Composable () -> Unit,
 ) {

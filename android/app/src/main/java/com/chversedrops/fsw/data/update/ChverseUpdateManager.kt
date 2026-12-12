@@ -43,9 +43,9 @@ data class ApkUpdateInfo(
 )
 
 private val DEFAULT_CHANGELOG = listOf(
-    "Penyelarasan UI & fitur 100% antara Preview, Web, Debug APK, dan Release APK.",
-    "Sistem pembaruan APK otomatis (Beta 0.0.1 -> Alpha 0.1.0 -> Rilis 1.0.0+) dengan notifikasi real-time.",
-    "Gestur swipe kanan (hapus) & swipe kiri (arsipkan) serta tombol Clear All pada notifikasi.",
+    "Upgrade Android SDK 37.2, AGP 9.5.3, Gradle 9.9.4 & Kotlin 2.5.0.",
+    "Penyelarasan tema Aqua Mint default & maskot CHVerse di seluruh layar (Preview = Web = APK).",
+    "Perbaikan proporsi ikon launcher, tata letak header About & catatan rilis pengguna.",
 )
 
 private fun formatNowLabel(): String =
@@ -290,11 +290,24 @@ object ChverseUpdateManager {
     }
 
     private fun parseBullets(markdownBody: String): List<String> {
+        val ignoredPrefixes = listOf(
+            "signed release apk",
+            "debug apk",
+            "commit:",
+            "changelog:",
+            "sha-256",
+            "package id",
+            "build:",
+        )
         val bullets = markdownBody.lines()
             .map { it.trim() }
             .filter { it.startsWith("- ") || it.startsWith("* ") || it.startsWith("• ") }
             .map { it.removePrefix("- ").removePrefix("* ").removePrefix("• ").replace("`", "").trim() }
-            .filter { it.isNotEmpty() }
+            .filter { line ->
+                line.isNotEmpty() && ignoredPrefixes.none { prefix ->
+                    line.lowercase(Locale.ROOT).startsWith(prefix)
+                }
+            }
             .take(4)
         return if (bullets.isNotEmpty()) bullets else DEFAULT_CHANGELOG
     }

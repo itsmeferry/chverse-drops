@@ -4,8 +4,8 @@
 Web3 AI-Powered Airdrop Research Platform · Material You Dynamic Color · Android 17 Native (`com.chversedrops.fsw`)
 
 [![Source Code License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.0.1--beta%20(code%204)-0284C7.svg)](android/app/build.gradle.kts)
-[![Android Target](https://img.shields.io/badge/Android-17%20(API%2037)-10B981.svg)](android/app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/Version-0.0.2--beta%20(code%205)-0284C7.svg)](android/app/build.gradle.kts)
+[![Android Target](https://img.shields.io/badge/Android-17%20(API%2037.2)-10B981.svg)](android/app/build.gradle.kts)
 [![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive%201.5.0-6366F1.svg)](src/theme/materialYou.ts)
 [![8-Agent CHVAi](https://img.shields.io/badge/AI-8--Agent%20CHVAi%20Mesh-00B8D9.svg)](server.ts)
 [![Node.js](https://img.shields.io/badge/Web-React%2019%20%C2%B7%20Express%20%C2%B7%20Vite%208-0EA5E9.svg)](package.json)
@@ -160,17 +160,18 @@ Per [`docs/product/MASTER_BUILDER.md`](docs/product/MASTER_BUILDER.md) §4 and [
 
 Native Android follows **Clean Architecture** (`ui` / `domain` / `data` / `di` / `core`) with MVVM / unidirectional `StateFlow`, `ChverseApp` manual constructor DI (`AppContainer`), Predictive Back (`enableOnBackInvokedCallback="true"`), Edge-to-Edge (`enableEdgeToEdge()`), and Material 3 Expressive (`MaterialExpressiveTheme`).
 
-### Verified Toolchain & Libraries (`android/gradle/libs.versions.toml`)
+### Verified Toolchain & Libraries (`android/build.gradle.kts` & `android/app/build.gradle.kts`)
 
 | Component | Version / Coordinate | Purpose |
 | :--- | :--- | :--- |
-| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 4`, `0.0.1-beta`) |
-| **Android SDK** | `compileSdk = 37`, `targetSdk = 37`, `minSdk = 26` | Full Android 17 (API 37) targeting, JDK 21 |
-| **Build System** | AGP `9.1.1`, Gradle `9.3.1`, Kotlin `2.3.10` | Built-in Kotlin + Compose Compiler plugin |
-| **Compose & Material 3** | Compose BOM `2026.12.00`, Material3 `1.5.0`, Adaptive `1.3.0` | `MaterialExpressiveTheme`, `MotionScheme.expressive()`, adaptive rail |
-| **Persistence & Background** | Room `2.8.0`, DataStore `1.2.0`, WorkManager `2.11.0`, Glance `1.2.0` | Preferences, local state, widget & background scaffolding |
-| **Platform Capabilities** | Biometric `1.4.0`, Browser `1.9.0`, SplashScreen `1.2.0`, Serialization `1.9.0` | Biometric lock, Custom Tabs, splash, JSON serialization |
-| **Unit Testing** | JUnit `4.13.2`, Robolectric `4.18.1`, AndroidX Test Core `1.7.0` | `DomainIntegrityTest` + `MainActivityLaunchTest` |
+| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 5`, `0.0.2-beta`) |
+| **Android SDK & JVM** | `compileSdk = 37 (minorApiLevel = 2)`, `targetSdk = 37`, `minSdk = 26` | Android 17 Minor 2 targeting, JDK 21 runtime · JVM 17 bytecode target |
+| **Build System** | AGP `9.5.3`, Gradle `9.9.4` (`gradle-wrapper.properties`), Kotlin `2.5.0` | Built-in Kotlin + Compose Compiler + Serialization plugins |
+| **Compose & Material 3** | Compose BOM `2026.12.00`, Material3 `1.5.0`, Adaptive `1.3.0`, Window `1.5.1` | `MaterialExpressiveTheme`, `MotionScheme.expressive()`, adaptive rail |
+| **Persistence & Background** | Room `2.8.5`, DataStore `1.3.0`, WorkManager `2.12.0`, Glance `1.2.0` | Preferences, local state, widget & background scaffolding |
+| **Platform & Runtime** | Core-KTX `1.19.1`, Activity `1.13.0`, Lifecycle `2.11.1`, Navigation `2.10.2` | Edge-to-Edge, Predictive Back, Compose navigation |
+| **Capabilities & Serialization** | Biometric `1.4.0`, Browser `1.10.0`, WebKit `1.18.0`, SplashScreen `1.2.0`, Serialization `1.13.0`, Coroutines `1.11.0` | Biometric lock, Custom Tabs, WebKit readiness, splash, JSON |
+| **Unit Testing** | JUnit `4.13.2`, Robolectric `4.18.1`, AndroidX Test Core/Runner `1.7.0`, `org.json:json:20260814` (`testImplementation`) | `DomainIntegrityTest` + `MainActivityLaunchTest` |
 
 ---
 
@@ -250,9 +251,9 @@ npm start         # Serve production build via server.ts
 
 > **Note:** Without `GEMINI_API_KEY`, `POST /api/chvai` safely operates in `demo-preview` mode and returns deterministic 8-agent output.
 
-### Native Android 17 Build (Android Studio / Local SDK 37)
+### Native Android 17 Build (Android Studio / Local SDK 37.2)
 
-**Requirements:** JDK `21`, Android SDK `platforms;android-37.0`, Build Tools `37.0.0`, Gradle `9.x`.
+**Requirements:** JDK `21` (compiled to JVM 17 bytecode), Android SDK `platforms;android-37.2`, Build Tools `37.0.0`, Gradle `9.9.4`.
 
 ```bash
 cd android
@@ -276,7 +277,7 @@ All in-app APK update checks (`AppVersionRule.kt` & `/api/releases/latest`) stri
 
 ### CI/CD Workflows
 1. **Web Quality Checks (`.github/workflows/quality.yml`)** — Triggers on push/PR to `main`; runs Node.js 22 `npm install`, `npm run lint`, and `npm run build`.
-2. **Android 17 Debug & Signed Release APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**` on `main` or manual dispatch; installs JDK 21 + `platforms;android-37.0`, enforces the 3-stage version format, signs Release APK using `RELEASE_KEYSTORE_BASE64` (or a CI preview keystore if not yet set), runs `gradle testDebugUnitTest lintDebug assembleDebug assembleRelease`, and publishes both `chverse-drops-v<version>-release.apk` and `chverse-drops-debug.apk` on GitHub Releases (`v<version>` & `debug-latest`):
+2. **Android 17 Debug & Signed Release APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**` on `main` or manual dispatch; installs JDK 21 + Gradle `9.9.4` + `platforms;android-37.2`, enforces the 3-stage version format, signs Release APK using `RELEASE_KEYSTORE_BASE64` (or a CI preview keystore if not yet set), runs `gradle testDebugUnitTest lintDebug assembleDebug assembleRelease`, and publishes both `chverse-drops-v<version>-release.apk` and `chverse-drops-debug.apk` on GitHub Releases (`v<version>` & `debug-latest`):
    - **Releases Page**: [github.com/itsmeferry/chverse-drops/releases](https://github.com/itsmeferry/chverse-drops/releases)
    - **Latest Pre-Release Assets**: [releases/tag/debug-latest](https://github.com/itsmeferry/chverse-drops/releases/tag/debug-latest)
 

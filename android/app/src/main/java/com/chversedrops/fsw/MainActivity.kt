@@ -6,11 +6,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -104,6 +107,24 @@ class MainActivity : ComponentActivity() {
                 initialValue = emptyList(),
             )
             val scope = rememberCoroutineScope()
+            val systemDark = isSystemInDarkTheme()
+            val isDarkTheme = when (prefs.themeMode) {
+                com.chversedrops.fsw.core.designsystem.theme.ThemeMode.LIGHT -> false
+                com.chversedrops.fsw.core.designsystem.theme.ThemeMode.DARK -> true
+                com.chversedrops.fsw.core.designsystem.theme.ThemeMode.SYSTEM -> systemDark
+            }
+
+            SideEffect {
+                val barStyle = if (isDarkTheme) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT,
+                    )
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
 
             ChverseDropsTheme(
                 themeMode = prefs.themeMode,

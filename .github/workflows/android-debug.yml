@@ -42,8 +42,8 @@ jobs:
           if [ -z "$BUILD_TOOLS" ]; then
             BUILD_TOOLS=$( "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -oE 'build-tools;36\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || echo "build-tools;36.0.0" )
           fi
-          echo "Installing platforms;android-37.0 and $BUILD_TOOLS"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.0" "$BUILD_TOOLS"
+          echo "Installing platforms;android-37.2 and $BUILD_TOOLS"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.2" "$BUILD_TOOLS"
 
       - name: Configure Release Signing Keystore
         env:
@@ -79,7 +79,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 'current'
+          gradle-version: '9.9.4'
 
       - name: Read Version Name & Validate Stage Rule
         run: |
@@ -134,13 +134,13 @@ jobs:
           NOTES=$(printf '%s\n' \
             "## CHVerse Drops v${APP_VERSION} (${RELEASE_CHANNEL})" \
             "" \
-            "- Signed Release APK: \`chverse-drops-v${APP_VERSION}-release.apk\` (\`${RELEASE_SIGNING_MODE}\`)" \
-            "- Debug APK: \`chverse-drops-debug.apk\`" \
-            "- Commit: \`${GITHUB_SHA::7}\`" \
-            "- Changelog:" \
-            "  - Full UI & feature parity across Preview, Web, Debug APK, and R8-minified Release APK." \
-            "  - Built-in APK Updater (About CHVerse Drops) with real-time update notifications." \
-            "  - Notification swipe actions (swipe right to remove, swipe left to archive) & Clear All.")
+            "### Apa yang Baru" \
+            "- Tampilan default APK Release kini identik 100% dengan Web & Preview memakai palet Aqua Mint CHVerse." \
+            "- Mascot dinamis CHVerse tampil reaktif terhadap tema pada Onboarding Stage 1." \
+            "- Ikon launcher adaptive HD diperbesar agar proporsional di homescreen tanpa terpotong." \
+            "- Catatan pembaruan & spacing judul About CHVerse Drops kini tampil bersih dan rapi." \
+            "" \
+            "Build artifacts: \`chverse-drops-v${APP_VERSION}-release.apk\` (\`${RELEASE_SIGNING_MODE}\`), \`chverse-drops-debug.apk\`, commit \`${GITHUB_SHA::7}\`.")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "chverse-drops-v${APP_VERSION}-release.apk" chverse-drops-release.apk chverse-drops-debug.apk --clobber
             gh release edit "$TAG" --title "CHVerse Drops v${APP_VERSION}" --notes "$NOTES" --target "$GITHUB_SHA"
