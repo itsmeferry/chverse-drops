@@ -321,7 +321,7 @@ async function startServer() {
     }
   });
 
-  const CURRENT_APP_VERSION = '0.0.2-beta';
+  const CURRENT_APP_VERSION = '0.0.3-beta';
   const REPO_SLUG = 'itsmeferry/chverse-drops';
   let releaseCache: { fetchedAt: number; releases: unknown[] } | null = null;
 
@@ -354,9 +354,9 @@ async function startServer() {
 
   const extractChangelogBullets = (body: string | undefined): string[] => {
     const defaultBullets = [
-      'Upgrade Android SDK 37.2, AGP 9.5.3, Gradle 9.9.4 & Kotlin 2.5.0.',
-      'Penyelarasan tema Aqua Mint default & maskot CHVerse di seluruh layar (Preview = Web = APK).',
-      'Perbaikan proporsi ikon launcher, tata letak header About & catatan rilis pengguna.',
+      'Tampilan Web, Preview & APK Release kini 100% identik (tipografi Outfit & Plus Jakarta Sans, persistent top bar & pill bottom nav, border kartu 1dp, dan filter pill seragam).',
+      'Animasi maskot CHVerse kini aktif pada Onboarding Stage 1 selaras dengan Web & Preview.',
+      'Proporsi ikon launcher adaptive di homescreen disempurnakan agar seimbang & signing keystore CI persisten bebas konflik paket.',
     ];
     if (!body) {
       return defaultBullets;

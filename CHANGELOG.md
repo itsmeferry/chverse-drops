@@ -4,6 +4,23 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.0.3-beta] (Build `6`) — 2026-12-12
+
+### Changed
+- **100% Full Visual Parity (`Preview = Web = Release APK`)**:
+  - Bundled static `Outfit` and `Plus Jakarta Sans` TTF families (`res/font/`) wired across `ChverseTokens.kt` and `ChverseTheme.kt` so Android typography matches Web and Preview weight-for-weight.
+  - Kept the persistent `ChverseTopAppBar` and floating capsule `FloatingPillNavBar` (`MainActivity.kt`) visible across both primary tabs and all 6 secondary views (`Notifications`, `Settings`, `Profile`, `Rewards`, `Community`, `About`), adding a unified `SecondaryBackBar` and removing redundant nested `TopAppBar`/`Scaffold` headers from `SecondaryScreens.kt`.
+  - Aligned `HomeScreen`, `ExploreScreen`, `ChvAiScreen`, `TasksScreen`, `TrackerScreen`, `ProjectDetailScreen`, `OnboardingScreen`, and all secondary screens 1:1 with React Web views (`1.dp` `outlineVariant` borders, `#00B8D9 -> #2563EB` gradient CTAs, `ChverseFilterPill` + `FlowRow` wrapping so `Clear All` / `Archived` / filter pills never clip, and a 2-column bordered Material You Seed Palette swatch grid on `Settings`).
+  - Enabled continuous gentle float + eye-blink animation on `CHVerseDynamicMascot(animated = true)` in Onboarding Stage 1, CHVAi, Profile, and Settings.
+
+### Fixed
+- **Balanced Adaptive Launcher Icon Proportions**:
+  - Re-centered `chverse_foreground.png` and `chverse_monochrome.png` at `414×456` inside the `1024×1024` adaptive canvas (~64% inner safe zone) and regenerated `mdpi`–`xxxhdpi` legacy/round launcher mipmaps so the emblem renders cleanly on phone homescreens without looking oversized.
+- **Persistent CI Release Signing Keystore (`Package Conflict` Fix)**:
+  - Added `actions/cache@v4` (`chverse-ci-release-keystore-v1`) in `.github/workflows/android-debug.yml` to persist and reuse `~/.chverse-ci-keystore/chverse-release.jks` when `RELEASE_KEYSTORE_BASE64` secret is not set. *(Note: uninstall `v0.0.1-beta` or `v0.0.2-beta` once before installing `v0.0.3-beta`; all subsequent updates from `v0.0.3-beta` onward will share the same certificate and install in place without package conflicts.)*
+
+---
+
 ## [0.0.2-beta] (Build `5`) — 2026-12-12
 
 ### Upgraded

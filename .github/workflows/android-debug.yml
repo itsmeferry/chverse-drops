@@ -45,6 +45,12 @@ jobs:
           echo "Installing platforms;android-37.2 and $BUILD_TOOLS"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.2" "$BUILD_TOOLS"
 
+      - name: Restore Persistent CI Signing Keystore Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.chverse-ci-keystore
+          key: chverse-ci-release-keystore-v1
+
       - name: Configure Release Signing Keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -52,8 +58,8 @@ jobs:
           RELEASE_KEY_ALIAS_SECRET: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD_SECRET: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          KEYSTORE_PATH="$RUNNER_TEMP/chverse-release.jks"
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/chverse-release.jks"
             echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
             echo "RELEASE_STORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
             echo "RELEASE_STORE_PASSWORD=$RELEASE_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
@@ -61,19 +67,27 @@ jobs:
             echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD_SECRET" >> "$GITHUB_ENV"
             echo "RELEASE_SIGNING_MODE=owner-keystore" >> "$GITHUB_ENV"
           else
+            KEYSTORE_DIR="$HOME/.chverse-ci-keystore"
+            KEYSTORE_PATH="$KEYSTORE_DIR/chverse-release.jks"
+            mkdir -p "$KEYSTORE_DIR"
             CI_PASS="chverse-ci-release-signing"
-            keytool -genkeypair -v \
-              -keystore "$KEYSTORE_PATH" \
-              -storepass "$CI_PASS" \
-              -keypass "$CI_PASS" \
-              -alias chverse_ci_release \
-              -keyalg RSA -keysize 2048 -validity 3650 \
-              -dname "CN=CHVerse Drops CI, OU=Mobile, O=CHVerse, C=ID"
+            if [ ! -f "$KEYSTORE_PATH" ]; then
+              echo "Generating persistent CI release keystore at $KEYSTORE_PATH"
+              keytool -genkeypair -v \
+                -keystore "$KEYSTORE_PATH" \
+                -storepass "$CI_PASS" \
+                -keypass "$CI_PASS" \
+                -alias chverse_ci_release \
+                -keyalg RSA -keysize 2048 -validity 3650 \
+                -dname "CN=CHVerse Drops CI, OU=Mobile, O=CHVerse, C=ID"
+            else
+              echo "Reusing cached persistent CI release keystore at $KEYSTORE_PATH"
+            fi
             echo "RELEASE_STORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
             echo "RELEASE_STORE_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
             echo "RELEASE_KEY_ALIAS=chverse_ci_release" >> "$GITHUB_ENV"
             echo "RELEASE_KEY_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
-            echo "RELEASE_SIGNING_MODE=ci-preview-keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_SIGNING_MODE=persistent-ci-keystore" >> "$GITHUB_ENV"
           fi
 
       - name: Set up Gradle
@@ -135,10 +149,10 @@ jobs:
             "## CHVerse Drops v${APP_VERSION} (${RELEASE_CHANNEL})" \
             "" \
             "### Apa yang Baru" \
-            "- Tampilan default APK Release kini identik 100% dengan Web & Preview memakai palet Aqua Mint CHVerse." \
-            "- Mascot dinamis CHVerse tampil reaktif terhadap tema pada Onboarding Stage 1." \
-            "- Ikon launcher adaptive HD diperbesar agar proporsional di homescreen tanpa terpotong." \
-            "- Catatan pembaruan & spacing judul About CHVerse Drops kini tampil bersih dan rapi." \
+            "- Tampilan Web, Preview & APK Release kini 100% identik (tipografi Outfit & Plus Jakarta Sans, persistent top bar & pill bottom nav, border kartu 1dp, dan filter pill seragam)." \
+            "- Animasi maskot CHVerse kini aktif pada Onboarding Stage 1 selaras dengan Web & Preview." \
+            "- Proporsi ikon launcher adaptive di homescreen disempurnakan agar seimbang dan tidak kebesaran." \
+            "- Signing keystore CI persisten agar pembaruan versi berikutnya bebas konflik paket (hapus versi v0.0.1-beta / v0.0.2-beta sekali sebelum memasang v0.0.3-beta)." \
             "" \
             "Build artifacts: \`chverse-drops-v${APP_VERSION}-release.apk\` (\`${RELEASE_SIGNING_MODE}\`), \`chverse-drops-debug.apk\`, commit \`${GITHUB_SHA::7}\`.")
           if gh release view "$TAG" >/dev/null 2>&1; then

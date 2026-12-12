@@ -18,8 +18,8 @@ android {
         applicationId = "com.chversedrops.fsw"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.0.2-beta"
+        versionCode = 6
+        versionName = "0.0.3-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(

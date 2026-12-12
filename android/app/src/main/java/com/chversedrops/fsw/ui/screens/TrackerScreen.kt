@@ -1,10 +1,14 @@
 package com.chversedrops.fsw.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,17 +21,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,11 +43,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.chversedrops.fsw.core.designsystem.components.ChverseGradientButton
 import com.chversedrops.fsw.core.designsystem.components.ProjectAvatarBadge
 import com.chversedrops.fsw.core.designsystem.theme.ChverseRadius
 import com.chversedrops.fsw.core.designsystem.theme.ChverseStatusColors
+import com.chversedrops.fsw.core.designsystem.theme.OutfitFontFamily
 import com.chversedrops.fsw.domain.model.TrackerEntry
 import com.chversedrops.fsw.domain.model.TrackerStatus
 
@@ -70,38 +79,62 @@ fun TrackerScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Text(
-                text = "My Tracker",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Track participation stage, completion percentage, and private research notes locally.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("All", "Active", "Completed").forEach { tab ->
-                    FilterChip(
-                        selected = filter == tab,
-                        onClick = { filter = tab },
-                        shape = CircleShape,
-                        label = { Text(tab) },
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "My Tracker",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
                     )
+                    Text(
+                        text = "Track participation stage, completion percentage, and private research notes locally.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                // Segmented Pill Tabs (All / Active / Completed) matching Web TrackerView
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        listOf("All", "Active", "Completed").forEach { tab ->
+                            val selected = filter == tab
+                            Surface(
+                                onClick = { filter = tab },
+                                shape = CircleShape,
+                                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            ) {
+                                Text(
+                                    text = tab,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // Add Tracker Entry Form
+        // Add Tracker Entry Form Card
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(ChverseRadius.card),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 ),
@@ -116,6 +149,12 @@ fun TrackerScreen(
                         placeholder = { Text("Project name...") },
                         singleLine = true,
                         shape = CircleShape,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(
@@ -128,6 +167,12 @@ fun TrackerScreen(
                             placeholder = { Text("Network (e.g. Base)") },
                             singleLine = true,
                             shape = CircleShape,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
                             modifier = Modifier.weight(1f),
                         )
                         OutlinedTextField(
@@ -136,25 +181,33 @@ fun TrackerScreen(
                             placeholder = { Text("Research note...") },
                             singleLine = true,
                             shape = CircleShape,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Button(
+                    ChverseGradientButton(
+                        text = "Track",
+                        icon = Icons.Rounded.Add,
+                        enabled = nameInput.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             if (nameInput.isNotBlank()) {
-                                onAddEntry(nameInput, networkInput, notesInput)
+                                onAddEntry(
+                                    nameInput.trim(),
+                                    networkInput.trim().ifBlank { "Unknown" },
+                                    notesInput.trim(),
+                                )
                                 nameInput = ""
                                 networkInput = ""
                                 notesInput = ""
                             }
                         },
-                        enabled = nameInput.isNotBlank(),
-                        shape = CircleShape,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(" Track Project")
-                    }
+                    )
                 }
             }
         }
@@ -164,6 +217,7 @@ fun TrackerScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(ChverseRadius.card),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     ),
@@ -172,7 +226,10 @@ fun TrackerScreen(
                         text = "No tracked projects in this view yet. Add a project above or from Explore.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(20.dp),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
                     )
                 }
             }
@@ -183,6 +240,7 @@ fun TrackerScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(ChverseRadius.card),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     ),
@@ -201,11 +259,13 @@ fun TrackerScreen(
                                 ProjectAvatarBadge(
                                     projectId = entry.projectId,
                                     projectName = entry.projectName,
+                                    size = 46.dp,
                                 )
                                 Column {
                                     Text(
                                         text = entry.projectName,
                                         style = MaterialTheme.typography.titleMedium,
+                                        fontFamily = OutfitFontFamily,
                                         fontWeight = FontWeight.Bold,
                                     )
                                     Text(
@@ -217,19 +277,31 @@ fun TrackerScreen(
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column {
+                                Box {
                                     Surface(
                                         onClick = { statusMenuOpen = true },
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.secondaryContainer,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     ) {
-                                        Text(
-                                            text = entry.status.name.lowercase().replaceFirstChar { it.uppercase() },
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        )
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            Text(
+                                                text = entry.status.name.lowercase().replaceFirstChar { it.uppercase() },
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            )
+                                            Icon(
+                                                imageVector = Icons.Rounded.ExpandMore,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.size(14.dp),
+                                            )
+                                        }
                                     }
                                     DropdownMenu(
                                         expanded = statusMenuOpen,
@@ -258,36 +330,61 @@ fun TrackerScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            LinearProgressIndicator(
-                                progress = { entry.progressPercent / 100f },
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(6.dp)
-                                    .clip(CircleShape),
-                            )
+                                    .height(8.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(fraction = (entry.progressPercent / 100f).coerceIn(0f, 1f))
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    ChverseStatusColors.ctaGradientStart,
+                                                    ChverseStatusColors.ctaGradientEnd,
+                                                ),
+                                            ),
+                                        ),
+                                )
+                            }
                             Text(
                                 text = "${entry.progressPercent}%",
                                 style = MaterialTheme.typography.labelMedium,
+                                fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
+
                         Slider(
                             value = entry.progressPercent.toFloat(),
                             onValueChange = { onUpdateProgress(entry.id, it.toInt()) },
                             valueRange = 0f..100f,
+                            steps = 19,
                         )
+
                         OutlinedTextField(
                             value = entry.notes,
                             onValueChange = { onUpdateNotes(entry.id, it) },
                             placeholder = { Text("Add research notes...") },
                             shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                         )

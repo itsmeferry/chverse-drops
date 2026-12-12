@@ -4,7 +4,7 @@
 Web3 AI-Powered Airdrop Research Platform · Material You Dynamic Color · Android 17 Native (`com.chversedrops.fsw`)
 
 [![Source Code License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.0.2--beta%20(code%205)-0284C7.svg)](android/app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/Version-0.0.3--beta%20(code%206)-0284C7.svg)](android/app/build.gradle.kts)
 [![Android Target](https://img.shields.io/badge/Android-17%20(API%2037.2)-10B981.svg)](android/app/build.gradle.kts)
 [![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive%201.5.0-6366F1.svg)](src/theme/materialYou.ts)
 [![8-Agent CHVAi](https://img.shields.io/badge/AI-8--Agent%20CHVAi%20Mesh-00B8D9.svg)](server.ts)
@@ -164,7 +164,7 @@ Native Android follows **Clean Architecture** (`ui` / `domain` / `data` / `di` /
 
 | Component | Version / Coordinate | Purpose |
 | :--- | :--- | :--- |
-| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 5`, `0.0.2-beta`) |
+| **Package / App ID** | `com.chversedrops.fsw` (`debug`: `.debug`) | Owner-approved namespace (`versionCode = 6`, `0.0.3-beta`) |
 | **Android SDK & JVM** | `compileSdk = 37 (minorApiLevel = 2)`, `targetSdk = 37`, `minSdk = 26` | Android 17 Minor 2 targeting, JDK 21 runtime · JVM 17 bytecode target |
 | **Build System** | AGP `9.5.3`, Gradle `9.9.4` (`gradle-wrapper.properties`), Kotlin `2.5.0` | Built-in Kotlin + Compose Compiler + Serialization plugins |
 | **Compose & Material 3** | Compose BOM `2026.12.00`, Material3 `1.5.0`, Adaptive `1.3.0`, Window `1.5.1` | `MaterialExpressiveTheme`, `MotionScheme.expressive()`, adaptive rail |
@@ -277,11 +277,11 @@ All in-app APK update checks (`AppVersionRule.kt` & `/api/releases/latest`) stri
 
 ### CI/CD Workflows
 1. **Web Quality Checks (`.github/workflows/quality.yml`)** — Triggers on push/PR to `main`; runs Node.js 22 `npm install`, `npm run lint`, and `npm run build`.
-2. **Android 17 Debug & Signed Release APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**` on `main` or manual dispatch; installs JDK 21 + Gradle `9.9.4` + `platforms;android-37.2`, enforces the 3-stage version format, signs Release APK using `RELEASE_KEYSTORE_BASE64` (or a CI preview keystore if not yet set), runs `gradle testDebugUnitTest lintDebug assembleDebug assembleRelease`, and publishes both `chverse-drops-v<version>-release.apk` and `chverse-drops-debug.apk` on GitHub Releases (`v<version>` & `debug-latest`):
+2. **Android 17 Debug & Signed Release APK Build (`.github/workflows/android-debug.yml`)** — Triggers on pushes modifying `android/**` on `main` or manual dispatch; installs JDK 21 + Gradle `9.9.4` + `platforms;android-37.2`, enforces the 3-stage version format, signs Release APK using `RELEASE_KEYSTORE_BASE64` (or reuses a cached persistent CI keystore `chverse-ci-release-keystore-v1` so every Release APK from `v0.0.3-beta` onward shares the same signing certificate), runs `gradle testDebugUnitTest lintDebug assembleDebug assembleRelease`, and publishes both `chverse-drops-v<version>-release.apk` and `chverse-drops-debug.apk` on GitHub Releases (`v<version>` & `debug-latest`):
    - **Releases Page**: [github.com/itsmeferry/chverse-drops/releases](https://github.com/itsmeferry/chverse-drops/releases)
    - **Latest Pre-Release Assets**: [releases/tag/debug-latest](https://github.com/itsmeferry/chverse-drops/releases/tag/debug-latest)
 
-> **Persistent OTA Keystore Secrets**: Set `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` in GitHub Repository Secrets so future Release APKs share the same signing certificate for seamless in-place updates.
+> **Persistent OTA Keystore & Clean Upgrade Note**: When upgrading from `v0.0.1-beta` or `v0.0.2-beta` (which used per-run ephemeral CI keys), uninstall the old APK once before installing `v0.0.3-beta`. From `v0.0.3-beta` onward, the cached persistent CI keystore (or owner-configured `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` secrets) keeps the signing certificate identical so all future OTA updates install in place without package conflicts.
 
 ---
 

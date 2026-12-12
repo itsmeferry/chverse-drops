@@ -19,6 +19,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -373,143 +374,150 @@ private fun ChverseMainAppShell(
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        when {
-            selectedProject != null -> {
-                ProjectDetailScreen(
-                    project = selectedProject,
-                    isTracked = trackerEntries.any { it.projectId == selectedProject.id },
-                    onBack = { selectedProjectId = null },
-                    onAddToTracker = onAddToTracker,
-                    onAddTask = { proj, title, xp ->
-                        onAddTask(proj.id, proj.name, title, xp)
-                    },
-                )
-            }
-            secondaryDest == SecondaryDestination.PROFILE -> {
-                ProfileScreen(
-                    trackedCount = trackerEntries.size,
-                    completedTasks = tasks.count { it.completed },
-                    projectCount = projects.size,
-                    unreadNotifications = unreadCount,
-                    connectedSocials = prefs.connectedSocials,
-                    onSaveSocialHandle = onSaveSocialHandle,
-                    onBack = { navigateBackFromSecondary() },
-                    onOpenSettings = { navigateSecondary(SecondaryDestination.SETTINGS) },
-                    onOpenNotifications = { navigateSecondary(SecondaryDestination.NOTIFICATIONS) },
-                    onOpenRewards = { navigateSecondary(SecondaryDestination.REWARDS) },
-                    onOpenCommunity = { navigateSecondary(SecondaryDestination.COMMUNITY) },
-                    onOpenAbout = { navigateSecondary(SecondaryDestination.ABOUT) },
-                )
-            }
-            secondaryDest == SecondaryDestination.SETTINGS -> {
-                SettingsScreen(
-                    prefs = prefs,
-                    onBack = { navigateBackFromSecondary() },
-                    onSelectThemeMode = onSelectThemeMode,
-                    onToggleDynamicColor = onToggleDynamicColor,
-                    onSelectSeedPalette = onSelectSeed,
-                    onToggleDemoMode = onToggleDemo,
-                    onToggleBiometric = onToggleBiometric,
-                    onTogglePhishingGuard = onTogglePhishingGuard,
-                    onToggleAutoCheckUpdates = onToggleAutoCheckUpdates,
-                    onToggleNotifications = onToggleNotifications,
-                    onReplayOnboarding = {
-                        secondaryDest = SecondaryDestination.NONE
-                        secondaryOrigin = SecondaryDestination.NONE
-                        onReplayOnboarding()
-                    },
-                    onResetWorkspace = onResetWorkspace,
-                )
-            }
-            secondaryDest == SecondaryDestination.NOTIFICATIONS -> {
-                NotificationsScreen(
-                    notifications = notifications,
-                    consentEnabled = prefs.notificationsConsent,
-                    onToggleConsent = onToggleNotifications,
-                    onMarkAllRead = {
-                        onSaveNotifications(
-                            notifications.map { if (!it.archived) it.copy(read = true) else it },
-                        )
-                    },
-                    onClearAll = {
-                        onSaveNotifications(notifications.filter { it.archived })
-                    },
-                    onRemoveNotification = { targetId ->
-                        onSaveNotifications(notifications.filterNot { it.id == targetId })
-                    },
-                    onArchiveNotification = { targetId ->
-                        onSaveNotifications(
-                            notifications.map { n ->
-                                if (n.id == targetId) n.copy(archived = !n.archived, read = true) else n
-                            },
-                        )
-                    },
-                    onOpenUpdater = { navigateSecondary(SecondaryDestination.ABOUT) },
-                    onBack = { navigateBackFromSecondary() },
-                )
-            }
-            secondaryDest == SecondaryDestination.REWARDS -> {
-                RewardsScreen(
-                    rewards = DEFAULT_REWARDS,
-                    taskXp = tasks.filter { it.completed }.sumOf { it.xp },
-                    onBack = { navigateBackFromSecondary() },
-                )
-            }
-            secondaryDest == SecondaryDestination.COMMUNITY -> {
-                CommunityScreen(
-                    phishingGuardEnabled = prefs.phishingGuardEnabled,
-                    onBack = { navigateBackFromSecondary() },
-                )
-            }
-            secondaryDest == SecondaryDestination.ABOUT -> {
-                AboutScreen(
-                    updateInfo = updateInfo,
-                    isCheckingUpdate = isCheckingUpdate,
-                    phishingGuardEnabled = prefs.phishingGuardEnabled,
-                    onCheckUpdate = { scope.launch { runRealtimeUpdateCheck() } },
-                    onBack = { navigateBackFromSecondary() },
-                )
-            }
-            else -> {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    if (isExpanded) {
-                        NavigationRail(modifier = Modifier.padding(top = 12.dp)) {
-                            TopLevelDestination.entries.forEach { dest ->
-                                val isSelected = activeTab == dest
-                                NavigationRailItem(
-                                    selected = isSelected,
-                                    onClick = { activeTab = dest },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.label,
-                                        )
-                                    },
-                                    label = { Text(dest.label) },
-                                )
-                            }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                ),
+            ),
+    ) {
+        if (selectedProject != null) {
+            ProjectDetailScreen(
+                project = selectedProject,
+                isTracked = trackerEntries.any { it.projectId == selectedProject.id },
+                onBack = { selectedProjectId = null },
+                onAddToTracker = onAddToTracker,
+                onAddTask = { proj, title, xp ->
+                    onAddTask(proj.id, proj.name, title, xp)
+                },
+            )
+        } else {
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (isExpanded) {
+                    NavigationRail(modifier = Modifier.padding(top = 12.dp)) {
+                        TopLevelDestination.entries.forEach { dest ->
+                            val isSelected = secondaryDest == SecondaryDestination.NONE && activeTab == dest
+                            NavigationRailItem(
+                                selected = isSelected,
+                                onClick = {
+                                    secondaryDest = SecondaryDestination.NONE
+                                    secondaryOrigin = SecondaryDestination.NONE
+                                    activeTab = dest
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
+                                        contentDescription = dest.label,
+                                    )
+                                },
+                                label = { Text(dest.label) },
+                            )
                         }
                     }
+                }
 
-                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            ChverseTopAppBar(
-                                unreadCount = unreadCount,
-                                onOpenNotifications = { navigateSecondary(SecondaryDestination.NOTIFICATIONS) },
-                                onOpenProfile = { navigateSecondary(SecondaryDestination.PROFILE) },
-                            )
+                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        ChverseTopAppBar(
+                            unreadCount = unreadCount,
+                            onHomeClick = {
+                                secondaryDest = SecondaryDestination.NONE
+                                secondaryOrigin = SecondaryDestination.NONE
+                                activeTab = TopLevelDestination.HOME
+                            },
+                            onOpenNotifications = { navigateSecondary(SecondaryDestination.NOTIFICATIONS) },
+                            onOpenProfile = { navigateSecondary(SecondaryDestination.PROFILE) },
+                        )
 
-                            AnimatedContent(
-                                targetState = activeTab,
-                                transitionSpec = {
-                                    fadeIn(animationSpec = tween(180)) togetherWith
-                                        fadeOut(animationSpec = tween(140))
-                                },
-                                label = "mainTabTransition",
-                                modifier = Modifier.weight(1f),
-                            ) { tab ->
-                                when (tab) {
+                        AnimatedContent(
+                            targetState = secondaryDest to activeTab,
+                            transitionSpec = {
+                                fadeIn(animationSpec = tween(180)) togetherWith
+                                    fadeOut(animationSpec = tween(140))
+                            },
+                            label = "shellContentTransition",
+                            modifier = Modifier.weight(1f),
+                        ) { (sec, tab) ->
+                            when (sec) {
+                                SecondaryDestination.PROFILE -> ProfileScreen(
+                                    trackedCount = trackerEntries.size,
+                                    completedTasks = tasks.count { it.completed },
+                                    projectCount = projects.size,
+                                    unreadNotifications = unreadCount,
+                                    connectedSocials = prefs.connectedSocials,
+                                    onSaveSocialHandle = onSaveSocialHandle,
+                                    onBack = { navigateBackFromSecondary() },
+                                    onOpenSettings = { navigateSecondary(SecondaryDestination.SETTINGS) },
+                                    onOpenNotifications = { navigateSecondary(SecondaryDestination.NOTIFICATIONS) },
+                                    onOpenRewards = { navigateSecondary(SecondaryDestination.REWARDS) },
+                                    onOpenCommunity = { navigateSecondary(SecondaryDestination.COMMUNITY) },
+                                    onOpenAbout = { navigateSecondary(SecondaryDestination.ABOUT) },
+                                )
+                                SecondaryDestination.SETTINGS -> SettingsScreen(
+                                    prefs = prefs,
+                                    onBack = { navigateBackFromSecondary() },
+                                    onSelectThemeMode = onSelectThemeMode,
+                                    onToggleDynamicColor = onToggleDynamicColor,
+                                    onSelectSeedPalette = onSelectSeed,
+                                    onToggleDemoMode = onToggleDemo,
+                                    onToggleBiometric = onToggleBiometric,
+                                    onTogglePhishingGuard = onTogglePhishingGuard,
+                                    onToggleAutoCheckUpdates = onToggleAutoCheckUpdates,
+                                    onToggleNotifications = onToggleNotifications,
+                                    onReplayOnboarding = {
+                                        secondaryDest = SecondaryDestination.NONE
+                                        secondaryOrigin = SecondaryDestination.NONE
+                                        onReplayOnboarding()
+                                    },
+                                    onResetWorkspace = onResetWorkspace,
+                                )
+                                SecondaryDestination.NOTIFICATIONS -> NotificationsScreen(
+                                    notifications = notifications,
+                                    consentEnabled = prefs.notificationsConsent,
+                                    onToggleConsent = onToggleNotifications,
+                                    onMarkAllRead = {
+                                        onSaveNotifications(
+                                            notifications.map { if (!it.archived) it.copy(read = true) else it },
+                                        )
+                                    },
+                                    onClearAll = {
+                                        onSaveNotifications(notifications.filter { it.archived })
+                                    },
+                                    onRemoveNotification = { targetId ->
+                                        onSaveNotifications(notifications.filterNot { it.id == targetId })
+                                    },
+                                    onArchiveNotification = { targetId ->
+                                        onSaveNotifications(
+                                            notifications.map { n ->
+                                                if (n.id == targetId) n.copy(archived = !n.archived, read = true) else n
+                                            },
+                                        )
+                                    },
+                                    onOpenUpdater = { navigateSecondary(SecondaryDestination.ABOUT) },
+                                    onBack = { navigateBackFromSecondary() },
+                                )
+                                SecondaryDestination.REWARDS -> RewardsScreen(
+                                    rewards = DEFAULT_REWARDS,
+                                    taskXp = tasks.filter { it.completed }.sumOf { it.xp },
+                                    onBack = { navigateBackFromSecondary() },
+                                )
+                                SecondaryDestination.COMMUNITY -> CommunityScreen(
+                                    phishingGuardEnabled = prefs.phishingGuardEnabled,
+                                    onBack = { navigateBackFromSecondary() },
+                                )
+                                SecondaryDestination.ABOUT -> AboutScreen(
+                                    updateInfo = updateInfo,
+                                    isCheckingUpdate = isCheckingUpdate,
+                                    phishingGuardEnabled = prefs.phishingGuardEnabled,
+                                    onCheckUpdate = { scope.launch { runRealtimeUpdateCheck() } },
+                                    onBack = { navigateBackFromSecondary() },
+                                )
+                                SecondaryDestination.NONE -> when (tab) {
                                     TopLevelDestination.HOME -> HomeScreen(
                                         demoModeEnabled = prefs.demoModeEnabled,
                                         projects = projects,
@@ -553,14 +561,19 @@ private fun ChverseMainAppShell(
                                 }
                             }
                         }
+                    }
 
-                        if (!isExpanded) {
-                            FloatingPillNavBar(
-                                currentDestination = activeTab,
-                                onSelect = { activeTab = it },
-                                modifier = Modifier.align(Alignment.BottomCenter),
-                            )
-                        }
+                    if (!isExpanded) {
+                        FloatingPillNavBar(
+                            currentDestination = activeTab,
+                            highlightSelection = secondaryDest == SecondaryDestination.NONE,
+                            onSelect = { dest ->
+                                secondaryDest = SecondaryDestination.NONE
+                                secondaryOrigin = SecondaryDestination.NONE
+                                activeTab = dest
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
                     }
                 }
             }

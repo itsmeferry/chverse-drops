@@ -17,12 +17,10 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,12 +29,42 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+
+private fun buildActivityPulseIcon(strokeWidth: Float): ImageVector = ImageVector.Builder(
+    name = "ActivityPulse",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = strokeWidth,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(22f, 12f)
+        lineTo(18f, 12f)
+        lineTo(15f, 21f)
+        lineTo(9f, 3f)
+        lineTo(6f, 12f)
+        lineTo(2f, 12f)
+    }
+}.build()
+
+private val ActivityPulseSelectedIcon by lazy { buildActivityPulseIcon(2.4f) }
+private val ActivityPulseUnselectedIcon by lazy { buildActivityPulseIcon(1.9f) }
 
 enum class TopLevelDestination(
     val route: String,
@@ -48,15 +76,13 @@ enum class TopLevelDestination(
     EXPLORE("explore", "Explore", Icons.Rounded.Search, Icons.Outlined.Search),
     CHVAI("chvai", "CHVAi", Icons.Rounded.BarChart, Icons.Outlined.BarChart),
     TASKS("tasks", "Tasks", Icons.Rounded.CheckBox, Icons.Outlined.CheckBox),
-    TRACKER("tracker", "Tracker", Icons.Rounded.TrackChanges, Icons.Outlined.TrackChanges),
+    TRACKER("tracker", "Tracker", ActivityPulseSelectedIcon, ActivityPulseUnselectedIcon),
 }
 
-/**
- * Floating stadium-pill bottom navigation bar matching owner reference mockup 03 (c5bec335).
- */
 @Composable
 fun FloatingPillNavBar(
     currentDestination: TopLevelDestination,
+    highlightSelection: Boolean = true,
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,7 +90,7 @@ fun FloatingPillNavBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -72,19 +98,19 @@ fun FloatingPillNavBar(
                 .widthIn(max = 390.dp)
                 .fillMaxWidth(),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.96f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.95f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 14.dp,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TopLevelDestination.entries.forEach { dest ->
-                    val isSelected = currentDestination == dest
+                    val isSelected = highlightSelection && currentDestination == dest
                     val haloColor = if (isSelected) {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
                     } else {
@@ -98,7 +124,7 @@ fun FloatingPillNavBar(
 
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(haloColor)
                             .clickable(role = Role.Tab, onClick = { onSelect(dest) })
@@ -112,7 +138,7 @@ fun FloatingPillNavBar(
                             imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
                             contentDescription = dest.label,
                             tint = iconTint,
-                            modifier = Modifier.size(23.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }

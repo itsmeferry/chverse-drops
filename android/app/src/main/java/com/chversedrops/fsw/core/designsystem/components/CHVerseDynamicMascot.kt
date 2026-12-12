@@ -2,7 +2,14 @@ package com.chversedrops.fsw.core.designsystem.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,9 +26,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,13 +104,14 @@ enum class CHVerseMascotPalette(val hoodColor: Color, val trimColor: Color) {
 fun ProfileMascotAvatar(
     size: Dp = 88.dp,
     innerPadding: Dp = 10.dp,
+    animated: Boolean = false,
     modifier: Modifier = Modifier,
     contentDescription: String = "CHVerse profile avatar",
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
     val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
-    val centerTint = lerp(primaryContainer, primary, 0.24f)
+    val centerTint = lerp(primaryContainer, primary, 0.28f)
 
     Box(
         modifier = modifier
@@ -119,6 +130,7 @@ fun ProfileMascotAvatar(
         contentAlignment = Alignment.Center,
     ) {
         CHVerseDynamicMascot(
+            animated = animated,
             modifier = Modifier.fillMaxSize(),
             contentDescription = contentDescription,
         )
@@ -128,6 +140,7 @@ fun ProfileMascotAvatar(
 @Composable
 fun CHVerseDynamicMascot(
     modifier: Modifier = Modifier,
+    animated: Boolean = false,
     palette: CHVerseMascotPalette = CHVerseMascotPalette.DYNAMIC_MATERIAL_YOU,
     hoodMaskRes: Int = R.drawable.mascot_layer_hood_mask,
     trimMaskRes: Int = R.drawable.mascot_layer_trim_mask,
@@ -141,7 +154,7 @@ fun CHVerseDynamicMascot(
 
     val targetHood = if (palette == CHVerseMascotPalette.DYNAMIC_MATERIAL_YOU) {
         if (isLightContainer) {
-            lerp(primary, Color(0xFF060B1E), 0.45f)
+            Color(0xFF091F54)
         } else {
             primaryContainer
         }
@@ -150,7 +163,7 @@ fun CHVerseDynamicMascot(
     }
     val targetTrim = if (palette == CHVerseMascotPalette.DYNAMIC_MATERIAL_YOU) {
         if (isLightContainer) {
-            lerp(primary, Color.White, 0.34f)
+            lerp(primary, Color(0xFF00D8FF), 0.72f)
         } else {
             primary
         }
@@ -169,7 +182,56 @@ fun CHVerseDynamicMascot(
         label = "trim",
     )
 
-    Box(modifier = modifier) {
+    val floatPx: Float
+    val blinkScaleY: Float
+    if (animated) {
+        val density = LocalDensity.current
+        val infiniteTransition = rememberInfiniteTransition(label = "chverseMascot")
+        val floatDp by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = -3.5f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1700, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "mascotFloat",
+        )
+        floatPx = with(density) { floatDp.dp.toPx() }
+        blinkScaleY = infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = keyframes {
+                    durationMillis = 4600
+                    1f at 0
+                    1f at 4230
+                    0.12f at 4416
+                    1f at 4600
+                },
+            ),
+            label = "mascotBlink",
+        ).value
+    } else {
+        floatPx = 0f
+        blinkScaleY = 1f
+    }
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            translationY = floatPx
+        },
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        animatedTrim.copy(alpha = 0.24f),
+                        Color.Transparent,
+                    ),
+                ),
+                radius = size.minDimension * 0.42f,
+            )
+        }
         Image(
             painter = painterResource(id = hoodMaskRes),
             contentDescription = contentDescription,
@@ -188,7 +250,12 @@ fun CHVerseDynamicMascot(
             painter = painterResource(id = eyesRes),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleY = blinkScaleY
+                    transformOrigin = TransformOrigin(0.5f, 0.58f)
+                },
         )
         Image(
             painter = painterResource(id = emblemRes),
