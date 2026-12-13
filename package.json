@@ -1,7 +1,7 @@
 {
   "name": "chverse-drops",
   "private": true,
-  "version": "0.1.2-beta",
+  "version": "0.1.3-beta",
   "description": "CHVerse Drops V2 — 8-Agent Web3 Airdrop Intelligence & Execution Platform (com.chversedrops.fsw).",
   "type": "module",
   "scripts": {

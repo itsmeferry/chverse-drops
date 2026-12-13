@@ -16,8 +16,8 @@ android {
         applicationId = "com.chversedrops.fsw"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.1.2-beta"
+        versionCode = 11
+        versionName = "0.1.3-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val apiBaseUrl = (System.getenv("API_BASE_URL") ?: "").replace("\"", "")
@@ -51,7 +51,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
-            isShrinkResources = true
+            isShrinkResources = false
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

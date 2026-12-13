@@ -63,7 +63,7 @@ export async function triggerLightHaptic(): Promise<void> {
   try {
     if (
       typeof window !== 'undefined' &&
-      window.localStorage?.getItem('chverse_haptics_enabled_v1') === 'false'
+      window.localStorage?.getItem('chverse_haptics_enabled_v1') !== 'true'
     ) {
       return;
     }

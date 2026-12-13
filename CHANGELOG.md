@@ -1,3 +1,10 @@
+## [0.1.3-beta] - 2026-12-13
+### Fixed
+- **Release APK Startup Stability:** Menonaktifkan `android.enableR8.fullMode` dan `isShrinkResources` serta melengkapi aturan ProGuard untuk Capacitor, Cordova, `@JavascriptInterface`, `androidx.startup.Initializer`, dan `androidx.work.**` agar `chverse-drops-release.apk` tidak force close saat dibuka.
+
+### Changed
+- **Haptic Feedback Default Off:** Menonaktifkan getar sentuhan secara bawaan (`false`); pengguna tetap dapat mengaktifkannya kapan saja lewat sakelar **Tactile Haptic Feedback** di menu Pengaturan.
+
 # Changelog — CHVerse Drops
 
 All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini 4 Hydrogen API, Native Android 17 Jetpack Compose app (`com.chversedrops.fsw`), and GitHub Actions APK Release pipeline are documented here.

@@ -303,7 +303,7 @@ export default function App() {
     readJsonStorage<boolean>(PREFS_STORAGE_KEYS.silentOtaEnabled, true),
   );
   const [hapticsEnabled, setHapticsEnabled] = useState<boolean>(() =>
-    readJsonStorage<boolean>(PREFS_STORAGE_KEYS.hapticsEnabled, true),
+    readJsonStorage<boolean>(PREFS_STORAGE_KEYS.hapticsEnabled, false),
   );
   const [biometricLockEnabled, setBiometricLockEnabled] = useState<boolean>(() =>
     readJsonStorage<boolean>(PREFS_STORAGE_KEYS.biometricLockEnabled, true),

@@ -2,11 +2,16 @@
 
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
--keepattributes *Annotation*, InnerClasses
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod, Exceptions
 
 # Capacitor Bridge & Plugins
 -keep class com.getcapacitor.** { *; }
 -keep class com.capacitorjs.** { *; }
+-keep class org.apache.cordova.** { *; }
+-keep class * extends com.getcapacitor.Plugin { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 -keepclasseswithmembers class * {
     @com.getcapacitor.PluginMethod <methods>;
 }
@@ -26,9 +31,16 @@
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 -dontwarn kotlinx.coroutines.flow.**
 
-# WorkManager Background Sync Workers (R8 Full Mode safe)
+# AndroidX Startup & WorkManager
+-keep class * implements androidx.startup.Initializer { *; }
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
 -keep class * extends androidx.work.CoroutineWorker { *; }
 -keep class * extends androidx.work.Worker { *; }
+-dontwarn org.apache.cordova.**
+-dontwarn com.getcapacitor.**
 
 # Preserve entry points
 -keep class com.chversedrops.fsw.ChverseApp { *; }
