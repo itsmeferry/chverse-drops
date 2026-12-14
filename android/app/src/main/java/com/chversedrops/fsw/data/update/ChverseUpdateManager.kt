@@ -47,9 +47,9 @@ data class ApkUpdateInfo(
 )
 
 private val DEFAULT_CHANGELOG = listOf(
-    "Pengaturan baru bergaya Material 3 Expressive dengan App Updates terintegrasi dan judul submenu di Header.",
-    "Notification Bar real-time (Unread, Read, Archived), push notifikasi HP langsung, serta gestur swipe kanan/kiri.",
-    "Mesin scroll 144Hz tanpa scrollbar terlihat + drawer geser kanan-kiri dan sinkronisasi Android 17 Material You.",
+    "Integrasi data airdrop terbaru dari airdrops.io lengkap dengan sosial media, backer/investor, total fundraising, estimasi reward, dan syarat partisipasi.",
+    "Detail Lengkap Airdrop (AirdropDetailSheet) & sinkronisasi 1:1 instruksi langkah resmi ke checklist My Work.",
+    "Tombol Sync Airdrops.io langsung di Home + dukungan multi-tier backend ingestion (WP-JSON/RSS & Gemini Search Grounding).",
 )
 
 private fun formatNowLabel(): String =

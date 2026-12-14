@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -23,7 +23,7 @@ import {
 import { computeHunterTier, formatShortAddress, WalletType } from '../data/chverseData';
 import { triggerLightHaptic } from '../lib/capacitorBridge';
 import { useDeviceProfile } from '../lib/useDeviceProfile';
-import { CHVERSE_SEED_PRESETS, ThemeMode } from '../theme/materialYou';
+import { ThemeMode } from '../theme/materialYou';
 import { ProfileMascotAvatar } from './DynamicMascot';
 
 export type NavDestination =
@@ -53,8 +53,8 @@ interface AppShellProps {
   unreadReminders: number;
   themeMode: ThemeMode;
   onChangeThemeMode: (mode: ThemeMode) => void;
-  seedId: string;
-  onSelectSeed: (id: string, hex: string) => void;
+  seedId?: string;
+  onSelectSeed?: (id: string, hex: string) => void;
   drawerOpen: boolean;
   onSetDrawerOpen: (open: boolean) => void;
   onOpenDevConsole: () => void;
@@ -101,8 +101,6 @@ export const AppShell: React.FC<AppShellProps> = ({
   unreadReminders,
   themeMode,
   onChangeThemeMode,
-  seedId,
-  onSelectSeed,
   drawerOpen,
   onSetDrawerOpen,
   onOpenDevConsole,
@@ -114,11 +112,14 @@ export const AppShell: React.FC<AppShellProps> = ({
   const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const drawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const handleNavClick = (dest: NavDestination) => {
-    void triggerLightHaptic();
-    onNavigate(dest);
-    onSetDrawerOpen(false);
-  };
+  const handleNavClick = useCallback(
+    (dest: NavDestination) => {
+      void triggerLightHaptic();
+      onNavigate(dest);
+      onSetDrawerOpen(false);
+    },
+    [onNavigate, onSetDrawerOpen],
+  );
 
   // Physical Keyboard & Desktop Windowing Shortcuts (Alt+1..4, Alt+S, Alt+M, Escape)
   useEffect(() => {
@@ -151,7 +152,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [drawerOpen, handleNavClick, onSetDrawerOpen]);
 
   const handleShellTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (drawerOpen || notifBarOpen || blockDrawerSwipe || e.touches.length !== 1) {
@@ -259,7 +260,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     onSetDrawerOpen(true);
                   }}
                   aria-label="Buka menu navigasi"
-                  className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] transition-colors hover:bg-black/5 lg:hidden dark:hover:bg-white/10"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
@@ -281,46 +282,6 @@ export const AppShell: React.FC<AppShellProps> = ({
               </>
             )}
           </div>
-
-          {/* Desktop 4-Tab Nav Links */}
-          <nav className="hidden items-center gap-5 lg:flex" aria-label="Primary navigation">
-            {PRIMARY_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeDest === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleNavClick(tab.id)}
-                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors"
-                  style={{
-                    backgroundColor: isActive ? 'var(--md-sys-color-primary)' : 'transparent',
-                    color: isActive
-                      ? 'var(--md-sys-color-on-primary)'
-                      : 'var(--md-sys-color-on-surface-variant)',
-                  }}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{tab.label}</span>
-                  {tab.id === 'work' && unreadReminders > 0 && (
-                    <span
-                      className="rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums"
-                      style={{
-                        backgroundColor: isActive
-                          ? 'rgba(255,255,255,0.22)'
-                          : 'var(--md-sys-color-primary-container)',
-                        color: isActive
-                          ? 'var(--md-sys-color-on-primary)'
-                          : 'var(--md-sys-color-on-primary-container)',
-                      }}
-                    >
-                      {unreadReminders}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
 
           {/* Right: Wallet chip + Bell Notification Bar Trigger + Avatar */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -497,52 +458,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                 </div>
               </button>
 
-              {/* Primary 4 Destinations */}
-              <div className="mt-4">
+              {/* Secondary Hub Modules (Primary 4 tabs live in Bottom Capsule Bar) */}
+              <div className="mt-4 flex-1">
                 <div className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--md-sys-color-on-surface-variant)]">
-                  Main Modules
-                </div>
-                <div className="space-y-1">
-                  {PRIMARY_TABS.map((tab) => {
-                    const Icon = tab.icon;
-                    const active = activeDest === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => handleNavClick(tab.id)}
-                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-full px-3.5 text-sm font-semibold transition-colors"
-                        style={{
-                          backgroundColor: active
-                            ? 'var(--md-sys-color-primary)'
-                            : 'transparent',
-                          color: active
-                            ? 'var(--md-sys-color-on-primary)'
-                            : 'var(--md-sys-color-on-surface)',
-                        }}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon className="h-4 w-4" />
-                          <span>{tab.label}</span>
-                        </span>
-                        {tab.id === 'work' && unreadReminders > 0 && (
-                          <span className="font-mono text-xs font-bold tabular-nums">
-                            {unreadReminders}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* All 6 Secondary Views */}
-              <div
-                className="mt-4 border-t pt-3"
-                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-              >
-                <div className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--md-sys-color-on-surface-variant)]">
-                  Modules &amp; Preferences
+                  Menu &amp; Modul
                 </div>
                 <div className="space-y-1">
                   {SECONDARY_LINKS.map((item) => {
@@ -585,67 +504,43 @@ export const AppShell: React.FC<AppShellProps> = ({
                 </div>
               </div>
 
-              {/* Quick Material You Palette + Mode Switcher */}
+              {/* Compact Material 17 Theme Mode Switcher */}
               <div
-                className="mt-4 rounded-3xl border p-3.5"
+                className="mt-4 flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5"
                 style={{
                   backgroundColor: 'var(--md-sys-color-surface-container-low)',
                   borderColor: 'var(--md-sys-color-outline-variant)',
                 }}
               >
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="flex items-center gap-1.5">
-                    <Palette className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
-                    <span>Material You</span>
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {(['light', 'dark', 'amoled'] as ThemeMode[]).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => onChangeThemeMode(m)}
-                        className="cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold uppercase transition-colors"
-                        style={{
-                          backgroundColor:
-                            themeMode === m ? 'var(--md-sys-color-primary)' : 'transparent',
-                          color:
-                            themeMode === m
-                              ? 'var(--md-sys-color-on-primary)'
-                              : 'var(--md-sys-color-on-surface-variant)',
-                        }}
-                      >
-                        {m === 'light' ? (
-                          <Sun className="inline h-3 w-3" />
-                        ) : m === 'dark' ? (
-                          <Moon className="inline h-3 w-3" />
-                        ) : (
-                          'OLED'
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {CHVERSE_SEED_PRESETS.map((preset) => {
-                    const active = seedId === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => onSelectSeed(preset.id, preset.hex)}
-                        title={preset.name}
-                        aria-label={`Pilih tema ${preset.name}`}
-                        className={`h-6 w-6 cursor-pointer rounded-lg border-2 transition-transform ${
-                          active ? 'scale-110 ring-2 ring-[var(--md-sys-color-primary)] ring-offset-1' : ''
-                        }`}
-                        style={{
-                          backgroundColor: preset.hex,
-                          borderColor: '#ffffff',
-                        }}
-                      />
-                    );
-                  })}
+                <span className="flex items-center gap-1.5 text-xs font-bold">
+                  <Palette className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                  <span>Tema</span>
+                </span>
+                <div className="flex items-center gap-1">
+                  {(['light', 'dark', 'amoled'] as ThemeMode[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => onChangeThemeMode(m)}
+                      className="cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold uppercase transition-colors"
+                      style={{
+                        backgroundColor:
+                          themeMode === m ? 'var(--md-sys-color-primary)' : 'transparent',
+                        color:
+                          themeMode === m
+                            ? 'var(--md-sys-color-on-primary)'
+                            : 'var(--md-sys-color-on-surface-variant)',
+                      }}
+                    >
+                      {m === 'light' ? (
+                        <Sun className="inline h-3 w-3" />
+                      ) : m === 'dark' ? (
+                        <Moon className="inline h-3 w-3" />
+                      ) : (
+                        'OLED'
+                      )}
+                    </button>
+                  ))}
                 </div>
               </div>
 

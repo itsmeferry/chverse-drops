@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { NextFunction, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { getAddress, verifyMessage } from 'ethers';
 import {
@@ -489,8 +490,13 @@ async function startServer() {
         searchQuery
           ? d.name.toLowerCase().includes(searchQuery) ||
             d.chain.toLowerCase().includes(searchQuery) ||
+            d.category.toLowerCase().includes(searchQuery) ||
+            (d.tokenTicker ?? '').toLowerCase().includes(searchQuery) ||
+            (d.campaignType ?? '').toLowerCase().includes(searchQuery) ||
+            (d.rewardEstimate ?? '').toLowerCase().includes(searchQuery) ||
             d.shortTagline.toLowerCase().includes(searchQuery) ||
-            d.backers.some((b) => b.toLowerCase().includes(searchQuery))
+            d.backers.some((b) => b.toLowerCase().includes(searchQuery)) ||
+            (d.requirements ?? []).some((r) => r.toLowerCase().includes(searchQuery))
           : true,
       )
       .map(formatDropForPublic);
@@ -1119,10 +1125,18 @@ async function startServer() {
     }
   });
 
+  const httpServer = http.createServer(app);
+
   if (!isProduction) {
+    const enableHmr = process.env.ENABLE_HMR === 'true' && process.env.DISABLE_HMR !== 'true';
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: enableHmr ? { server: httpServer } : false,
+        ws: { server: httpServer },
+        watch: enableHmr ? {} : null,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1134,13 +1148,13 @@ async function startServer() {
     });
   }
 
-  // Schedule CHVAi Autonomous Background Discovery Worker every 10 minutes
+  // Schedule CHVAi Autonomous Background Discovery Worker every 5 minutes for realtime data
   const workerInterval = setInterval(() => {
     void runDiscoveryPipeline('auto');
-  }, 10 * 60 * 1000);
+  }, 5 * 60 * 1000);
   workerInterval.unref();
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`CHVerse Drops v${CURRENT_APP_VERSION} server listening on http://0.0.0.0:${PORT}`);
     setTimeout(() => {
       void runDiscoveryPipeline('auto');

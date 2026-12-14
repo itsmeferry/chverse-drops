@@ -222,7 +222,7 @@ export interface ReleaseUpdateInfo {
   source: 'github-releases' | 'local-baseline';
 }
 
-export const APP_VERSION = '0.1.6-beta';
+export const APP_VERSION = '0.1.7-beta';
 export const APP_OWNER = 'itsmeferry';
 export const APP_GITHUB_URL = 'https://github.com/itsmeferry/chverse-drops';
 export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
@@ -233,9 +233,9 @@ export const APP_DESCRIPTION_FULL =
   'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops V2 memadukan bahasa desain Material You adaptif (System, Light, Dark, AMOLED) dengan arsitektur Hybrid Capacitor Android serta orkestrasi 8 Agen AI CHVAi. Pembuatan dan backup wallet berjalan 100% non-custodial di sisi klien (PBKDF2 + AES-GCM), tanpa pernah mengirim seed phrase atau private key ke server.';
 
 export const DEFAULT_VERSION_CHANGELOG: string[] = [
-  'Integrasi langsung katalog airdrop terkurasi dari airdrops.io melalui multi-tier ingestion adapter (Express + Gemini Search Grounding + sinkronisasi on-device).',
-  'Tampilan Detail Lengkap setiap airdrop (AirdropDetailSheet): Tautan Resmi & Sosial Media lengkap, daftar Backer/Investor, Total Fundraising, Token Ticker, Estimasi Reward, Tingkat Kesulitan, dan Syarat Partisipasi.',
-  'Binding Task 1:1 sesuai instruksi resmi airdrops.io di Home & My Work lengkap dengan instruksi langkah terperinci serta tombol aksi langsung di tiap langkah.',
+  'Menu desktop & App Drawer lebih bersih tanpa duplikasi, lengkap dengan pengalih tema 1-baris serta ikon merek asli (X, Discord, Telegram, GitHub, Medium).',
+  'Halaman Home ringkas bergaya Material 3 Expressive dengan Info Pills tonal, sort pills (Top/Terbaru/Easy), hitung kategori, serta perbaikan virtualizer scrollMargin.',
+  'Pencarian & data live real-time: tombol Cari Live via 8-Agent CHVAi, auto-polling 3 menit, worker 5 menit, dan ingest langsung feed WP-JSON/RSS airdrops.io.',
 ];
 
 interface ParsedChverseVersion {

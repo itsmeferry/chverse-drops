@@ -4,6 +4,22 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.1.7-beta] (Build `15`) — 2026-12-14
+
+### Added & Changed
+- **Menu & Navigation Cleanup (`src/components/AppShell.tsx`)**:
+  - Removed duplicate 4-tab desktop Top App Bar `<nav>` and mobile drawer `Main Modules` section (desktop relies on the persistent Left Navigation Rail; mobile uses the Floating Capsule Bottom Navbar), hid desktop hamburger unless on a submenu, compacted the drawer Theme Mode switcher (`Light` / `Dark` / `OLED`) into one row, and stabilized `keydown` shortcut listener dependencies via `useCallback`.
+- **Decluttered Home Discovery & Material 3 Expressive Info Pills (`src/components/HomeView.tsx`, `src/index.css`)**:
+  - Replaced the oversized Top Pick hero and tall Bento cards with a slim 2-column quick-jump strip (`CHVAi Radar` & `My Work`), pulsing `Live` sync status indicator, `Sync Realtime` action button, top search bar with clear & `Cari Live` button, category count badges, and sort pills (`Top`, `Terbaru`, `Easy`).
+  - Replaced plain key-value text rows on drop cards with Material 3 Expressive tonal Info Pills (`.chverse-info-pill*`), inline `Top Pick` highlight badge, `.chverse-card-auto` `contain: layout style paint` optimization, and reactive `ResizeObserver` `scrollMargin` synchronization for `@tanstack/react-virtual`.
+- **Authentic Social Media Brand Icons (`src/components/SocialIcons.tsx`, `HomeView.tsx`, `AirdropDetailSheet.tsx`, `SecondaryViews.tsx`)**:
+  - Created custom vector brand components (`XBrandIcon`, `DiscordBrandIcon`, `TelegramBrandIcon`, `GitHubBrandIcon`, `MediumBrandIcon`, and `SocialIconByKey`) and wired them cleanly across discovery cards (`.chverse-social-chip`), `AirdropDetailSheet`, and Community official channels.
+- **Realtime Sync & Live Airdrop Search (`server/airdropsIoAdapter.ts`, `server/chvaiEngine.ts`, `server.ts`, `src/App.tsx`)**:
+  - Upgraded `tryDirectAirdropsIoFeed()` to parse sanitized WP-JSON (`wp/v2/posts`) and RSS `<item>` feeds from `https://airdrops.io/` under strict `ALLOWED_AIRDROPS_IO_HOSTS` validation, triggering Gemini Search Grounding fallback when no new items are parsed.
+  - Enabled 5-minute autonomous server discovery scheduling (`3`-minute live-network cooldown), expanded `/api/drops?q=` search matching (`category`, `tokenTicker`, `campaignType`, `rewardEstimate`, `requirements`), added 3-minute visible-tab + `focus`/`online` client polling, and wired `handleLiveSearchAirdrop` to the Home `Cari Live` CTA.
+
+---
+
 ## [0.1.6-beta] (Build `14`) — 2026-12-14
 
 ### Added & Changed

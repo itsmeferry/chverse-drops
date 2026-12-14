@@ -672,9 +672,14 @@ export async function runDiscoveryPipeline(mode: 'auto' | 'manual' = 'manual') {
       liveMode: string;
       sourceUrl: string;
     } | null = null;
+    const lastRunMs = db.workerState?.lastRunAtUtc
+      ? new Date(db.workerState.lastRunAtUtc).getTime()
+      : 0;
+    const allowLive =
+      mode === 'manual' || !lastRunMs || Date.now() - lastRunMs >= 3 * 60 * 1000;
     if (hasAirdropsIo) {
       syncSummary = await syncAirdropsIoIntoDb(db, {
-        allowLiveNetwork: mode === 'manual',
+        allowLiveNetwork: allowLive,
       });
     }
 

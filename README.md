@@ -4,7 +4,7 @@
 Wallet-Gated Non-Custodial Research · 8-Agent CHVAi 2-Stage Pipeline · Material You Dynamic Color · Hybrid Capacitor Android 17 (`com.chversedrops.fsw`)
 
 [![Source Code License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.1.6--beta%20(code%2014)-0284C7.svg)](package.json)
+[![Version](https://img.shields.io/badge/Version-0.1.7--beta%20(code%2015)-0284C7.svg)](package.json)
 [![Android Target](https://img.shields.io/badge/Android-17%20(API%2037.2)-10B981.svg)](android/app/build.gradle.kts)
 [![Capacitor](https://img.shields.io/badge/Hybrid-Capacitor%208-119EFF.svg)](capacitor.config.ts)
 [![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive-6366F1.svg)](src/theme/materialYou.ts)
@@ -33,7 +33,7 @@ Wallet-Gated Non-Custodial Research · 8-Agent CHVAi 2-Stage Pipeline · Materia
 
 - **Onboarding Carousel & Wallet Auth Gate (`OnboardingFlow.tsx` → `WalletAuthGate.tsx`)**: Auto + manual onboarding carousel showcasing the CHVerse mascot and 8 orbiting agents, followed by **Create New Wallet** (100% client-side 12-word BIP-39 + 6-digit PIN `PBKDF2`/`AES-GCM-256` with **Create & Backup Phrase** or **Backup Nanti → Home**), **Import Wallet** (12/24 words), **Connect External Wallet** (EIP-1193 + deep-links with SIWE + resilient on-device EIP-191 fallback), **Dev Login** (with standalone on-device fallback), and live **API Online / On-Device** status.
 - **Automatic Multi-Device Adaptive UI (`useDeviceProfile.ts`)**: Continuously detects platform (`android-apk`, `mobile-web`, `desktop-web`), orientation, `visualViewport` soft-keyboard height, compact phones (`<360px`), foldables, tablets, and desktops to tune grid columns, card density, gauge dimensions, and recovery-phrase layouts automatically.
-- **Bento Home Discovery & `airdrops.io` Detail Sheet (`HomeView.tsx`, `AirdropDetailSheet.tsx`)**: Highlights the top opportunity pick, one-tap **Sync Airdrops.io**, category filters, `PASSED` curated airdrops protected by `CHV-Guard`, clickable social/link strips, full **Backers**, **Fundraising**, **Token Ticker**, **Reward Estimate**, **Requirements**, and numbered **Step-by-Step Guide** modal (`AirdropDetailSheet`) with **1:1 task-to-instruction mapping** into **My Work**.
+- **Decluttered Home Discovery, M3 Info Pills & Live Search (`HomeView.tsx`, `SocialIcons.tsx`, `AirdropDetailSheet.tsx`)**: Compact header with live sync pulse (`Sync Realtime`), slim `CHVAi Radar` / `My Work` quick-jump strip, category counters, sort pills (`Top`, `Terbaru`, `Easy`), tonal Material 3 Info Pills, authentic brand social chips (`X`, `Discord`, `Telegram`, `GitHub`, `Medium`), direct `airdrops.io` WP-JSON/RSS ingestion + Gemini grounding fallback, on-demand **`Cari Live`** 8-agent audit search, 3-minute visible-tab polling, and full **`AirdropDetailSheet`** with **1:1 task-to-instruction mapping** into **My Work**.
 - **CHVAi 8-Agent Radar & Manual Audit (`ChvAiView.tsx`)**: Semi-circular SVG radar gauge, live `Active Sources` & `Tasks Tracked` metrics, plus real-time 8-agent auditing returning `LAYAK DIKERJAKAN`, `PANTAU DULU`, or `TIDAK LAYAK / BERBAHAYA` verdicts and one-tap **Save to My Work**.
 - **My Work & Proactive Reminders (`MyWorkView.tsx`)**: Top search bar, status filters, horizontal project headers, checklists, TX/notes tracking, and `CHV-Track` proactive reminders (`/api/work*`, `/api/reminders*`, with automatic standalone on-device persistence).
 - **Ecosystem Hub, Minimalist Settings & Real-Time Notification Bar (`HubView.tsx`, `SecondaryViews.tsx`, `NotificationsPanel.tsx`)**: Deferred wallet backup reveal, **Profile**, **Rewards**, **Notifications** (live Top-Bar Notification Bar + `Unread | Read | Archived` tabs, `Today | Yesterday` groups, swipe-right delete, swipe-left archive, and real-time Android/Web phone push alerts), **Community** (Alpha Feed, Leaderboard, Diskusi, 22 Exchange & 8 Web3 Partners), **Settings** (grouped **General / Security & Privacy / Workspace & Data** cards, 3-phone `System | Light | Dark` picker + `AMOLED Pure Black (#000)`, Android 12–17 Wallpaper **Material You Dynamic Color**, 11 **CHVerse Seed Palettes**, integrated **App Updates** with strict `-debug.apk` exclusion & direct `FileProvider` install, & Web App PWA Install), concise **About**, and PIN-protected **Dev Console** (`DevConsoleModal.tsx`).
@@ -84,12 +84,12 @@ CHVerse Drops enforces a structured 4-stage versioning standard across `package.
 | Phase | `versionName` Range | Increment | Purpose |
 | :--- | :--- | :--- | :--- |
 | **Alpha** | `0.0.1-alpha` – `0.0.9-alpha` | `+0.0.1` | Internal developer testing; features incomplete. |
-| **Beta** | `0.1.0-beta` – `0.9.0-beta` *(hotfix: `0.1.6-beta`)* | `+0.1.0` *(+`0.0.1` hotfix)* | Feature-complete public/limited testing (current: **`0.1.6-beta`**, `versionCode = 14`). |
+| **Beta** | `0.1.0-beta` – `0.9.0-beta` *(hotfix: `0.1.7-beta`)* | `+0.1.0` *(+`0.0.1` hotfix)* | Feature-complete public/limited testing (current: **`0.1.7-beta`**, `versionCode = 15`). |
 | **RC** | `1.0.1-rc` – `1.0.9-rc` | `+0.0.1` | Feature freeze; critical bug fixes only before stable release. |
 | **Stable** | `1.1.0` *(post-release: `1.1.1`, `1.2.0`, `2.0.1-rc` → `2.1.0`)* | `+0.0.1` / `+0.1.0` | Production release. |
 
-- **`versionCode`**: Strictly increments **`+1`** on every APK build (`13` → **`14`**).
-- **Git Tags**: Strictly `v`-prefixed (`v0.1.6-beta`, `v1.0.1-rc`, `v1.1.0`).
+- **`versionCode`**: Strictly increments **`+1`** on every APK build (`14` → **`15`**).
+- **Git Tags**: Strictly `v`-prefixed (`v0.1.7-beta`, `v1.0.1-rc`, `v1.1.0`).
 - **Full Documentation**: [`docs/architecture/APP_VERSION_RULE.md`](docs/architecture/APP_VERSION_RULE.md) & [`docs/architecture/CHVERSE_DROPS_V2_BLUEPRINT.md`](docs/architecture/CHVERSE_DROPS_V2_BLUEPRINT.md).
 
 ---

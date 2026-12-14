@@ -65,6 +65,17 @@
   }
 }
 
+@keyframes chverse-live-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
 .chverse-mascot-float {
   animation: chverse-mascot-float 3.4s ease-in-out infinite;
   will-change: transform;
@@ -84,6 +95,11 @@
 .chverse-agent-float-b {
   animation: chverse-agent-float-b 4.8s ease-in-out infinite;
   will-change: transform;
+}
+
+.chverse-live-dot {
+  animation: chverse-live-pulse 2s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 *, *::before, *::after {
@@ -138,6 +154,7 @@
 .chverse-card-auto {
   content-visibility: auto;
   contain-intrinsic-size: 280px;
+  contain: layout style paint;
   transform: translateZ(0);
   backface-visibility: hidden;
 }
@@ -146,6 +163,68 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   transform: translate3d(0, 0, 0);
+}
+
+/* Material 3 Expressive Tonal Info Pills (Zero-Lag Flat UI) */
+.chverse-info-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 26px;
+  padding: 0.2rem 0.625rem;
+  border-radius: 9999px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background-color: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.chverse-info-pill-primary {
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+}
+
+.chverse-info-pill-secondary {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: color-mix(in srgb, var(--md-sys-color-secondary) 24%, transparent);
+}
+
+.chverse-info-pill-tertiary {
+  background-color: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  border-color: color-mix(in srgb, var(--md-sys-color-tertiary) 24%, transparent);
+}
+
+.chverse-social-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background-color: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chverse-social-chip:hover {
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+  transform: translateY(-1px);
+}
+
+.chverse-social-chip:active {
+  transform: scale(0.94);
 }
 
 @layer base {

@@ -3,20 +3,16 @@ import {
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
-  Code2,
   ExternalLink,
-  Globe,
   ListChecks,
-  MessageCircle,
-  Send,
   ShieldCheck,
   Sparkles,
-  Users,
   X,
 } from 'lucide-react';
 import { AirdropDrop, formatUtcTimestamp } from '../data/chverseData';
 import { triggerLightHaptic } from '../lib/capacitorBridge';
 import { ProjectAvatar } from './ProjectAvatar';
+import { SocialIconByKey } from './SocialIcons';
 
 interface AirdropDetailSheetProps {
   drop: AirdropDrop | null;
@@ -52,38 +48,32 @@ export const AirdropDetailSheet: React.FC<AirdropDetailSheetProps> = ({
     key: string;
     label: string;
     url: string;
-    Icon: React.FC<{ className?: string }>;
   }> = [
     {
       key: 'website',
       label: 'Portal Resmi',
       url: drop.socials.website || drop.websiteUrl,
-      Icon: Globe,
     },
     ...(drop.docsUrl && drop.docsUrl !== drop.websiteUrl
-      ? [{ key: 'docs', label: 'Dokumentasi', url: drop.docsUrl, Icon: BookOpen }]
+      ? [{ key: 'docs', label: 'Dokumentasi', url: drop.docsUrl }]
       : []),
     ...(drop.socials.twitter
-      ? [{ key: 'twitter', label: 'X / Twitter', url: drop.socials.twitter, Icon: Users }]
+      ? [{ key: 'twitter', label: 'X / Twitter', url: drop.socials.twitter }]
       : []),
     ...(drop.socials.discord
-      ? [{ key: 'discord', label: 'Discord', url: drop.socials.discord, Icon: MessageCircle }]
+      ? [{ key: 'discord', label: 'Discord', url: drop.socials.discord }]
       : []),
     ...(drop.socials.telegram
-      ? [{ key: 'telegram', label: 'Telegram', url: drop.socials.telegram, Icon: Send }]
+      ? [{ key: 'telegram', label: 'Telegram', url: drop.socials.telegram }]
       : []),
     ...(drop.socials.github
-      ? [{ key: 'github', label: 'GitHub', url: drop.socials.github, Icon: Code2 }]
+      ? [{ key: 'github', label: 'GitHub', url: drop.socials.github }]
+      : []),
+    ...(drop.socials.medium
+      ? [{ key: 'medium', label: 'Medium', url: drop.socials.medium }]
       : []),
     ...(drop.sourceListingUrl
-      ? [
-          {
-            key: 'airdrops-io',
-            label: 'Airdrops.io Guide',
-            url: drop.sourceListingUrl,
-            Icon: ExternalLink,
-          },
-        ]
+      ? [{ key: 'airdrops-io', label: 'Airdrops.io', url: drop.sourceListingUrl }]
       : []),
   ];
 
@@ -214,7 +204,7 @@ export const AirdropDetailSheet: React.FC<AirdropDetailSheetProps> = ({
               Tautan Resmi &amp; Sosial Media
             </h3>
             <div className="mt-2 flex flex-wrap gap-2">
-              {socialLinks.map(({ key, label, url, Icon }) => (
+              {socialLinks.map(({ key, label, url }) => (
                 <button
                   key={key}
                   type="button"
@@ -225,7 +215,7 @@ export const AirdropDetailSheet: React.FC<AirdropDetailSheetProps> = ({
                     borderColor: 'var(--md-sys-color-outline-variant)',
                   }}
                 >
-                  <Icon className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                  <SocialIconByKey platform={key} className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
                   <span>{label}</span>
                   <ArrowUpRight className="h-3 w-3 opacity-60" />
                 </button>

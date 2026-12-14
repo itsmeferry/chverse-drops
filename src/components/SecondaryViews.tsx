@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  AtSign,
   Award,
   Bell,
   BellRing,
@@ -9,23 +8,18 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  Compass,
   Copy,
   Download,
   ExternalLink,
   Fingerprint,
   Flame,
-  Globe,
   Info,
-  Link2,
   Loader2,
-  MessageCircle,
   MessageSquarePlus,
   Palette,
   PictureInPicture2,
   RefreshCw,
   RotateCcw,
-  Send,
   Server,
   Shield,
   ShieldCheck,
@@ -84,17 +78,12 @@ import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/material
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
 import { DynamicMascot, ProfileMascotAvatar } from './DynamicMascot';
 import { NotificationsPanel } from './NotificationsPanel';
+import { SocialIconByKey } from './SocialIcons';
 
 export type SettingsSubPage = 'main' | 'appearance' | 'updates' | 'server';
 
 function SocialPlatformIcon({ platform, className = 'h-4 w-4' }: { platform: string; className?: string }) {
-  const p = platform.toLowerCase();
-  if (p.includes('telegram')) return <Send className={className} />;
-  if (p === 'x' || p.includes('twitter')) return <AtSign className={className} />;
-  if (p.includes('discord')) return <MessageCircle className={className} />;
-  if (p.includes('github')) return <Compass className={className} />;
-  if (p.includes('portfolio')) return <Globe className={className} />;
-  return <Link2 className={className} />;
+  return <SocialIconByKey platform={platform} className={className} />;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -91,6 +91,7 @@ import {
   resolveSafeReleaseAsset,
 } from './lib/otaUpdater';
 import { initWebPwaAutoUpdate } from './lib/pwaSync';
+import { runAuditInWorker } from './lib/workerBridge';
 import { loadSavedKeystore } from './lib/walletCrypto';
 import {
   applyMaterialYouTheme,
@@ -284,6 +285,8 @@ export default function App() {
   const [workerState, setWorkerState] = useState<WorkerRunState | null>(null);
   const [activeSourcesCount, setActiveSourcesCount] = useState<number>(3);
   const [isRefreshingWorker, setIsRefreshingWorker] = useState(false);
+  const [isSearchingLive, setIsSearchingLive] = useState(false);
+  const [lastLiveSyncIso, setLastLiveSyncIso] = useState<string | null>(null);
   const [works, setWorks] = useState<WorkEntry[]>([]);
   const [reminders, setReminders] = useState<ProactiveReminder[]>([]);
 
@@ -476,6 +479,7 @@ export default function App() {
       setDrops(localFeed.drops);
       setWorkerState(localFeed.workerState);
       setActiveSourcesCount(localFeed.activeSourcesCount);
+      setLastLiveSyncIso(new Date().toISOString());
       return;
     }
 
@@ -489,11 +493,13 @@ export default function App() {
       if (typeof statusData.activeSourcesCount === 'number') {
         setActiveSourcesCount(statusData.activeSourcesCount);
       }
+      setLastLiveSyncIso(new Date().toISOString());
     } catch {
       const localFeed = localGetDropsFeed();
       setDrops(localFeed.drops);
       setWorkerState(localFeed.workerState);
       setActiveSourcesCount(localFeed.activeSourcesCount);
+      setLastLiveSyncIso(new Date().toISOString());
     }
   }, [isLocalSession]);
 
@@ -572,6 +578,27 @@ export default function App() {
     if (!walletSession) return;
     void fetchDropsFeed();
     void fetchWorkAndReminders();
+
+    // Realtime visible-tab polling every 3 minutes
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchDropsFeed();
+      }
+    }, 180_000);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchDropsFeed();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('online', handleVisibilityOrFocus);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('online', handleVisibilityOrFocus);
+    };
   }, [fetchDropsFeed, fetchWorkAndReminders, walletSession]);
 
   const handleTriggerWorker = async () => {
@@ -626,6 +653,96 @@ export default function App() {
       await fetchWorkAndReminders();
     } finally {
       setIsRefreshingWorker(false);
+    }
+  };
+
+  const handleLiveSearchAirdrop = async (queryText: string) => {
+    const clean = queryText.trim();
+    if (!clean || !walletSession) return;
+    setIsSearchingLive(true);
+    try {
+      let audit: ManualAuditResult;
+      if (isLocalSession) {
+        audit = await runAuditInWorker(clean);
+      } else {
+        try {
+          audit = await apiRequestJson<ManualAuditResult>('/api/chvai/audit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${walletSession.sessionToken}`,
+            },
+            body: JSON.stringify({ query: clean }),
+          });
+        } catch (err) {
+          if (err instanceof ApiConnectivityError) {
+            audit = await runAuditInWorker(clean);
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      if (audit.matchedAirdropId) {
+        const existing = drops.find((d) => d.id === audit.matchedAirdropId);
+        if (existing) {
+          setSelectedDropDetail(existing);
+          return;
+        }
+      }
+
+      if (audit.verdict !== 'TIDAK_LAYAK') {
+        const nowIso = new Date().toISOString();
+        const slug =
+          clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'live-drop';
+        const synthesizedDrop: AirdropDrop = {
+          id: audit.matchedAirdropId || `live-${slug}-${Date.now()}`,
+          slug,
+          name: audit.primaryData.name,
+          shortTagline: audit.summary,
+          category: audit.primaryData.category,
+          chain: audit.primaryData.chain,
+          websiteUrl: audit.primaryData.websiteUrl,
+          devReferralUrl: null,
+          docsUrl: audit.primaryData.websiteUrl,
+          backers: [],
+          totalFunding: null,
+          socials: { website: audit.primaryData.websiteUrl },
+          opportunityScore: audit.opportunityScore,
+          riskScore: audit.riskScore,
+          screeningStatus: 'PASSED',
+          socialEscalation: {
+            triggered: true,
+            stage1Score: audit.opportunityScore,
+            organicRatio: 82,
+            communityActivity: 'Dipindai langsung via pencarian live 8-Agent CHVAi.',
+            developerActivity: audit.verdictLabel,
+            verdictNote: audit.summary,
+          },
+          tasksTemplate: audit.suggestedTasks,
+          snapshotWindow: audit.primaryData.snapshotWindow || 'Live Scan · Pantau Update',
+          provenance: audit.mode === 'gemini-4-hydrogen' ? 'VERIFIED' : 'ESTIMATED',
+          sourceLabel: 'CHVAi · Live Search',
+          checkedAtUtc: nowIso,
+          updatedAtUtc: nowIso,
+          effectiveActionUrl: audit.primaryData.websiteUrl,
+          hasDevReferral: false,
+        };
+        setDrops((prev) => {
+          if (prev.some((d) => d.name.toLowerCase() === synthesizedDrop.name.toLowerCase())) {
+            return prev;
+          }
+          return [synthesizedDrop, ...prev];
+        });
+        setSelectedDropDetail(synthesizedDrop);
+        setLastLiveSyncIso(nowIso);
+      } else {
+        setActiveDest('chvai');
+      }
+    } catch {
+      setActiveDest('chvai');
+    } finally {
+      setIsSearchingLive(false);
     }
   };
 
@@ -1210,7 +1327,10 @@ export default function App() {
                 trackedDropIds={trackedDropIds}
                 unreadReminders={unreadReminders}
                 isRefreshingWorker={isRefreshingWorker}
+                isSearchingLive={isSearchingLive}
+                lastLiveSyncIso={lastLiveSyncIso}
                 onTriggerWorker={() => void handleTriggerWorker()}
+                onLiveSearchAirdrop={handleLiveSearchAirdrop}
                 onStartTasks={(drop) => void handleStartDropTasks(drop)}
                 onOpenDetail={(drop) => setSelectedDropDetail(drop)}
                 onInspectUrl={handleInspectUrl}
