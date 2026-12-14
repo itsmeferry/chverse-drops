@@ -18,13 +18,18 @@ class ChverseBackgroundWorker(
     override suspend fun doWork(): Result {
         return runCatching {
             val info = ChverseUpdateManager.checkLatestRelease()
-            if (info.updateAvailable && !info.apkDownloadUrl.isNullOrBlank()) {
-                val fileName = info.apkFileName ?: "chverse-drops-v${info.latestVersion}-release.apk"
+            val candidateUrl = info.apkDownloadUrl
+            val fileName = info.apkFileName ?: "chverse-drops-v${info.latestVersion}-release.apk"
+            if (info.updateAvailable &&
+                !candidateUrl.isNullOrBlank() &&
+                !candidateUrl.lowercase().contains("debug") &&
+                !fileName.lowercase().contains("debug")
+            ) {
                 val cached = ChverseUpdateManager.findCachedApkFile(applicationContext, fileName)
                 if (cached == null) {
                     ChverseUpdateManager.downloadApkFile(
                         context = applicationContext,
-                        downloadUrl = info.apkDownloadUrl,
+                        downloadUrl = candidateUrl,
                         fileName = fileName,
                         onProgress = { _, _, _ -> },
                     )

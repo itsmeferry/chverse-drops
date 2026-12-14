@@ -22,8 +22,13 @@ import {
   WorkerRunState,
   WorkEntry,
 } from '../data/chverseData';
-import { ApiConnectivityError, apiRequestJson } from '../lib/apiConfig';
+import {
+  formatSafeUiError,
+  isConnectivityFailure,
+  apiRequestJson,
+} from '../lib/apiConfig';
 import { handoffContinueUrl } from '../lib/otaUpdater';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 import { runAuditInWorker } from '../lib/workerBridge';
 import { DynamicMascot } from './DynamicMascot';
 
@@ -49,7 +54,8 @@ const SemiCircularGauge: React.FC<{
   riskScore: number;
   label: string;
   subtitle: string;
-}> = ({ score, riskScore, label, subtitle }) => {
+  compact?: boolean;
+}> = ({ score, riskScore, label, subtitle, compact = false }) => {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   // Semi-circle path arc length for r=74 is pi * 74 = 232.48
   const arcLen = Math.PI * 74;
@@ -57,7 +63,7 @@ const SemiCircularGauge: React.FC<{
 
   return (
     <div className="flex flex-col items-center justify-center py-2 text-center">
-      <div className="relative flex w-full max-w-[260px] flex-col items-center">
+      <div className={`relative flex w-full flex-col items-center ${compact ? 'max-w-[208px]' : 'max-w-[260px]'}`}>
         <svg viewBox="0 0 180 104" className="w-full overflow-visible" aria-hidden="true">
           <defs>
             <linearGradient id="chvai-gauge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -112,6 +118,7 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
   onAddAuditDropToWork,
   onInspectUrl,
 }) => {
+  const device = useDeviceProfile();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [addingToWork, setAddingToWork] = useState(false);
@@ -167,13 +174,11 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
       });
       setResult(data);
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         const workerResult = await runAuditInWorker(target);
         setResult(workerResult);
       } else {
-        setErrorMsg(
-          err instanceof Error ? err.message : 'Gagal memproses audit CHVAi.',
-        );
+        setErrorMsg(formatSafeUiError(err, 'Gagal memproses audit CHVAi.'));
       }
     } finally {
       setLoading(false);
@@ -242,6 +247,7 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
             riskScore={result ? result.riskScore : ecosystemRadar.avgRisk}
             label={result ? result.primaryData.name : 'Radar Index'}
             subtitle={result ? result.verdictLabel : `${workerState?.passedCount ?? drops.length} Proyek PASSED`}
+            compact={device.densityMode === 'compact'}
           />
         </div>
 
@@ -380,7 +386,15 @@ export const ChvAiView: React.FC<ChvAiViewProps> = ({
             <Bot className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
             <h2 className="font-display text-base font-bold">8 Agen Spesialis CHVAi</h2>
           </div>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div
+            className={`mt-3 grid gap-3 ${
+              device.gridColumns >= 3
+                ? 'grid-cols-3'
+                : device.gridColumns === 2
+                  ? 'grid-cols-2'
+                  : 'grid-cols-1'
+            }`}
+          >
             {CHV_AGENTS.map((agent) => (
               <div
                 key={agent.id}

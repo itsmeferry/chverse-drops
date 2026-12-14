@@ -213,6 +213,7 @@ object ChverseUpdateManager {
     }
 
     fun findCachedApkFile(context: Context, fileName: String): File? {
+        if (fileName.lowercase(Locale.ROOT).contains("debug")) return null
         val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             .ifBlank { "chverse-drops-release.apk" }
         val file = File(File(context.cacheDir, "updates"), safeFileName)
@@ -279,8 +280,9 @@ object ChverseUpdateManager {
                             if (!downloadUrl.startsWith("https://")) continue
 
                             val lowerName = name.lowercase(Locale.ROOT)
-                            // OTA Updater strictly excludes debug APKs and selects signed release builds only.
-                            if (!lowerName.endsWith(".apk") || lowerName.contains("debug")) continue
+                            val lowerUrl = downloadUrl.lowercase(Locale.ROOT)
+                            // OTA Updater strictly excludes debug APKs (by name or URL) and selects signed release builds only.
+                            if (!lowerName.endsWith(".apk") || lowerName.contains("debug") || lowerUrl.contains("debug")) continue
 
                             val isVersionedRelease = lowerName.contains(parsed.normalized.lowercase(Locale.ROOT)) &&
                                 lowerName.endsWith("-release.apk")
@@ -391,7 +393,9 @@ object ChverseUpdateManager {
             if (!downloadUrl.startsWith("https://")) {
                 error("URL unduhan APK non-HTTPS diblokir oleh kebijakan keamanan.")
             }
-            if (fileName.lowercase(Locale.ROOT).contains("debug")) {
+            if (fileName.lowercase(Locale.ROOT).contains("debug") ||
+                downloadUrl.lowercase(Locale.ROOT).contains("debug")
+            ) {
                 error("Paket debug tidak diizinkan oleh OTA Updater. Pilih Release APK resmi.")
             }
 
@@ -454,6 +458,15 @@ object ChverseUpdateManager {
                     error("File yang diunduh bukan paket APK Android yang valid.")
                 }
 
+                val archiveInfo = runCatching {
+                    @Suppress("DEPRECATION")
+                    context.packageManager.getPackageArchiveInfo(tempFile.absolutePath, 0)
+                }.getOrNull()
+                if (archiveInfo != null && archiveInfo.packageName.endsWith(".debug")) {
+                    tempFile.delete()
+                    error("APK yang diunduh adalah build debug (${archiveInfo.packageName}) dan diblokir oleh OTA Updater.")
+                }
+
                 if (!tempFile.renameTo(targetFile)) {
                     tempFile.copyTo(targetFile, overwrite = true)
                     tempFile.delete()
@@ -499,8 +512,21 @@ object ChverseUpdateManager {
             "${context.packageName}.fileprovider",
             apkFile,
         )
-        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(apkUri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (viewIntent.resolveActivity(context.packageManager) != null) {
+            context.startActivity(viewIntent)
+            return true
+        }
+
+        @Suppress("DEPRECATION")
+        val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+            data = apkUri
+            putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

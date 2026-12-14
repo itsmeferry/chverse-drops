@@ -86,7 +86,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     });
   }, [passedDrops, selectedCategory, searchText]);
 
-  const columnCount = device.viewportWidth >= 768 ? 2 : 1;
+  const columnCount = device.gridColumns >= 2 ? 2 : 1;
   const rowCount = Math.ceil(filteredDrops.length / columnCount);
 
   const rowVirtualizer = useWindowVirtualizer({
@@ -402,8 +402,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   key={virtualRow.key}
                   data-index={virtualRow.index}
                   ref={rowVirtualizer.measureElement}
-                  className="absolute left-0 top-0 grid w-full grid-cols-1 gap-4 pb-4 md:grid-cols-2"
+                  className="absolute left-0 top-0 grid w-full gap-4 pb-4"
                   style={{
+                    gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
                     transform: `translate3d(0, ${
                       virtualRow.start - rowVirtualizer.options.scrollMargin
                     }px, 0)`,

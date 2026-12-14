@@ -16,7 +16,12 @@ import {
   CustomSourceRecord,
   CustomSourceType,
 } from '../data/chverseData';
-import { ApiConnectivityError, apiRequestJson } from '../lib/apiConfig';
+import {
+  ApiConnectivityError,
+  apiRequestJson,
+  formatSafeUiError,
+  isConnectivityFailure,
+} from '../lib/apiConfig';
 import {
   localAdminAddSource,
   localAdminClaimOrLogin,
@@ -93,7 +98,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
       setRefDrafts(drafts);
       setSources(sd.sources ?? []);
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         const localData = localAdminGetDropsAndSources();
         setDrops(localData.drops);
         const drafts: Record<string, string> = {};
@@ -149,7 +154,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
       setPinInput('');
       await loadAdminData(data.adminToken);
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         try {
           const localRes = await localAdminClaimOrLogin(pinInput.trim(), needsSetup);
           setAdminToken(localRes.adminToken);
@@ -159,13 +164,11 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
           await loadAdminData(localRes.adminToken);
           return;
         } catch (localErr) {
-          setAuthError(
-            localErr instanceof Error ? localErr.message : 'Otentikasi developer lokal gagal.',
-          );
+          setAuthError(formatSafeUiError(localErr, 'Otentikasi developer lokal gagal.'));
           return;
         }
       }
-      setAuthError(err instanceof Error ? err.message : 'Otentikasi developer gagal.');
+      setAuthError(formatSafeUiError(err, 'Otentikasi developer gagal.'));
     } finally {
       setAuthLoading(false);
     }
@@ -203,7 +206,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
       await loadAdminData(adminToken);
       await onDataMutated();
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         localAdminSetReferral(dropId, nextUrl);
         setSavedDropId(dropId);
         setTimeout(() => setSavedDropId(null), 1800);
@@ -211,7 +214,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
         await onDataMutated();
         return;
       }
-      setConsoleMsg(err instanceof Error ? err.message : 'Gagal menyimpan referral URL.');
+      setConsoleMsg(formatSafeUiError(err, 'Gagal menyimpan referral URL.'));
     }
   };
 
@@ -227,7 +230,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
         setNewSourceUrl('');
         await loadAdminData(adminToken);
       } catch (err) {
-        setConsoleMsg(err instanceof Error ? err.message : 'Gagal menambah custom source.');
+        setConsoleMsg(formatSafeUiError(err, 'Gagal menambah custom source.'));
       }
       return;
     }
@@ -249,7 +252,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
       setNewSourceUrl('');
       await loadAdminData(adminToken);
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         try {
           localAdminAddSource(newSourceLabel, newSourceUrl, newSourceType);
           setNewSourceLabel('');
@@ -257,11 +260,11 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
           await loadAdminData(adminToken);
           return;
         } catch (localErr) {
-          setConsoleMsg(localErr instanceof Error ? localErr.message : 'Gagal menambah custom source.');
+          setConsoleMsg(formatSafeUiError(localErr, 'Gagal menambah custom source.'));
           return;
         }
       }
-      setConsoleMsg(err instanceof Error ? err.message : 'Gagal menambah custom source.');
+      setConsoleMsg(formatSafeUiError(err, 'Gagal menambah custom source.'));
     }
   };
 
@@ -282,7 +285,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
         body: JSON.stringify({ isActive: !src.isActive }),
       });
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         localAdminToggleSource(src.id);
       }
     }
@@ -302,7 +305,7 @@ export const DevConsoleModal: React.FC<DevConsoleModalProps> = ({
         headers: { Authorization: `Bearer ${adminToken}` },
       });
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         localAdminDeleteSource(id);
       }
     }

@@ -76,9 +76,12 @@ import { isNativeCapacitor, triggerLightHaptic } from '../lib/capacitorBridge';
 import {
   enterNativeMonitorPip,
   formatApkBytes,
+  isDebugApkReference,
   OtaDownloadState,
+  resolveSafeReleaseAsset,
 } from '../lib/otaUpdater';
 import { usePWAInstall } from '../lib/pwaSync';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
 import { DynamicMascot, ProfileMascotAvatar } from './DynamicMascot';
@@ -920,6 +923,7 @@ export const CommunityView: React.FC<{
   onInspectUrl,
   onBack,
 }) => {
+  const device = useDeviceProfile();
   const [sectionTab, setSectionTab] = useState<'alpha' | 'leaderboard' | 'diskusi' | 'partners'>('alpha');
   const [regionFilter, setRegionFilter] = useState<'All' | 'Global' | 'Indonesia' | 'SEA'>('All');
   const [topicInput, setTopicInput] = useState('Testnet Alpha');
@@ -1162,7 +1166,15 @@ export const CommunityView: React.FC<{
         <div className="space-y-6">
           <section className="space-y-3">
             <h2 className="font-display text-base font-bold">Official CHVerse Channels</h2>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid gap-3 ${
+                device.gridColumns >= 3
+                  ? 'grid-cols-3'
+                  : device.gridColumns === 2
+                    ? 'grid-cols-2'
+                    : 'grid-cols-1'
+              }`}
+            >
               {CHVERSE_OFFICIAL_SOCIALS.slice(0, 6).map((item) => (
                 <button
                   key={item.id}
@@ -1236,7 +1248,15 @@ export const CommunityView: React.FC<{
               ))}
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid gap-3 ${
+                device.gridColumns >= 3
+                  ? 'grid-cols-3'
+                  : device.gridColumns === 2
+                    ? 'grid-cols-2'
+                    : 'grid-cols-1'
+              }`}
+            >
               {filteredExchanges.map((ex) => (
                 <button
                   key={ex.id}
@@ -1418,6 +1438,7 @@ export const SettingsView: React.FC<{
   onClearLocalCache,
   onBack,
 }) => {
+  const device = useDeviceProfile();
   const [confirmClearCache, setConfirmClearCache] = useState(false);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [apiUrlInput, setApiUrlInput] = useState(() => getCustomApiBaseUrl());
@@ -1536,7 +1557,11 @@ export const SettingsView: React.FC<{
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:gap-2.5">
+          <div
+            className={`grid gap-2 sm:gap-2.5 ${
+              device.isCompact ? 'grid-cols-1' : device.gridColumns >= 3 ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
             {CHVERSE_SEED_PRESETS.map((preset) => {
               const active = !dynamicColorEnabled && seedId === preset.id;
               return (
@@ -2074,10 +2099,22 @@ export const AboutView: React.FC<{
   const changelog =
     updateInfo && updateInfo.changelog.length > 0 ? updateInfo.changelog : DEFAULT_VERSION_CHANGELOG;
 
-  const candidateApkUrl = updateInfo?.apkDownloadUrl ?? null;
-  const candidateApkName = updateInfo?.apkFileName ?? `chverse-drops-v${latestVersion}-release.apk`;
+  const rawApkUrl = isDebugApkReference(updateInfo?.apkDownloadUrl, updateInfo?.apkFileName)
+    ? null
+    : updateInfo?.apkDownloadUrl;
+  const safeRelease = resolveSafeReleaseAsset(
+    latestVersion,
+    rawApkUrl,
+    isDebugApkReference(updateInfo?.apkDownloadUrl, updateInfo?.apkFileName)
+      ? null
+      : updateInfo?.apkFileName,
+  );
+  const candidateApkUrl = safeRelease.url;
+  const candidateApkName = safeRelease.fileName;
   const isSafeReleaseApk =
-    Boolean(candidateApkUrl) && !candidateApkName.toLowerCase().includes('debug');
+    Boolean(candidateApkUrl) &&
+    !isDebugApkReference(candidateApkUrl, candidateApkName) &&
+    (updateAvailable || Boolean(rawApkUrl));
   const isOtaBusy =
     otaDownloadState.stage === 'downloading' ||
     otaDownloadState.stage === 'verifying' ||

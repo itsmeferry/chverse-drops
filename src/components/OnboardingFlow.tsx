@@ -101,11 +101,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onGetStarted }) 
       {/* Main Carousel Stage */}
       <div className="mx-auto my-4 flex w-full max-w-2xl flex-1 flex-col items-center justify-center">
         <div
-          className="relative w-full overflow-hidden border p-5 shadow-sm sm:p-7"
+          className={`relative w-full overflow-hidden border shadow-sm ${
+            device.isCompact ? 'p-4' : 'p-5 sm:p-7'
+          }`}
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
-            borderRadius: '32px',
+            borderRadius: device.isCompact ? '24px' : '32px',
           }}
         >
           <AnimatePresence mode="wait">
@@ -150,7 +152,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onGetStarted }) 
                 </p>
 
                 {/* 3 Highlights (Clean Unboxed Surface Cards) */}
-                <div className="mt-5 grid w-full grid-cols-1 gap-2.5 text-left sm:grid-cols-3">
+                <div
+                  className={`mt-5 grid w-full gap-2.5 text-left ${
+                    device.gridColumns >= 2 && !device.isCompact ? 'grid-cols-3' : 'grid-cols-1'
+                  }`}
+                >
                   <div
                     className="flex items-start gap-2.5 rounded-2xl border p-3"
                     style={{

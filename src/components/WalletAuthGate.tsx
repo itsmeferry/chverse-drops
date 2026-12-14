@@ -28,12 +28,15 @@ import {
 import {
   ApiConnectivityError,
   apiRequestJson,
+  formatSafeUiError,
   getCustomApiBaseUrl,
   getEffectiveApiBaseUrl,
+  isConnectivityFailure,
   probeServerHealth,
   setCustomApiBaseUrl,
 } from '../lib/apiConfig';
 import { isNativeCapacitor, triggerLightHaptic } from '../lib/capacitorBridge';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 import {
   localDevLogin,
   localGetDevAuthStatus,
@@ -68,6 +71,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
   onAuthenticated,
   onReplayOnboarding,
 }) => {
+  const device = useDeviceProfile();
   const [savedKeystore, setSavedKeystore] = useState<WalletKeystoreRecord | null>(() =>
     loadSavedKeystore(),
   );
@@ -130,6 +134,23 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
   }, [draftWallet.address, seedWords, verifyTargetIndices]);
 
   useEffect(() => {
+    let active = true;
+    void probeServerHealth().then((res) => {
+      if (!active) return;
+      setServerProbeState({
+        checking: false,
+        status: res.reachable ? 'online' : 'standalone',
+        detail: res.reachable
+          ? `Server API aktif (${res.latencyMs}ms)`
+          : 'Mode On-Device aktif (tanpa ketergantungan server).',
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     setErrorMsg(null);
     if (mode !== 'dev') return;
     apiRequestJson<{ needsSetup?: boolean; usingEnvPin?: boolean }>('/api/admin/auth/status')
@@ -158,7 +179,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
       }
       throw new ApiConnectivityError('Nonce kosong dari server.');
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         const local = localRequestNonce(walletAddress);
         return { message: local.message, isLocalNonce: true };
       }
@@ -171,6 +192,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
     signature: string,
     walletType: 'external' | 'in_app',
     isLocalNonce = false,
+    reSignLocal?: (localMessage: string) => Promise<string>,
   ) => {
     if (isLocalNonce) {
       const session = localVerifyWalletSignature(walletAddress, signature, walletType);
@@ -193,8 +215,14 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
         authenticatedAtUtc: data.authenticatedAtUtc ?? new Date().toISOString(),
       });
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
-        // Retry cleanly via on-device EIP-191 SIWE challenge + verification
+      if (isConnectivityFailure(err)) {
+        if (reSignLocal) {
+          const freshLocal = localRequestNonce(walletAddress);
+          const freshSig = await reSignLocal(freshLocal.message);
+          const retrySession = localVerifyWalletSignature(walletAddress, freshSig, walletType);
+          onAuthenticated(retrySession);
+          return;
+        }
         const retrySession = localVerifyWalletSignature(walletAddress, signature, walletType);
         onAuthenticated(retrySession);
         return;
@@ -224,9 +252,15 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
       markWalletBackupPending(walletObj.address, backupPending);
       const { message, isLocalNonce } = await requestNonce(walletObj.address);
       const signature = await walletObj.wallet.signMessage(message);
-      await verifyWithBackend(walletObj.address, signature, 'in_app', isLocalNonce);
+      await verifyWithBackend(
+        walletObj.address,
+        signature,
+        'in_app',
+        isLocalNonce,
+        (localMsg) => walletObj.wallet.signMessage(localMsg),
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat sesi wallet.');
+      setErrorMsg(formatSafeUiError(err, 'Gagal membuat sesi wallet.'));
     } finally {
       setLoading(false);
     }
@@ -273,7 +307,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
       const restored = importWalletFromPhrase(importPhrase);
       await finalizeInAppWallet(restored, importPin, false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memulihkan recovery phrase.');
+      setErrorMsg(formatSafeUiError(err, 'Gagal memulihkan recovery phrase.'));
     }
   };
 
@@ -290,9 +324,15 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
       const unlocked = await unlockSavedKeystore(savedKeystore, unlockPin);
       const { message, isLocalNonce } = await requestNonce(unlocked.address);
       const signature = await unlocked.signMessage(message);
-      await verifyWithBackend(unlocked.address, signature, 'in_app', isLocalNonce);
+      await verifyWithBackend(
+        unlocked.address,
+        signature,
+        'in_app',
+        isLocalNonce,
+        (localMsg) => unlocked.signMessage(localMsg),
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'PIN salah atau sesi gagal diverifikasi.');
+      setErrorMsg(formatSafeUiError(err, 'PIN salah atau sesi gagal diverifikasi.'));
     } finally {
       setLoading(false);
     }
@@ -313,9 +353,21 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
           return { message: r.message };
         },
       );
-      await verifyWithBackend(walletAddress, signature, 'external', lastLocalNonceFlag);
+      await verifyWithBackend(
+        walletAddress,
+        signature,
+        'external',
+        lastLocalNonceFlag,
+        async (localMsg) =>
+          String(
+            await picked.provider.request({
+              method: 'personal_sign',
+              params: [localMsg, walletAddress],
+            }),
+          ),
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Koneksi wallet eksternal dibatalkan.');
+      setErrorMsg(formatSafeUiError(err, 'Koneksi wallet eksternal dibatalkan.'));
     } finally {
       setLoading(false);
     }
@@ -356,7 +408,7 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
         data.adminToken ?? null,
       );
     } catch (err) {
-      if (err instanceof ApiConnectivityError) {
+      if (isConnectivityFailure(err)) {
         try {
           const { session, adminToken } = await localDevLogin(cleanedPin, devNeedsSetup);
           onAuthenticated(session, adminToken);
@@ -365,13 +417,11 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
           const localStatus = localGetDevAuthStatus();
           setDevNeedsSetup(localStatus.needsSetup);
           setDevStandaloneMode(true);
-          setErrorMsg(
-            localErr instanceof Error ? localErr.message : 'Gagal memverifikasi PIN Developer lokal.',
-          );
+          setErrorMsg(formatSafeUiError(localErr, 'Gagal memverifikasi PIN Developer lokal.'));
           return;
         }
       }
-      setErrorMsg(err instanceof Error ? err.message : 'Login Developer gagal.');
+      setErrorMsg(formatSafeUiError(err, 'Login Developer gagal.'));
     } finally {
       setLoading(false);
     }
@@ -438,13 +488,15 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
 
   return (
     <div
-      className="chverse-safe-top chverse-safe-bottom chverse-safe-x flex min-h-dvh flex-col items-center justify-center px-3 py-5 sm:px-6 sm:py-8"
+      className={`chverse-safe-top chverse-safe-bottom chverse-safe-x flex min-h-dvh flex-col items-center ${
+        device.isKeyboardOpen ? 'justify-start py-3' : 'justify-center py-5 sm:py-8'
+      } ${device.isCompact ? 'px-2.5' : 'px-3 sm:px-6'}`}
       style={{
         background:
           'linear-gradient(180deg, var(--md-sys-color-surface) 0%, var(--md-sys-color-surface-container-low) 100%)',
       }}
     >
-      <div className="w-full max-w-xl space-y-4">
+      <div className={`w-full space-y-4 ${device.isTabletOrLarger || device.isFoldableExpanded ? 'max-w-2xl' : 'max-w-xl'}`}>
         {/* Top Row with Replay Onboarding & Server Endpoint option */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {onReplayOnboarding ? (
@@ -459,18 +511,36 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
           ) : (
             <span />
           )}
-          <button
-            type="button"
-            onClick={() => setServerPanelOpen((v) => !v)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-            }}
-          >
-            <Server className="h-3.5 w-3.5" />
-            <span>{serverPanelOpen ? 'Tutup Server' : 'Server API'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {serverProbeState.status !== 'idle' && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                  serverProbeState.status === 'online'
+                    ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    serverProbeState.status === 'online' ? 'bg-emerald-500' : 'bg-sky-500'
+                  }`}
+                />
+                <span>{serverProbeState.status === 'online' ? 'API Online' : 'On-Device'}</span>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setServerPanelOpen((v) => !v)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 font-mono text-[11px] font-semibold text-[var(--md-sys-color-primary)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              <Server className="h-3.5 w-3.5" />
+              <span>{serverPanelOpen ? 'Tutup Server' : 'Server API'}</span>
+            </button>
+          </div>
         </div>
 
         {serverPanelOpen && (
@@ -546,25 +616,31 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
         )}
 
         {/* Hero Identity */}
-        <div className="flex items-center gap-3.5 sm:gap-4">
-          <DynamicMascot animated className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" alt="CHVerse Mascot" />
-          <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
-              Akses Wallet CHVerse
-            </h1>
-            <p className="mt-0.5 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-              Buat wallet baru 100% lokal, pulihkan seed phrase 12/24 kata, atau hubungkan wallet Web3 eksternal.
-            </p>
+        {!device.isKeyboardOpen && (
+          <div className="flex items-center gap-3.5 sm:gap-4">
+            <DynamicMascot
+              animated
+              className={`shrink-0 ${device.isCompact ? 'h-12 w-12' : 'h-14 w-14 sm:h-16 sm:w-16'}`}
+              alt="CHVerse Mascot"
+            />
+            <div className="min-w-0">
+              <h1 className={`font-display font-bold tracking-tight ${device.isCompact ? 'text-lg' : 'text-xl sm:text-2xl'}`}>
+                Akses Wallet CHVerse
+              </h1>
+              <p className="mt-0.5 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
+                Buat wallet baru 100% lokal, pulihkan seed phrase 12/24 kata, atau hubungkan wallet Web3 eksternal.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Auth Surface */}
         <div
-          className="border p-4 shadow-sm sm:p-6"
+          className={`border shadow-sm ${device.densityMode === 'compact' ? 'p-3.5 sm:p-5' : 'p-4 sm:p-6'}`}
           style={{
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderColor: 'var(--md-sys-color-outline-variant)',
-            borderRadius: '28px',
+            borderRadius: device.isCompact ? '22px' : '28px',
           }}
         >
           {/* Mode Tabs */}
@@ -812,7 +888,15 @@ export const WalletAuthGate: React.FC<WalletAuthGateProps> = ({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div
+                    className={`grid gap-2 ${
+                      device.isCompact
+                        ? 'grid-cols-2'
+                        : device.isTabletOrLarger
+                          ? 'grid-cols-4'
+                          : 'grid-cols-3'
+                    }`}
+                  >
                     {seedWords.map((word, idx) => (
                       <div
                         key={idx}

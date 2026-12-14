@@ -78,9 +78,11 @@ import {
   getNativeAppInfo,
   getNativeDynamicSystemPalette,
   INITIAL_OTA_DOWNLOAD_STATE,
+  isDebugApkReference,
   OtaDownloadState,
   postNativeLiveUpdateAlert,
   preloadReleaseApkSilently,
+  resolveSafeReleaseAsset,
 } from './lib/otaUpdater';
 import { initWebPwaAutoUpdate } from './lib/pwaSync';
 import { loadSavedKeystore } from './lib/walletCrypto';
@@ -169,12 +171,13 @@ function selectReleaseApkAsset(
 ): GitHubReleaseAssetPayload | undefined {
   const releaseApks = assets.filter((a) => {
     const name = (a.name ?? '').toLowerCase();
-    const url = a.browser_download_url ?? '';
+    const url = (a.browser_download_url ?? '').trim();
     return (
       typeof url === 'string' &&
       url.startsWith('https://') &&
       name.endsWith('.apk') &&
-      !name.includes('debug')
+      !name.includes('debug') &&
+      !url.toLowerCase().includes('debug')
     );
   });
 
@@ -742,14 +745,25 @@ export default function App() {
 
         if (!data) {
           try {
-            data = await apiRequestJson<ReleaseUpdateInfo>(
+            const remoteData = await apiRequestJson<ReleaseUpdateInfo>(
               `/api/releases/latest?current=${encodeURIComponent(installedVersion)}`,
               {},
-              5000,
+              3800,
             );
-            if (data.apkFileName && data.apkFileName.toLowerCase().includes('debug')) {
-              data = null;
-            }
+            const hasDebugAsset = isDebugApkReference(
+              remoteData.apkDownloadUrl,
+              remoteData.apkFileName,
+            );
+            const safeAsset = resolveSafeReleaseAsset(
+              remoteData.latestVersion,
+              hasDebugAsset ? null : remoteData.apkDownloadUrl,
+              hasDebugAsset ? null : remoteData.apkFileName,
+            );
+            data = {
+              ...remoteData,
+              apkDownloadUrl: safeAsset.url,
+              apkFileName: safeAsset.url ? safeAsset.fileName : null,
+            };
           } catch {
             // Fallback directly to GitHub Releases API below
           }
@@ -759,6 +773,15 @@ export default function App() {
           data = await fetchGithubReleasesFallback(installedVersion);
         }
         if (!data) return;
+
+        if (isDebugApkReference(data.apkDownloadUrl, data.apkFileName) || (data.updateAvailable && !data.apkDownloadUrl)) {
+          const safeAsset = resolveSafeReleaseAsset(data.latestVersion, null, null);
+          data = {
+            ...data,
+            apkDownloadUrl: safeAsset.url,
+            apkFileName: safeAsset.url ? safeAsset.fileName : null,
+          };
+        }
 
         setUpdateInfo(data);
         if (data.updateAvailable) {

@@ -15,6 +15,7 @@ import {
   WorkEntry,
   WorkStatus,
 } from '../data/chverseData';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 import { ProjectAvatar } from './ProjectAvatar';
 
 interface MyWorkViewProps {
@@ -48,6 +49,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
   onInspectUrl,
   onGoToHome,
 }) => {
+  const device = useDeviceProfile();
   const [activeFilter, setActiveFilter] = useState<WorkTabFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [newTaskInputs, setNewTaskInputs] = useState<Record<string, string>>({});
@@ -269,7 +271,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className={device.gridColumns >= 2 && !device.isCompact ? 'grid grid-cols-2 gap-4' : 'space-y-4'}>
               {filteredWorks.map((work) => {
                 const doneCount = work.tasks.filter((t) => t.completed).length;
                 const totalCount = work.tasks.length;

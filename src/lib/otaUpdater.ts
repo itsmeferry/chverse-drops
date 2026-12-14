@@ -96,10 +96,40 @@ export async function getNativeAppInfo(): Promise<NativeAppInfo> {
   }
   return {
     versionName: APP_VERSION,
-    versionCode: 10,
+    versionCode: 12,
     packageName: APP_PACKAGE_ID,
     isDebug: false,
   };
+}
+
+export function isDebugApkReference(url?: string | null, fileName?: string | null): boolean {
+  const u = (url ?? '').toLowerCase();
+  const f = (fileName ?? '').toLowerCase();
+  return u.includes('debug') || f.includes('debug');
+}
+
+export function resolveSafeReleaseAsset(
+  latestVersion: string,
+  apkDownloadUrl?: string | null,
+  apkFileName?: string | null,
+): { url: string | null; fileName: string } {
+  const cleanVersion = latestVersion.trim().replace(/^v/i, '');
+  const fallbackName = `chverse-drops-v${cleanVersion}-release.apk`;
+  const fallbackUrl = `https://github.com/itsmeferry/chverse-drops/releases/download/v${cleanVersion}/${fallbackName}`;
+
+  if (
+    apkDownloadUrl &&
+    validateExternalUrl(apkDownloadUrl).isHttps &&
+    !isDebugApkReference(apkDownloadUrl, apkFileName)
+  ) {
+    const cleanName =
+      apkFileName && !apkFileName.toLowerCase().includes('debug')
+        ? apkFileName.trim()
+        : fallbackName;
+    return { url: apkDownloadUrl, fileName: cleanName };
+  }
+
+  return cleanVersion ? { url: fallbackUrl, fileName: fallbackName } : { url: null, fileName: fallbackName };
 }
 
 export async function getNativeDynamicSystemPalette(): Promise<NativeDynamicPalette | null> {
@@ -170,11 +200,22 @@ export async function checkNativeOtaUpdate(): Promise<ReleaseUpdateInfo | null> 
   try {
     const res = await ChverseUpdater.checkForUpdate();
     if (!res || !res.latestVersion) return null;
-    if (res.apkFileName && res.apkFileName.toLowerCase().includes('debug')) {
+    if (isDebugApkReference(res.apkDownloadUrl, res.apkFileName)) {
+      const safe = res.updateAvailable
+        ? resolveSafeReleaseAsset(res.latestVersion, null, null)
+        : { url: null, fileName: '' };
       return {
         ...res,
-        apkDownloadUrl: null,
-        apkFileName: null,
+        apkDownloadUrl: safe.url,
+        apkFileName: safe.url ? safe.fileName : null,
+      };
+    }
+    if (res.updateAvailable && !res.apkDownloadUrl) {
+      const safe = resolveSafeReleaseAsset(res.latestVersion, null, null);
+      return {
+        ...res,
+        apkDownloadUrl: safe.url,
+        apkFileName: safe.url ? safe.fileName : null,
       };
     }
     return res;
@@ -189,7 +230,7 @@ export async function preloadReleaseApkSilently(
 ): Promise<boolean> {
   if (!isNativeCapacitor()) return false;
   const check = validateExternalUrl(downloadUrl);
-  if (!check.valid || !check.isHttps || fileName.toLowerCase().includes('debug')) {
+  if (!check.valid || !check.isHttps || isDebugApkReference(downloadUrl, fileName)) {
     return false;
   }
   try {
@@ -222,7 +263,7 @@ export async function downloadAndInstallReleaseApk(
   }
 
   const safeName = (fileName || 'chverse-drops-release.apk').trim();
-  if (safeName.toLowerCase().includes('debug')) {
+  if (isDebugApkReference(downloadUrl, safeName)) {
     onState({
       stage: 'error',
       progress: 0,

@@ -1,13 +1,30 @@
-## [0.1.3-beta] - 2026-12-13
+# Changelog — CHVerse Drops
+
+All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini 4 Hydrogen API, Native Android 17 Jetpack Compose app (`com.chversedrops.fsw`), and GitHub Actions APK Release pipeline are documented here.
+
+---
+
+## [0.1.4-beta] (Build `12`) — 2026-12-13
+
+### Fixed
+- **Strict In-App Release-Only OTA Updater (`ChverseUpdaterPlugin.kt`, `ChverseUpdateManager.kt`, `ChverseBackgroundWorker.kt`, `src/lib/otaUpdater.ts`, `src/App.tsx`, `server.ts`, `SecondaryViews.tsx`)**:
+  - Blocked `*-debug.apk` selection by asset filename, download URL, and binary `PackageManager` archive inspection (`packageName.endsWith(".debug")` rejected before installer launch).
+  - Guaranteed direct in-app HTTPS APK download with `FileProvider` `ACTION_INSTALL_PACKAGE` installation inside the app without redirecting externally, and persisted pending filename across Android Unknown App Sources permission restarts.
+- **Release APK Auth & `Failed to fetch` / Stale Nonce Resolution (`src/lib/apiConfig.ts`, `WalletAuthGate.tsx`, `DevConsoleModal.tsx`, `ChvAiView.tsx`)**:
+  - Lowered API transport timeout (`3000ms`), added 45-second unreachable-host negative caching, added `isConnectivityFailure()` + `formatSafeUiError()` guards, and added `reSignLocal` nonce regeneration so **New Wallet** and **Dev PIN** logins complete instantaneously on-device inside standalone Release APKs without ever throwing `"Failed to fetch"` or `"Nonce lokal kadaluarsa"`.
+
+### Changed
+- **Automatic Cross-Device Adaptive UI (`src/lib/useDeviceProfile.ts`, `OnboardingFlow.tsx`, `WalletAuthGate.tsx`, `HomeView.tsx`, `ChvAiView.tsx`, `MyWorkView.tsx`, `HubView.tsx`, `SecondaryViews.tsx`)**:
+  - Extended `useDeviceProfile()` with runtime platform detection (`android-apk`, `mobile-web`, `desktop-web`), responsive `densityMode` (`compact`, `comfortable`, `spacious`), foldable viewport awareness (`isFoldableExpanded`), and dynamic `gridColumns` (`1 | 2 | 3`) to automatically tune grids, gauges, seed-phrase layouts, and keyboard-open spacing across every screen size.
+
+---
+
+## [0.1.3-beta] (Build `11`) — 2026-12-13
 ### Fixed
 - **Release APK Startup Stability:** Menonaktifkan `android.enableR8.fullMode` dan `isShrinkResources` serta melengkapi aturan ProGuard untuk Capacitor, Cordova, `@JavascriptInterface`, `androidx.startup.Initializer`, dan `androidx.work.**` agar `chverse-drops-release.apk` tidak force close saat dibuka.
 
 ### Changed
 - **Haptic Feedback Default Off:** Menonaktifkan getar sentuhan secara bawaan (`false`); pengguna tetap dapat mengaktifkannya kapan saja lewat sakelar **Tactile Haptic Feedback** di menu Pengaturan.
-
-# Changelog — CHVerse Drops
-
-All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini 4 Hydrogen API, Native Android 17 Jetpack Compose app (`com.chversedrops.fsw`), and GitHub Actions APK Release pipeline are documented here.
 
 ---
 

@@ -1,5 +1,6 @@
 package com.chversedrops.fsw.data.update
 
+import android.content.Context
 import android.content.Intent
 import androidx.activity.result.ActivityResult
 import com.chversedrops.fsw.BuildConfig
@@ -147,7 +148,9 @@ class ChverseUpdaterPlugin : Plugin() {
             call.reject("URL APK wajib menggunakan HTTPS.")
             return
         }
-        if (fileName.lowercase(Locale.ROOT).contains("debug")) {
+        if (fileName.lowercase(Locale.ROOT).contains("debug") ||
+            url.lowercase(Locale.ROOT).contains("debug")
+        ) {
             call.reject("Paket debug diblokir. Hanya Release APK yang diizinkan.")
             return
         }
@@ -273,6 +276,10 @@ class ChverseUpdaterPlugin : Plugin() {
                         )
                     } else {
                         pendingApkFile = apkFile
+                        context.getSharedPreferences("chverse_ota_prefs", Context.MODE_PRIVATE)
+                            .edit()
+                            .putString("pending_apk_name", apkFile.name)
+                            .apply()
                         emitProgress(
                             stage = "permission_required",
                             progress = 100,
@@ -294,7 +301,10 @@ class ChverseUpdaterPlugin : Plugin() {
     @ActivityCallback
     fun handleInstallPermissionResult(call: PluginCall?, _result: ActivityResult) {
         val savedCall = call ?: return
+        val prefs = context.getSharedPreferences("chverse_ota_prefs", Context.MODE_PRIVATE)
+        val savedName = prefs.getString("pending_apk_name", null)
         val apkFile = pendingApkFile
+            ?: savedName?.let { ChverseUpdateManager.findCachedApkFile(context, it) }
         if (apkFile != null && apkFile.exists() && ChverseUpdateManager.canInstallPackages(context)) {
             emitProgress(
                 stage = "installing",
@@ -305,6 +315,7 @@ class ChverseUpdaterPlugin : Plugin() {
             )
             ChverseUpdateManager.launchApkInstaller(context, apkFile)
             pendingApkFile = null
+            prefs.edit().remove("pending_apk_name").apply()
             savedCall.resolve(
                 JSObject().apply {
                     put("startedInstaller", true)

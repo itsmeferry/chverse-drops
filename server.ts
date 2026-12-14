@@ -1047,13 +1047,18 @@ async function startServer() {
       const assets: any[] = Array.isArray(best.rel.assets) ? best.rel.assets : [];
       const nonDebugAssets = assets.filter((a) => {
         const name = typeof a?.name === 'string' ? a.name.toLowerCase() : '';
-        return name.endsWith('.apk') && !name.includes('debug');
+        const url = typeof a?.browser_download_url === 'string' ? a.browser_download_url.toLowerCase() : '';
+        return name.endsWith('.apk') && !name.includes('debug') && !url.includes('debug');
       });
       const releaseAsset =
+        nonDebugAssets.find((a) => String(a.name).toLowerCase().includes(best.parsed.version.toLowerCase()) && String(a.name).toLowerCase().endsWith('-release.apk')) ??
         nonDebugAssets.find((a) => String(a.name).toLowerCase().endsWith('-release.apk')) ??
         nonDebugAssets.find((a) => String(a.name).toLowerCase().endsWith('release.apk')) ??
         nonDebugAssets[0] ??
         null;
+
+      const fallbackFileName = `chverse-drops-v${best.parsed.version}-release.apk`;
+      const fallbackDownloadUrl = `https://github.com/${REPO_SLUG}/releases/download/v${best.parsed.version}/${fallbackFileName}`;
 
       res.json({
         currentVersion,
@@ -1063,8 +1068,8 @@ async function startServer() {
         checkedAtIso,
         publishedAtIso: best.rel.published_at ?? null,
         releaseUrl: best.rel.html_url || `https://github.com/${REPO_SLUG}/releases`,
-        apkDownloadUrl: releaseAsset?.browser_download_url ?? null,
-        apkFileName: releaseAsset?.name ?? null,
+        apkDownloadUrl: releaseAsset?.browser_download_url ?? fallbackDownloadUrl,
+        apkFileName: releaseAsset?.name ?? fallbackFileName,
         apkSizeBytes: typeof releaseAsset?.size === 'number' ? releaseAsset.size : null,
         changelog: extractChangelogBullets(best.rel.body),
         source: 'github-releases',

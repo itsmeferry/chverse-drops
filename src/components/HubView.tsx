@@ -28,6 +28,7 @@ import {
   markWalletBackupPending,
   unlockSavedKeystore,
 } from '../lib/walletCrypto';
+import { useDeviceProfile } from '../lib/useDeviceProfile';
 import { NavDestination } from './AppShell';
 import { ProfileMascotAvatar } from './DynamicMascot';
 
@@ -50,6 +51,7 @@ export const HubView: React.FC<HubViewProps> = ({
   onOpenDevConsole,
   onDisconnectWallet,
 }) => {
+  const device = useDeviceProfile();
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [revealOpen, setRevealOpen] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -249,7 +251,7 @@ export const HubView: React.FC<HubViewProps> = ({
             {revealOpen && (
               <div className="mt-3">
                 {revealedMnemonic ? (
-                  <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
+                  <div className={`grid gap-2 ${device.isCompact ? 'grid-cols-2' : device.isTabletOrLarger ? 'grid-cols-4' : 'grid-cols-3'}`}>
                     {revealedMnemonic.split(/\s+/).map((w, idx) => (
                       <div
                         key={idx}
@@ -306,7 +308,15 @@ export const HubView: React.FC<HubViewProps> = ({
       {/* Material You Utility Grid for All 6 Secondary Modules */}
       <section className="space-y-3">
         <h2 className="font-display text-base font-bold">Modul Ekosistem</h2>
-        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
+        <div
+          className={`grid gap-3 ${
+            device.gridColumns >= 3
+              ? 'grid-cols-3'
+              : device.isCompact
+                ? 'grid-cols-1'
+                : 'grid-cols-2'
+          }`}
+        >
           {hubModules.map((mod) => {
             const Icon = mod.icon;
             return (
