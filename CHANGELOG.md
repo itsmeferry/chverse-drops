@@ -4,6 +4,19 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.1.6-beta] (Build `14`) — 2026-12-14
+
+### Added & Changed
+- **`airdrops.io` Data Ingestion & Real-Time Sync (`server/airdropsIoAdapter.ts`, `src/data/airdropsIoSeed.ts`, `server/chvaiEngine.ts`, `server.ts`, `src/lib/localFallbackApi.ts`)**:
+  - Added multi-tier `syncAirdropsIoIntoDb()` ingestion pipeline targeting `https://airdrops.io/`: reconciles curated active listings (**River / River4FUN**, **Polymarket**, **MegaETH**, **OpenLayer**, **Collector Crypt**, **Montra**, **Status Network**, **OctoSwap**, **TermiX**, **Rhythm**, plus enriched **Monad**, **Hyperliquid S2**, **Kaito Yap**, **Grass S2**), probes `airdrops.io` WP-JSON/RSS endpoints under strict HTTPS allowlisting, and automatically falls back to Gemini Search Grounding (`gemini-4-hydrogen`) when Cloudflare blocks cloud IPs.
+  - Added `POST /api/chvai/sync-airdrops-io` endpoint and `Sync Airdrops.io` action button directly inside Home, plus clean non-destructive merge upgrades (`mergeCatalogSeedIntoDb` & `mergeAirdropsSeedIntoLocal`) that enrich existing databases while preserving custom sources, developer referral overrides, and user work progress.
+- **Full Airdrop Metadata & `AirdropDetailSheet` (`src/components/AirdropDetailSheet.tsx`, `HomeView.tsx`, `src/App.tsx`)**:
+  - Extended airdrop schema and UI to surface **Campaign Type**, **Token Ticker**, **Total Fundraising**, **Reward Estimate**, **Difficulty**, **Snapshot Window**, **Backers / Investors**, **Requirements**, and clickable **Official Links & Social Media** (`Website`, `Docs`, `X/Twitter`, `Discord`, `Telegram`, `GitHub`, `Medium`, and `airdrops.io` guide link — all protected by `CHV-Guard` phishing inspection).
+- **Strict 1:1 Task-to-Instruction Binding (`src/data/airdropsIoSeed.ts`, `MyWorkView.tsx`, `HomeView.tsx`, `server.ts`)**:
+  - Bound every `tasksTemplate` item and `WorkTaskItem` 1:1 to its exact `stepByStepGuide` instruction (`description`, step order, frequency, and direct `actionUrl`), enabling users to read full step instructions and launch exact action links straight from **My Work** and **AirdropDetailSheet**.
+
+---
+
 ## [0.1.5-beta] (Build `13`) — 2026-12-14
 
 ### Added & Changed

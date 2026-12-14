@@ -3,11 +3,16 @@ import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
   Box,
   CheckCircle2,
+  Code2,
   ExternalLink,
+  Globe,
+  MessageCircle,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   Sparkles,
   Users,
@@ -35,6 +40,7 @@ interface HomeViewProps {
   isRefreshingWorker: boolean;
   onTriggerWorker: () => void;
   onStartTasks: (drop: AirdropDrop) => void;
+  onOpenDetail: (drop: AirdropDrop) => void;
   onInspectUrl: (url: string, label: string) => void;
   onNavigateTab: (dest: 'chvai' | 'work') => void;
 }
@@ -48,6 +54,63 @@ const CATEGORIES: Array<'All' | AirdropCategory> = [
   'Mini-App',
 ];
 
+function buildQuickSocialButtons(drop: AirdropDrop) {
+  const buttons: Array<{
+    key: string;
+    label: string;
+    url: string;
+    Icon: React.FC<{ className?: string }>;
+  }> = [
+    {
+      key: 'web',
+      label: `${drop.name} · Website`,
+      url: drop.socials.website || drop.websiteUrl,
+      Icon: Globe,
+    },
+  ];
+  if (drop.socials.twitter) {
+    buttons.push({
+      key: 'x',
+      label: `${drop.name} · X`,
+      url: drop.socials.twitter,
+      Icon: Users,
+    });
+  }
+  if (drop.socials.discord) {
+    buttons.push({
+      key: 'discord',
+      label: `${drop.name} · Discord`,
+      url: drop.socials.discord,
+      Icon: MessageCircle,
+    });
+  }
+  if (drop.socials.telegram) {
+    buttons.push({
+      key: 'telegram',
+      label: `${drop.name} · Telegram`,
+      url: drop.socials.telegram,
+      Icon: Send,
+    });
+  }
+  if (drop.socials.github) {
+    buttons.push({
+      key: 'github',
+      label: `${drop.name} · GitHub`,
+      url: drop.socials.github,
+      Icon: Code2,
+    });
+  }
+  if (drop.sourceListingUrl) {
+    buttons.push({
+      key: 'airdropsio',
+      label: `${drop.name} · Panduan Airdrops.io`,
+      url: drop.sourceListingUrl,
+      Icon: BookOpen,
+    });
+  }
+  return buttons;
+}
+
 export const HomeView: React.FC<HomeViewProps> = ({
   drops,
   works,
@@ -58,6 +121,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   isRefreshingWorker,
   onTriggerWorker,
   onStartTasks,
+  onOpenDetail,
   onInspectUrl,
   onNavigateTab,
 }) => {
@@ -81,6 +145,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         drop.name.toLowerCase().includes(q) ||
         drop.chain.toLowerCase().includes(q) ||
         drop.shortTagline.toLowerCase().includes(q) ||
+        (drop.tokenTicker ?? '').toLowerCase().includes(q) ||
         drop.backers.some((b) => b.toLowerCase().includes(q));
       return matchesCat && matchesQuery;
     });
@@ -91,7 +156,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const rowVirtualizer = useWindowVirtualizer({
     count: rowCount,
-    estimateSize: () => 318,
+    estimateSize: () => 408,
     overscan: 5,
     scrollMargin: listContainerRef.current?.offsetTop ?? 0,
   });
@@ -140,7 +205,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           }}
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isRefreshingWorker ? 'animate-spin' : ''}`} />
-          <span>{isRefreshingWorker ? 'Scanning...' : 'Scan 8-Agent'}</span>
+          <span>{isRefreshingWorker ? 'Syncing...' : 'Sync Airdrops.io'}</span>
         </button>
       </section>
 
@@ -162,13 +227,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--md-sys-color-primary)]">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>Top Pick 8-Agent</span>
+                    <span>Top Pick · {topPick.campaignType ?? 'Verified'}</span>
                   </div>
                   <h2 className="font-display mt-0.5 truncate text-xl font-bold sm:text-2xl">
                     {topPick.name}
                   </h2>
                   <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                    {topPick.category} · {topPick.chain} · {topPick.totalFunding || 'Community Organik'}
+                    {topPick.category} · {topPick.chain}
+                    {topPick.tokenTicker ? ` · ${topPick.tokenTicker}` : ''} ·{' '}
+                    {topPick.totalFunding || 'Community Organik'}
                   </div>
                 </div>
               </div>
@@ -188,13 +255,40 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {topPick.shortTagline}
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
-              <div className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+              <span>
                 Backers:{' '}
-                <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
-                  {topPick.backers.length > 0 ? topPick.backers.slice(0, 3).join(', ') : 'Organic Verified'}
-                </span>
+                <strong className="text-[var(--md-sys-color-on-surface)]">
+                  {topPick.backers.length > 0 ? topPick.backers.slice(0, 4).join(', ') : 'Organic Verified'}
+                </strong>
+              </span>
+              <div className="flex items-center gap-1.5">
+                {buildQuickSocialButtons(topPick).map(({ key, label, url, Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={label}
+                    title={label}
+                    onClick={() => onInspectUrl(url, label)}
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                    style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </button>
+                ))}
               </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenDetail(topPick)}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Detail &amp; Panduan ({topPick.tasksTemplate.length})</span>
+              </button>
 
               <div className="flex items-center gap-2">
                 <button
@@ -275,7 +369,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 {passedDrops.length} PASSED
               </div>
               <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                {workerState?.escalatedPassedCount ?? 0} lolos Tahap 2 · Audit link manual
+                {workerState?.escalatedPassedCount ?? 0} lolos Tahap 2 · Airdrops.io aktif
               </p>
             </div>
           </button>
@@ -327,7 +421,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             type="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Cari proyek, jaringan, atau backers..."
+            placeholder="Cari proyek, ticker token, jaringan, atau backers..."
             className="min-h-[46px] w-full rounded-full border pl-11 pr-4 text-sm"
             style={{
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
@@ -364,10 +458,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Virtualized 60/120Hz Curated Drops Feed (@tanstack/react-virtual) */}
+      {/* Virtualized 60/120/144Hz Curated Drops Feed */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold">Curated Drops</h2>
+          <h2 className="font-display text-lg font-bold">Curated Drops · Airdrops.io</h2>
           <span className="font-mono text-xs font-semibold tabular-nums text-[var(--md-sys-color-primary)]">
             {filteredDrops.length} Lolos PASSED
           </span>
@@ -384,7 +478,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           >
             <p className="font-display text-base font-bold">Belum ada drops di filter ini</p>
             <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-              Ubah kategori atau jalankan Scan 8-Agent untuk memindai sumber terbaru.
+              Ubah kategori atau jalankan Sync Airdrops.io untuk memindai daftar terbaru.
             </p>
           </div>
         ) : (
@@ -419,6 +513,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       drop.backers.length > 0
                         ? drop.backers.join(' · ')
                         : 'Community-Backed Organik';
+                    const quickSocials = buildQuickSocialButtons(drop);
 
                     return (
                       <article
@@ -432,7 +527,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       >
                         <div>
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex min-w-0 items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => onOpenDetail(drop)}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                            >
                               <ProjectAvatar
                                 projectId={drop.id}
                                 name={drop.name}
@@ -444,9 +543,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                 </h3>
                                 <div className="mt-0.5 truncate text-xs text-[var(--md-sys-color-on-surface-variant)]">
                                   {drop.category} · {drop.chain}
+                                  {drop.tokenTicker ? ` · ${drop.tokenTicker}` : ''}
                                 </div>
                               </div>
-                            </div>
+                            </button>
 
                             <div className="shrink-0 text-right">
                               <div className="font-mono text-sm font-bold tabular-nums text-[var(--md-sys-color-primary)]">
@@ -468,7 +568,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           >
                             <div className="flex items-baseline justify-between gap-2">
                               <span className="text-[var(--md-sys-color-on-surface-variant)]">
-                                Funding
+                                Fundraising
                               </span>
                               <span className="text-right font-semibold">{fundingDisplay}</span>
                             </div>
@@ -482,11 +582,42 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             </div>
                             <div className="flex items-baseline justify-between gap-2">
                               <span className="text-[var(--md-sys-color-on-surface-variant)]">
+                                Reward
+                              </span>
+                              <span className="max-w-[68%] truncate text-right font-medium">
+                                {drop.rewardEstimate || drop.campaignType || 'Ecosystem Points'}
+                              </span>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[var(--md-sys-color-on-surface-variant)]">
                                 Snapshot
                               </span>
                               <span className="text-right font-medium">
+                                {drop.difficulty ? `${drop.difficulty} · ` : ''}
                                 {drop.snapshotWindow || 'Pantau Update'}
                               </span>
+                            </div>
+                          </div>
+
+                          {/* Official Socials & Source Links Strip */}
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
+                              {drop.sourceLabel}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {quickSocials.map(({ key, label, url, Icon }) => (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  aria-label={label}
+                                  title={label}
+                                  onClick={() => onInspectUrl(url, label)}
+                                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                                >
+                                  <Icon className="h-3.5 w-3.5" />
+                                </button>
+                              ))}
                             </div>
                           </div>
 
@@ -506,19 +637,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
                               className="mt-3 space-y-2 border-t pt-3 text-xs text-[var(--md-sys-color-on-surface-variant)]"
                               style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                             >
-                              <div className="flex items-center gap-1.5 font-semibold text-[var(--md-sys-color-on-surface)]">
-                                <Users className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                              <div className="flex items-center justify-between gap-2 font-semibold text-[var(--md-sys-color-on-surface)]">
                                 <span>
-                                  Checklist Template ({drop.tasksTemplate.length} Task)
+                                  Panduan Langkah ({drop.tasksTemplate.length} Task)
                                 </span>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenDetail(drop)}
+                                  className="cursor-pointer text-[11px] font-bold text-[var(--md-sys-color-primary)] hover:underline"
+                                >
+                                  Buka Detail Penuh →
+                                </button>
                               </div>
-                              <ul className="list-disc space-y-1 pl-4">
+                              <ul className="space-y-1.5">
                                 {drop.tasksTemplate.map((t) => (
-                                  <li key={t.id}>
-                                    {t.title}{' '}
+                                  <li key={t.id} className="leading-relaxed">
+                                    <span className="font-semibold text-[var(--md-sys-color-on-surface)]">
+                                      {t.title}
+                                    </span>{' '}
                                     <span className="font-mono text-[11px]">
-                                      ({t.frequency})
+                                      ({t.frequency} · +{t.xp} XP)
                                     </span>
+                                    {t.description && (
+                                      <p className="mt-0.5 text-[11px] leading-relaxed">
+                                        {t.description}
+                                      </p>
+                                    )}
                                   </li>
                                 ))}
                               </ul>
@@ -533,28 +677,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
+                              onClick={() => onOpenDetail(drop)}
+                              className="min-h-[40px] cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                            >
+                              Detail Lengkap
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setExpandedId(isExpanded ? null : drop.id);
                                 window.requestAnimationFrame(() => rowVirtualizer.measure());
                               }}
-                              className="min-h-[40px] cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                              className="min-h-[40px] cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                               style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
                             >
-                              {isExpanded ? 'Tutup Detail' : 'Detail & Task'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onInspectUrl(
-                                  drop.effectiveActionUrl,
-                                  `${drop.name}${drop.hasDevReferral ? ' (Verified Referral)' : ''}`,
-                                )
-                              }
-                              aria-label={`Buka portal ${drop.name}`}
-                              className="flex h-[40px] w-[40px] cursor-pointer items-center justify-center rounded-full border transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                              style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                            >
-                              <ExternalLink className="h-4 w-4" />
+                              {isExpanded ? 'Tutup' : `Steps (${drop.tasksTemplate.length})`}
                             </button>
                           </div>
 
@@ -601,3 +739,4 @@ export const HomeView: React.FC<HomeViewProps> = ({
     </div>
   );
 };
+

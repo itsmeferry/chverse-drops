@@ -11,6 +11,7 @@ import {
   ScreeningStatus,
   SocialEscalationData,
 } from './db';
+import { syncAirdropsIoIntoDb } from './airdropsIoAdapter';
 
 export interface InspectUrlSafetyResult {
   isUrl: boolean;
@@ -660,8 +661,23 @@ export async function runManualAirdropAudit(
 export async function runDiscoveryPipeline(mode: 'auto' | 'manual' = 'manual') {
   const nowIso = new Date().toISOString();
 
-  return mutateDb((db) => {
+  return mutateDb(async (db) => {
     const activeSources = db.customSources.filter((s) => s.isActive);
+    const hasAirdropsIo = activeSources.some(
+      (s) => s.id === 'src-airdrops-io' || s.url.includes('airdrops.io'),
+    );
+    let syncSummary: {
+      added: number;
+      updated: number;
+      liveMode: string;
+      sourceUrl: string;
+    } | null = null;
+    if (hasAirdropsIo) {
+      syncSummary = await syncAirdropsIoIntoDb(db, {
+        allowLiveNetwork: mode === 'manual',
+      });
+    }
+
     for (const src of activeSources) {
       src.lastFetchedAtUtc = nowIso;
     }
@@ -695,7 +711,13 @@ export async function runDiscoveryPipeline(mode: 'auto' | 'manual' = 'manual') {
 
     // If developer added custom sources not yet linked to a drop, synthesize a curated watchlist check
     for (const customSrc of activeSources) {
-      if (['src-defillama', 'src-cryptorank', 'src-chverse-tg'].includes(customSrc.id)) continue;
+      if (
+        ['src-airdrops-io', 'src-defillama', 'src-cryptorank', 'src-chverse-tg'].includes(
+          customSrc.id,
+        )
+      ) {
+        continue;
+      }
       const slug = `source-${customSrc.id}`;
       const existing = db.airdrops.find((d) => d.id === slug);
       if (!existing) {
@@ -821,6 +843,7 @@ export async function runDiscoveryPipeline(mode: 'auto' | 'manual' = 'manual') {
       workerState: db.workerState,
       activeSourcesCount: activeSources.length,
       totalDrops: db.airdrops.length,
+      airdropsIoSync: syncSummary,
     };
   });
 }

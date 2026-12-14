@@ -373,39 +373,78 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                     {/* Checklist Tasks */}
                     <div className="mt-4 space-y-2">
                       {work.tasks.map((task) => (
-                        <button
+                        <div
                           key={task.id}
-                          type="button"
-                          onClick={() => void onToggleTask(work.id, task.id)}
-                          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 text-left text-xs transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                          className="rounded-2xl border px-3.5 py-2.5 text-xs transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
                           style={{
                             backgroundColor: 'var(--md-sys-color-surface-container-low)',
                             borderColor: 'var(--md-sys-color-outline-variant)',
                           }}
                         >
-                          <span className="flex items-center gap-2.5">
-                            <span
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                                task.completed
-                                  ? 'border-transparent bg-emerald-600 text-white'
-                                  : ''
-                              }`}
-                              style={
-                                task.completed
-                                  ? undefined
-                                  : { borderColor: 'var(--md-sys-color-outline)' }
-                              }
+                          <div className="flex items-start justify-between gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => void onToggleTask(work.id, task.id)}
+                              className="flex min-h-[28px] flex-1 cursor-pointer items-start gap-2.5 text-left"
                             >
-                              {task.completed && <Check className="h-3.5 w-3.5" />}
+                              <span
+                                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                  task.completed
+                                    ? 'border-transparent bg-emerald-600 text-white'
+                                    : ''
+                                }`}
+                                style={
+                                  task.completed
+                                    ? undefined
+                                    : { borderColor: 'var(--md-sys-color-outline)' }
+                                }
+                              >
+                                {task.completed && <Check className="h-3.5 w-3.5" />}
+                              </span>
+                              <span
+                                className={`leading-snug ${
+                                  task.completed ? 'line-through opacity-60' : 'font-semibold'
+                                }`}
+                              >
+                                {task.title}
+                              </span>
+                            </button>
+
+                            <span className="shrink-0 pt-0.5 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                              {task.frequency} · +{task.xp} XP
                             </span>
-                            <span className={task.completed ? 'line-through opacity-60' : 'font-medium'}>
-                              {task.title}
-                            </span>
-                          </span>
-                          <span className="shrink-0 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                            {task.frequency} · +{task.xp} XP
-                          </span>
-                        </button>
+                          </div>
+
+                          {(task.description || task.actionUrl) && (
+                            <div className="mt-1.5 pl-7">
+                              {task.description && (
+                                <p
+                                  className={`text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)] ${
+                                    task.completed ? 'opacity-60' : ''
+                                  }`}
+                                >
+                                  {task.description}
+                                </p>
+                              )}
+                              {task.actionUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onInspectUrl(
+                                      task.actionUrl!,
+                                      `${work.airdropName} · ${task.title}`,
+                                    )
+                                  }
+                                  className="mt-1.5 inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                                >
+                                  <span>Buka Langkah</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       ))}
                     </div>
 

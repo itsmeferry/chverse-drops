@@ -15,6 +15,10 @@ import {
   WorkEntry,
   WorkStatus,
 } from '../data/chverseData';
+import {
+  AIRDROPS_IO_CATALOG,
+  AIRDROPS_IO_SEED_SOURCES,
+} from '../data/airdropsIoSeed';
 
 const LOCAL_DB_STORAGE_KEY = 'chverse_local_db_v1';
 const LOCAL_DEV_AUTH_STORAGE_KEY = 'chverse_local_dev_auth_v1';
@@ -34,349 +38,9 @@ interface LocalDevAuthRecord {
   updatedAtUtc: string;
 }
 
-const LOCAL_SEED_AIRDROPS: AirdropDrop[] = [
-  {
-    id: 'monad-testnet',
-    slug: 'monad-testnet',
-    name: 'Monad Testnet',
-    shortTagline: 'Parallel EVM Layer-1 dengan throughput 10.000 TPS & dukungan developer penuh.',
-    category: 'Testnet',
-    chain: 'Monad Testnet',
-    websiteUrl: 'https://testnet.monad.xyz',
-    devReferralUrl: null,
-    docsUrl: 'https://docs.monad.xyz',
-    backers: ['Paradigm', 'Electric Capital', 'Dragonfly'],
-    totalFunding: '$225M',
-    socials: {
-      twitter: 'https://x.com/monad_xyz',
-      discord: 'https://discord.gg/monad',
-      github: 'https://github.com/monad-labs',
-    },
-    opportunityScore: 91,
-    riskScore: 16,
-    screeningStatus: 'PASSED',
-    socialEscalation: {
-      triggered: false,
-      stage1Score: 94,
-      organicRatio: 91,
-      communityActivity: 'Tinggi · Developer testnet aktif & forum governance terverifikasi',
-      developerActivity: 'Aktif · Rilis node SDK & RPC publik konsisten setiap minggu',
-      verdictNote: 'Lolos langsung Tahap 1: pendanaan besar ($225M) & backers Tier-1 terkonfirmasi.',
-    },
-    tasksTemplate: [
-      { id: 'monad-1', title: 'Klaim faucet MON testnet & verifikasi domain resmi', xp: 20, frequency: 'daily', requiresOnChainTx: false },
-      { id: 'monad-2', title: 'Uji swap & bridge token testnet di dApp ekosistem Monad', xp: 35, frequency: 'weekly', requiresOnChainTx: true },
-      { id: 'monad-3', title: 'Pantau pengumuman snapshot validator & developer quest', xp: 25, frequency: 'once', requiresOnChainTx: false },
-    ],
-    snapshotWindow: 'Est. Q1 2027 (Active Testnet)',
-    provenance: 'VERIFIED',
-    sourceLabel: 'CHV-Scout · Official Portal & CryptoRank',
-    checkedAtUtc: '2026-12-12T04:00:00Z',
-    updatedAtUtc: '2026-12-12T04:00:00Z',
-    effectiveActionUrl: 'https://testnet.monad.xyz',
-    hasDevReferral: false,
-  },
-  {
-    id: 'hyperliquid-s2',
-    slug: 'hyperliquid-s2',
-    name: 'Hyperliquid Season 2',
-    shortTagline: 'Protokol orderbook perpetual L1 on-chain & ekosistem HyperEVM Season 2.',
-    category: 'DeFi',
-    chain: 'HyperEVM / L1',
-    websiteUrl: 'https://app.hyperliquid.xyz',
-    devReferralUrl: null,
-    docsUrl: 'https://hyperliquid.gitbook.io',
-    backers: ['Hyperliquid Foundation (Self-Funded)'],
-    totalFunding: 'Protocol Revenue · Self-Funded',
-    socials: {
-      twitter: 'https://x.com/HyperliquidX',
-      discord: 'https://discord.gg/hyperliquid',
-      github: 'https://github.com/hyperliquid-dex',
-    },
-    opportunityScore: 87,
-    riskScore: 22,
-    screeningStatus: 'PASSED',
-    socialEscalation: {
-      triggered: false,
-      stage1Score: 88,
-      organicRatio: 88,
-      communityActivity: 'Sangat aktif · Volume organik perp & spot L1 terverifikasi on-chain',
-      developerActivity: 'Aktif · Deployment ekosistem HyperEVM berjalan terbuka',
-      verdictNote: 'Lolos Tahap 1 dengan rekam jejak distribusi Season 1 yang transparan.',
-    },
-    tasksTemplate: [
-      { id: 'hl-1', title: 'Eksplorasi kontrak spot & vault resmi HyperEVM', xp: 30, frequency: 'weekly', requiresOnChainTx: true },
-      { id: 'hl-2', title: 'Cek jadwal epoch & poin Season 2 mingguan', xp: 20, frequency: 'weekly', requiresOnChainTx: false },
-      { id: 'hl-3', title: 'Verifikasi sertifikat domain app.hyperliquid.xyz sebelum interaksi', xp: 15, frequency: 'once', requiresOnChainTx: false },
-    ],
-    snapshotWindow: 'Weekly Epoch (Ongoing)',
-    provenance: 'VERIFIED',
-    sourceLabel: 'CHV-Scout · DefiLlama & Official Docs',
-    checkedAtUtc: '2026-12-12T03:40:00Z',
-    updatedAtUtc: '2026-12-12T03:40:00Z',
-    effectiveActionUrl: 'https://app.hyperliquid.xyz',
-    hasDevReferral: false,
-  },
-  {
-    id: 'kaito-yap',
-    slug: 'kaito-yap',
-    name: 'Kaito Mindshare Yap',
-    shortTagline: 'Platform SocialFi riset AI & program poin Yap untuk kreator riset Web3.',
-    category: 'Social',
-    chain: 'Base / Ethereum',
-    websiteUrl: 'https://yaps.kaito.ai',
-    devReferralUrl: null,
-    docsUrl: 'https://docs.kaito.ai',
-    backers: ['Dragonfly', 'Sequoia China', 'Jane Street'],
-    totalFunding: '$10.8M',
-    socials: {
-      twitter: 'https://x.com/KaitoAI',
-      discord: 'https://discord.gg/kaitoai',
-    },
-    opportunityScore: 81,
-    riskScore: 19,
-    screeningStatus: 'PASSED',
-    socialEscalation: {
-      triggered: false,
-      stage1Score: 83,
-      organicRatio: 85,
-      communityActivity: 'Organik tinggi · Diskusi riset kripto berbobot tinggi di X',
-      developerActivity: 'Stabil · API indexing & dashboard mindshare rutin diperbarui',
-      verdictNote: 'Lolos Tahap 1: backers jelas ($10.8M) & tanpa risiko approval on-chain.',
-    },
-    tasksTemplate: [
-      { id: 'kaito-1', title: 'Verifikasi akun X & ikuti pedoman kualitas anti-spam Yap', xp: 20, frequency: 'once', requiresOnChainTx: false },
-      { id: 'kaito-2', title: 'Publikasi utas riset Web3 harian dengan data terverifikasi', xp: 25, frequency: 'daily', requiresOnChainTx: false },
-    ],
-    snapshotWindow: 'Rolling Mindshare Epochs',
-    provenance: 'VERIFIED',
-    sourceLabel: 'CHV-Scout · RootData & Social Radar',
-    checkedAtUtc: '2026-12-12T03:15:00Z',
-    updatedAtUtc: '2026-12-12T03:15:00Z',
-    effectiveActionUrl: 'https://yaps.kaito.ai',
-    hasDevReferral: false,
-  },
-  {
-    id: 'grass-s2-depin',
-    slug: 'grass-s2-depin',
-    name: 'Grass Season 2 Node',
-    shortTagline: 'Jaringan DePIN bandwidth terdesentralisasi untuk pengumpulan data pelatihan AI.',
-    category: 'Node/DePIN',
-    chain: 'Solana L2',
-    websiteUrl: 'https://app.getgrass.io',
-    devReferralUrl: null,
-    docsUrl: 'https://grass-foundation.gitbook.io',
-    backers: ['Polychain Capital', 'Tribe Capital'],
-    totalFunding: '$4.5M',
-    socials: {
-      twitter: 'https://x.com/getgrass_io',
-      discord: 'https://discord.gg/getgrass',
-      github: 'https://github.com/getgrass-io',
-    },
-    opportunityScore: 79,
-    riskScore: 21,
-    screeningStatus: 'PASSED',
-    socialEscalation: {
-      triggered: false,
-      stage1Score: 78,
-      organicRatio: 82,
-      communityActivity: 'Aktif · Komunitas operator node desktop konsisten',
-      developerActivity: 'Aktif · Rilis desktop node v5 dengan audit keamanan ringan',
-      verdictNote: 'Lolos Tahap 1: kelanjutan distribusi tervalidasi ke Season 2.',
-    },
-    tasksTemplate: [
-      { id: 'grass-1', title: 'Aktifkan node desktop & cek uptime harian', xp: 15, frequency: 'daily', requiresOnChainTx: false },
-      { id: 'grass-2', title: 'Verifikasi wallet penerima reward Solana di dashboard resmi', xp: 20, frequency: 'once', requiresOnChainTx: false },
-    ],
-    snapshotWindow: 'Stage 2 Epoch Active',
-    provenance: 'VERIFIED',
-    sourceLabel: 'CHV-Scout · DePIN Scan & Docs',
-    checkedAtUtc: '2026-12-12T02:55:00Z',
-    updatedAtUtc: '2026-12-12T02:55:00Z',
-    effectiveActionUrl: 'https://app.getgrass.io',
-    hasDevReferral: false,
-  },
-  {
-    id: 'eclipse-modular-lab',
-    slug: 'eclipse-modular-lab',
-    name: 'Eclipse Modular Lab',
-    shortTagline: 'Ekosistem SVM Rollup dengan eksperimen bridge & aplikasi komunitas awal.',
-    category: 'Testnet',
-    chain: 'Eclipse (SVM on ETH)',
-    websiteUrl: 'https://app.eclipse.xyz',
-    devReferralUrl: null,
-    docsUrl: 'https://docs.eclipse.xyz',
-    backers: [],
-    totalFunding: null,
-    socials: {
-      twitter: 'https://x.com/EclipseFND',
-      discord: 'https://discord.gg/eclipse-fnd',
-      github: 'https://github.com/Eclipse-Laboratories-Inc',
-    },
-    opportunityScore: 76,
-    riskScore: 27,
-    screeningStatus: 'PASSED',
-    socialEscalation: {
-      triggered: true,
-      stage1Score: 58,
-      organicRatio: 84,
-      communityActivity: 'Organik 84% · Diskusi developer Rust/SVM & builder sangat aktif',
-      developerActivity: 'Kuat · 30+ commit mingguan di repo infrastruktur publik',
-      verdictNote: 'Tahap 1 skor 58 (funding kampanye belum diumumkan) → Eskalasi Tahap 2 lolos karena kualitas diskusi & GitHub sangat kuat.',
-    },
-    tasksTemplate: [
-      { id: 'ec-1', title: 'Cek status bridge resmi ETH ↔ Eclipse & dokumentasi keamanan', xp: 20, frequency: 'once', requiresOnChainTx: false },
-      { id: 'ec-2', title: 'Interaksi rutin mingguan di dApp ekosistem testnet resmi', xp: 30, frequency: 'weekly', requiresOnChainTx: true },
-    ],
-    snapshotWindow: 'Est. H-18 Snapshot Window',
-    provenance: 'ESTIMATED',
-    sourceLabel: 'CHV-Scout + Stage 2 Social Escalation',
-    checkedAtUtc: '2026-12-12T02:30:00Z',
-    updatedAtUtc: '2026-12-12T02:30:00Z',
-    effectiveActionUrl: 'https://app.eclipse.xyz',
-    hasDevReferral: false,
-  },
-  {
-    id: 'ton-open-league-miniapp',
-    slug: 'ton-open-league-miniapp',
-    name: 'TON Open Quest Hub',
-    shortTagline: 'Kampanye quest resmi ekosistem Telegram Mini-App berbasis jaringan TON.',
-    category: 'Mini-App',
-    chain: 'TON Network',
-    websiteUrl: 'https://ton.org/en/open-league',
-    devReferralUrl: null,
-    docsUrl: 'https://docs.ton.org',
-    backers: ['TON Foundation Ecosystem Grant'],
-    totalFunding: null,
-    socials: {
-      twitter: 'https://x.com/ton_blockchain',
-      telegram: 'https://t.me/tonblockchain',
-      github: 'https://github.com/ton-blockchain',
-    },
-    opportunityScore: 74,
-    riskScore: 24,
-    screeningStatus: 'PASSED',
-    socialEscalation: {
-      triggered: true,
-      stage1Score: 61,
-      organicRatio: 89,
-      communityActivity: 'Organik 89% · Kampanye terverifikasi kanal resmi @tonblockchain',
-      developerActivity: 'Aktif · SDK Mini-App & smart contract FunC diperbarui terbuka',
-      verdictNote: 'Tahap 1 skor 61 (tanpa raise VC terpisah) → Eskalasi Sosial Tahap 2 memverifikasi sinyal organik tinggi.',
-    },
-    tasksTemplate: [
-      { id: 'ton-1', title: 'Selesaikan check-in quest harian Mini-App dari tautan resmi TON', xp: 15, frequency: 'daily', requiresOnChainTx: false },
-      { id: 'ton-2', title: 'Verifikasi badges & eligibilitas dompet non-custodial TON', xp: 25, frequency: 'once', requiresOnChainTx: false },
-    ],
-    snapshotWindow: 'Season Open League Active',
-    provenance: 'VERIFIED',
-    sourceLabel: 'CHV-Scout + Stage 2 Social Escalation',
-    checkedAtUtc: '2026-12-12T02:10:00Z',
-    updatedAtUtc: '2026-12-12T02:10:00Z',
-    effectiveActionUrl: 'https://ton.org/en/open-league',
-    hasDevReferral: false,
-  },
-  {
-    id: 'zenith-bridge-watch',
-    slug: 'zenith-bridge-watch',
-    name: 'Zenith Cross-Bridge',
-    shortTagline: 'Protokol likuiditas lintas-chain baru dengan dokumentasi & backers masih terbatas.',
-    category: 'DeFi',
-    chain: 'Arbitrum / Base',
-    websiteUrl: 'https://example.org/zenith-bridge-watch',
-    devReferralUrl: null,
-    docsUrl: 'https://example.org/zenith-docs',
-    backers: [],
-    totalFunding: null,
-    socials: {
-      twitter: 'https://x.com/example_zenith',
-    },
-    opportunityScore: 52,
-    riskScore: 56,
-    screeningStatus: 'WATCH',
-    socialEscalation: {
-      triggered: true,
-      stage1Score: 34,
-      organicRatio: 49,
-      communityActivity: 'Sedang · Banyak komentar repetitif, minim diskusi teknis',
-      developerActivity: 'Terbatas · Belum ada repository kontrak publik yang diaudit',
-      verdictNote: 'Masuk status WATCH: menunggu kejelasan audit smart contract & pendanaan.',
-    },
-    tasksTemplate: [
-      { id: 'zen-1', title: 'Pantau publikasi audit kontrak sebelum menghubungkan wallet', xp: 15, frequency: 'once', requiresOnChainTx: false },
-    ],
-    snapshotWindow: 'Belum Dikonfirmasi',
-    provenance: 'UNVERIFIED',
-    sourceLabel: 'CHV-Scout Watchlist',
-    checkedAtUtc: '2026-12-12T01:40:00Z',
-    updatedAtUtc: '2026-12-12T01:40:00Z',
-    effectiveActionUrl: 'https://example.org/zenith-bridge-watch',
-    hasDevReferral: false,
-  },
-  {
-    id: 'claim-airdrop-mirror-trap',
-    slug: 'claim-airdrop-mirror-trap',
-    name: 'InstantClaim Bonus Mirror',
-    shortTagline: 'Kampanye klaim cepat mencurigakan dengan pola drainer permit2 & domain tiruan.',
-    category: 'Social',
-    chain: 'Ethereum Mainnet',
-    websiteUrl: 'https://example.org/blocked-mirror-trap',
-    devReferralUrl: null,
-    docsUrl: 'https://example.org/blocked-mirror-docs',
-    backers: [],
-    totalFunding: null,
-    socials: {},
-    opportunityScore: 11,
-    riskScore: 94,
-    screeningStatus: 'REJECTED',
-    socialEscalation: {
-      triggered: true,
-      stage1Score: 12,
-      organicRatio: 9,
-      communityActivity: '91% bot/spam reply & laporan phishing komunitas',
-      developerActivity: 'Tidak ada kode terbuka · Pola unlimited ERC-20 approval terdeteksi',
-      verdictNote: 'DIBLOKIR oleh CHV-Shield & CHV-Guard: indikasi kuat wallet drainer.',
-    },
-    tasksTemplate: [],
-    snapshotWindow: null,
-    provenance: 'UNVERIFIED',
-    sourceLabel: 'CHV-Shield Threat Intelligence',
-    checkedAtUtc: '2026-12-12T01:00:00Z',
-    updatedAtUtc: '2026-12-12T01:00:00Z',
-    effectiveActionUrl: 'https://example.org/blocked-mirror-trap',
-    hasDevReferral: false,
-  },
-];
+const LOCAL_SEED_AIRDROPS: AirdropDrop[] = AIRDROPS_IO_CATALOG;
 
-const LOCAL_SEED_SOURCES: CustomSourceRecord[] = [
-  {
-    id: 'src-defillama',
-    label: 'DefiLlama Airdrops Index',
-    sourceType: 'api',
-    url: 'https://defillama.com/airdrops',
-    isActive: true,
-    lastFetchedAtUtc: '2026-12-12T04:00:00Z',
-    addedAtUtc: '2026-12-11T08:00:00Z',
-  },
-  {
-    id: 'src-cryptorank',
-    label: 'CryptoRank Drops Portal',
-    sourceType: 'web',
-    url: 'https://cryptorank.io/drophunting',
-    isActive: true,
-    lastFetchedAtUtc: '2026-12-12T04:00:00Z',
-    addedAtUtc: '2026-12-11T08:05:00Z',
-  },
-  {
-    id: 'src-chverse-tg',
-    label: 'CHVerse Official Signal Feed',
-    sourceType: 'social',
-    url: 'https://t.me/CHVerse',
-    isActive: true,
-    lastFetchedAtUtc: '2026-12-12T04:00:00Z',
-    addedAtUtc: '2026-12-11T08:10:00Z',
-  },
-];
+const LOCAL_SEED_SOURCES: CustomSourceRecord[] = AIRDROPS_IO_SEED_SOURCES;
 
 function randomHex(byteLength = 12): string {
   const bytes = new Uint8Array(byteLength);
@@ -433,36 +97,86 @@ async function hashLocalPin(pin: string, saltBytes: Uint8Array): Promise<string>
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
+function mergeAirdropsSeedIntoLocal(
+  existingAirdrops: AirdropDrop[],
+  existingSources: CustomSourceRecord[],
+): { airdrops: AirdropDrop[]; customSources: CustomSourceRecord[]; changed: boolean } {
+  let changed = false;
+  const seedById = new Map(LOCAL_SEED_AIRDROPS.map((item) => [item.id, item]));
+  const nextAirdrops = existingAirdrops.map((existing) => {
+    const seed = seedById.get(existing.id);
+    if (!seed) return existing;
+    const needsEnrich =
+      !existing.sourceListingUrl ||
+      !Array.isArray(existing.stepByStepGuide) ||
+      existing.stepByStepGuide.length === 0 ||
+      existing.tasksTemplate.some((t) => !t.description);
+    if (!needsEnrich) return existing;
+    changed = true;
+    return {
+      ...seed,
+      devReferralUrl: existing.devReferralUrl ?? seed.devReferralUrl,
+      effectiveActionUrl:
+        existing.devReferralUrl && existing.devReferralUrl.startsWith('https://')
+          ? existing.devReferralUrl
+          : seed.websiteUrl,
+      hasDevReferral: Boolean(existing.devReferralUrl),
+    };
+  });
+
+  const existingIds = new Set(nextAirdrops.map((a) => a.id));
+  const missingSeeds = LOCAL_SEED_AIRDROPS.filter((seed) => !existingIds.has(seed.id));
+  if (missingSeeds.length > 0) {
+    changed = true;
+  }
+  const mergedAirdrops = [...missingSeeds, ...nextAirdrops];
+
+  const mergedSources = [...existingSources];
+  for (const src of LOCAL_SEED_SOURCES) {
+    if (!mergedSources.some((s) => s.id === src.id || s.url === src.url)) {
+      mergedSources.unshift(src);
+      changed = true;
+    }
+  }
+
+  return { airdrops: mergedAirdrops, customSources: mergedSources, changed };
+}
+
 function loadLocalDb(): LocalDbState {
   try {
     const raw = localStorage.getItem(LOCAL_DB_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<LocalDbState>;
-      const airdrops =
+      const rawAirdrops =
         Array.isArray(parsed.airdrops) && parsed.airdrops.length > 0
           ? parsed.airdrops
           : LOCAL_SEED_AIRDROPS;
-      const customSources =
+      const rawSources =
         Array.isArray(parsed.customSources) && parsed.customSources.length > 0
           ? parsed.customSources
           : LOCAL_SEED_SOURCES;
-      return {
-        airdrops,
-        customSources,
+      const merged = mergeAirdropsSeedIntoLocal(rawAirdrops, rawSources);
+      const nextState: LocalDbState = {
+        airdrops: merged.airdrops,
+        customSources: merged.customSources,
         works: Array.isArray(parsed.works) ? parsed.works : [],
         reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
-        workerState: parsed.workerState ?? {
-          lastRunAtUtc: new Date().toISOString(),
-          lastRunMode: 'auto',
-          processedCount: airdrops.length,
-          passedCount: airdrops.filter((a) => a.screeningStatus === 'PASSED').length,
-          escalatedPassedCount: airdrops.filter(
+        workerState: {
+          lastRunAtUtc: parsed.workerState?.lastRunAtUtc ?? new Date().toISOString(),
+          lastRunMode: parsed.workerState?.lastRunMode ?? 'auto',
+          processedCount: merged.airdrops.length,
+          passedCount: merged.airdrops.filter((a) => a.screeningStatus === 'PASSED').length,
+          escalatedPassedCount: merged.airdrops.filter(
             (a) => a.screeningStatus === 'PASSED' && a.socialEscalation.triggered,
           ).length,
-          watchCount: airdrops.filter((a) => a.screeningStatus === 'WATCH').length,
-          rejectedCount: airdrops.filter((a) => a.screeningStatus === 'REJECTED').length,
+          watchCount: merged.airdrops.filter((a) => a.screeningStatus === 'WATCH').length,
+          rejectedCount: merged.airdrops.filter((a) => a.screeningStatus === 'REJECTED').length,
         },
       };
+      if (merged.changed) {
+        saveLocalDb(nextState);
+      }
+      return nextState;
     }
   } catch {
     // Fallback below
@@ -940,7 +654,14 @@ export function localAddWork(
       : 'https://example.org/custom-audit');
   const tasksSource = dbDrop?.tasksTemplate ??
     payload.customDrop?.tasksTemplate ?? [
-      { id: `${targetId}-t1`, title: `Verifikasi domain resmi & pengumuman ${name}`, xp: 20, frequency: 'once' as const },
+      {
+        id: `${targetId}-t1`,
+        title: `Verifikasi domain resmi & pengumuman ${name}`,
+        description: `Kunjungi portal resmi ${name} dan verifikasi sertifikat domain HTTPS sebelum melakukan interaksi wallet.`,
+        actionUrl: websiteUrl,
+        xp: 20,
+        frequency: 'once' as const,
+      },
     ];
 
   const record: WorkEntry = {
@@ -958,6 +679,8 @@ export function localAddWork(
     tasks: tasksSource.map((t, i) => ({
       id: `${targetId}-task-${i}-${Date.now()}`,
       title: String(t.title),
+      description: 'description' in t && typeof t.description === 'string' ? t.description : undefined,
+      actionUrl: 'actionUrl' in t && typeof t.actionUrl === 'string' ? t.actionUrl : undefined,
       xp: Number(t.xp ?? 20),
       frequency: t.frequency === 'daily' || t.frequency === 'weekly' ? t.frequency : 'once',
       completed: false,
@@ -1065,7 +788,11 @@ export function localRunDiscoveryWorker(): {
   }
 
   for (const src of activeSources) {
-    if (['src-defillama', 'src-cryptorank', 'src-chverse-tg'].includes(src.id)) continue;
+    if (
+      ['src-airdrops-io', 'src-defillama', 'src-cryptorank', 'src-chverse-tg'].includes(src.id)
+    ) {
+      continue;
+    }
     const slug = `source-${src.id}`;
     if (!db.airdrops.some((d) => d.id === slug)) {
       db.airdrops.unshift({

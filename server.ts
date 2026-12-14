@@ -551,6 +551,23 @@ async function startServer() {
     }
   });
 
+  app.post('/api/chvai/sync-airdrops-io', async (_req, res) => {
+    try {
+      const summary = await runDiscoveryPipeline('manual');
+      const db = getDbSnapshot();
+      res.json({
+        ...summary,
+        drops: db.airdrops
+          .filter((d) => d.screeningStatus === 'PASSED')
+          .map(formatDropForPublic),
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Sinkronisasi airdrops.io gagal diproses.',
+      });
+    }
+  });
+
   // Backwards-compatible alias for `/api/chvai`
   app.post('/api/chvai', async (req: AuthedRequest, res) => {
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
@@ -625,7 +642,14 @@ async function startServer() {
           ? customDrop.websiteUrl
           : 'https://example.org/custom-audit');
       const tasksSource = dbDrop?.tasksTemplate ?? customDrop?.tasksTemplate ?? [
-        { id: `${targetId}-t1`, title: `Verifikasi domain resmi & pengumuman ${name}`, xp: 20, frequency: 'once' as const },
+        {
+          id: `${targetId}-t1`,
+          title: `Verifikasi domain resmi & pengumuman ${name}`,
+          description: `Kunjungi portal resmi ${name} dan pastikan domain HTTPS valid sebelum interaksi wallet.`,
+          actionUrl: websiteUrl,
+          xp: 20,
+          frequency: 'once' as const,
+        },
       ];
 
       const record = {
@@ -642,6 +666,8 @@ async function startServer() {
         tasks: tasksSource.map((t, i) => ({
           id: `${targetId}-task-${i}-${Date.now()}`,
           title: String(t.title),
+          description: 'description' in t && typeof t.description === 'string' ? t.description : undefined,
+          actionUrl: 'actionUrl' in t && typeof t.actionUrl === 'string' ? t.actionUrl : undefined,
           xp: Number(t.xp ?? 20),
           frequency: (t.frequency === 'daily' || t.frequency === 'weekly' ? t.frequency : 'once') as
             | 'once'

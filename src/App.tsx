@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { AirdropDetailSheet } from './components/AirdropDetailSheet';
 import { AppShell, NavDestination } from './components/AppShell';
 import { HomeView } from './components/HomeView';
 import { NotificationsPanel } from './components/NotificationsPanel';
@@ -273,6 +274,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifBarOpen, setNotifBarOpen] = useState(false);
   const [phishingUrl, setPhishingUrl] = useState<{ url: string; label: string } | null>(null);
+  const [selectedDropDetail, setSelectedDropDetail] = useState<AirdropDrop | null>(null);
   const [devConsoleOpen, setDevConsoleOpen] = useState(false);
   const [deviceNotificationPermission, setDeviceNotificationPermission] =
     useState<DeviceNotificationPermissionState>('prompt');
@@ -579,7 +581,7 @@ export default function App() {
         localRunDiscoveryWorker();
       } else {
         try {
-          await apiRequestJson('/api/chvai/worker/run', { method: 'POST' }, 8000);
+          await apiRequestJson('/api/chvai/sync-airdrops-io', { method: 'POST' }, 9000);
         } catch (err) {
           if (err instanceof ApiConnectivityError) {
             localRunDiscoveryWorker();
@@ -1026,6 +1028,10 @@ export default function App() {
         setPhishingUrl(null);
         return true;
       }
+      if (selectedDropDetail !== null) {
+        setSelectedDropDetail(null);
+        return true;
+      }
       if (devConsoleOpen) {
         setDevConsoleOpen(false);
         return true;
@@ -1055,6 +1061,7 @@ export default function App() {
     handleSecondaryBack,
     notifBarOpen,
     phishingUrl,
+    selectedDropDetail,
     settingsSubPage,
     walletSession,
   ]);
@@ -1161,7 +1168,7 @@ export default function App() {
         onBackPress={subMenuHeaderTitle ? handleSecondaryBack : undefined}
         notifBarOpen={notifBarOpen}
         onToggleNotifBar={() => setNotifBarOpen((v) => !v)}
-        blockDrawerSwipe={phishingUrl !== null || devConsoleOpen}
+        blockDrawerSwipe={phishingUrl !== null || devConsoleOpen || selectedDropDetail !== null}
         walletAddress={walletSession.walletAddress}
         walletType={walletSession.walletType}
         totalXp={totalXp}
@@ -1205,6 +1212,7 @@ export default function App() {
                 isRefreshingWorker={isRefreshingWorker}
                 onTriggerWorker={() => void handleTriggerWorker()}
                 onStartTasks={(drop) => void handleStartDropTasks(drop)}
+                onOpenDetail={(drop) => setSelectedDropDetail(drop)}
                 onInspectUrl={handleInspectUrl}
                 onNavigateTab={(tab) => handleNavigate(tab)}
               />
@@ -1483,6 +1491,14 @@ export default function App() {
             />
           </Suspense>
         )}
+
+        <AirdropDetailSheet
+          drop={selectedDropDetail}
+          isTracked={Boolean(selectedDropDetail && trackedDropIds.has(selectedDropDetail.id))}
+          onClose={() => setSelectedDropDetail(null)}
+          onStartTasks={(drop) => void handleStartDropTasks(drop)}
+          onInspectUrl={handleInspectUrl}
+        />
 
         <PhishingGuardModal
           url={phishingUrl?.url ?? null}

@@ -27,6 +27,18 @@ export interface WalletKeystoreRecord {
 export interface AirdropTaskTemplate {
   id: string;
   title: string;
+  description?: string;
+  actionUrl?: string;
+  xp: number;
+  frequency: 'once' | 'daily' | 'weekly';
+  requiresOnChainTx: boolean;
+}
+
+export interface AirdropStepInstruction {
+  stepNumber: number;
+  title: string;
+  instruction: string;
+  actionUrl?: string;
   xp: number;
   frequency: 'once' | 'daily' | 'weekly';
   requiresOnChainTx: boolean;
@@ -51,6 +63,13 @@ export interface AirdropDrop {
   websiteUrl: string;
   devReferralUrl: string | null;
   docsUrl: string;
+  sourceListingUrl?: string;
+  tokenTicker?: string | null;
+  rewardEstimate?: string | null;
+  campaignType?: 'Confirmed' | 'Potential' | 'Testnet' | 'Retroactive' | 'Claimable';
+  difficulty?: 'Easy' | 'Medium' | 'Hard';
+  requirements?: string[];
+  stepByStepGuide?: AirdropStepInstruction[];
   backers: string[];
   totalFunding: string | null;
   socials: {
@@ -58,6 +77,8 @@ export interface AirdropDrop {
     discord?: string;
     telegram?: string;
     github?: string;
+    medium?: string;
+    website?: string;
   };
   opportunityScore: number;
   riskScore: number;
@@ -76,6 +97,8 @@ export interface AirdropDrop {
 export interface WorkTaskItem {
   id: string;
   title: string;
+  description?: string;
+  actionUrl?: string;
   xp: number;
   frequency: 'once' | 'daily' | 'weekly';
   completed: boolean;
@@ -199,7 +222,7 @@ export interface ReleaseUpdateInfo {
   source: 'github-releases' | 'local-baseline';
 }
 
-export const APP_VERSION = '0.1.5-beta';
+export const APP_VERSION = '0.1.6-beta';
 export const APP_OWNER = 'itsmeferry';
 export const APP_GITHUB_URL = 'https://github.com/itsmeferry/chverse-drops';
 export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
@@ -210,10 +233,9 @@ export const APP_DESCRIPTION_FULL =
   'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops V2 memadukan bahasa desain Material You adaptif (System, Light, Dark, AMOLED) dengan arsitektur Hybrid Capacitor Android serta orkestrasi 8 Agen AI CHVAi. Pembuatan dan backup wallet berjalan 100% non-custodial di sisi klien (PBKDF2 + AES-GCM), tanpa pernah mengirim seed phrase atau private key ke server.';
 
 export const DEFAULT_VERSION_CHANGELOG: string[] = [
-  'Menu Settings Material 3 bergrup rapi ala Android 17 dengan sub-halaman Appearance, App Updates terintegrasi, dan Server API.',
-  'Judul seluruh sub-menu kini menyatu di Top App Bar, scrollbar tersembunyi menyeluruh, serta gestur swipe kanan untuk membuka App Drawer.',
-  'Notification Bar real-time bergaya modern (Unread/Read/Archived, grup Today & Yesterday, swipe kanan hapus, swipe kiri arsip, dan Notifikasi Push HP).',
-  'Optimasi 144Hz Smooth Rendering Engine di Android WebView & Web agar transisi serta virtualized scrolling anti-lag.',
+  'Integrasi langsung katalog airdrop terkurasi dari airdrops.io melalui multi-tier ingestion adapter (Express + Gemini Search Grounding + sinkronisasi on-device).',
+  'Tampilan Detail Lengkap setiap airdrop (AirdropDetailSheet): Tautan Resmi & Sosial Media lengkap, daftar Backer/Investor, Total Fundraising, Token Ticker, Estimasi Reward, Tingkat Kesulitan, dan Syarat Partisipasi.',
+  'Binding Task 1:1 sesuai instruksi resmi airdrops.io di Home & My Work lengkap dengan instruksi langkah terperinci serta tombol aksi langsung di tiap langkah.',
 ];
 
 interface ParsedChverseVersion {
