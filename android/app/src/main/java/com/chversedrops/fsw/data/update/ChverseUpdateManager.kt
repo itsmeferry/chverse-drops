@@ -109,7 +109,14 @@ object ChverseUpdateManager {
     fun postSystemUpdateNotification(context: Context, info: ApkUpdateInfo) {
         if (!info.updateAvailable) return
         ensureNotificationChannel(context)
-        if (!hasNotificationPermission(context)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
 
         val tapIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -132,8 +139,10 @@ object ChverseUpdateManager {
             .setContentIntent(pendingIntent)
             .build()
 
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).notify(UPDATE_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // Permission revoked by OS at runtime
         }
     }
 
@@ -146,7 +155,14 @@ object ChverseUpdateManager {
         targetDest: String? = null,
     ): Boolean {
         ensureNotificationChannel(context)
-        if (!hasNotificationPermission(context)) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
 
         val uniqueKey = "${statusTag.orEmpty()}:${title.ifBlank { message }}"
         val notificationId = LIVE_ALERT_NOTIFICATION_ID + (kotlin.math.abs(uniqueKey.hashCode()) % 500)
@@ -184,10 +200,12 @@ object ChverseUpdateManager {
             builder.setSubText(statusTag)
         }
 
-        return runCatching {
+        return try {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
             true
-        }.getOrDefault(false)
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     fun extractDynamicPaletteHexMap(context: Context): Map<String, Any> {
