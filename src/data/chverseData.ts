@@ -174,9 +174,13 @@ export interface NotificationItem {
   title: string;
   message: string;
   timestampLabel: string;
+  createdAtIso?: string;
+  actor?: string;
+  targetName?: string;
+  actionType?: 'update' | 'task' | 'alert';
   read: boolean;
   archived?: boolean;
-  actionTarget?: 'about' | 'home' | 'work';
+  actionTarget?: 'about' | 'updates' | 'home' | 'work';
   actionUrl?: string;
 }
 
@@ -195,7 +199,7 @@ export interface ReleaseUpdateInfo {
   source: 'github-releases' | 'local-baseline';
 }
 
-export const APP_VERSION = '0.1.4-beta';
+export const APP_VERSION = '0.1.5-beta';
 export const APP_OWNER = 'itsmeferry';
 export const APP_GITHUB_URL = 'https://github.com/itsmeferry/chverse-drops';
 export const APP_PACKAGE_ID = 'com.chversedrops.fsw';
@@ -206,10 +210,10 @@ export const APP_DESCRIPTION_FULL =
   'Jelajahi peluang ekosistem Web3 dengan riset berbasis bukti, bukan spekulasi. CHVerse Drops V2 memadukan bahasa desain Material You adaptif (System, Light, Dark, AMOLED) dengan arsitektur Hybrid Capacitor Android serta orkestrasi 8 Agen AI CHVAi. Pembuatan dan backup wallet berjalan 100% non-custodial di sisi klien (PBKDF2 + AES-GCM), tanpa pernah mengirim seed phrase atau private key ke server.';
 
 export const DEFAULT_VERSION_CHANGELOG: string[] = [
-  'Desain Settings Material 3 Expressive baru: picker 3-ponsel System/Light/Dark + AMOLED Pure Black (#000), Material You Dynamic Color, grid 11 palet CHVerse, dan tombol Reset Data terpusat.',
-  'Bottom Navbar super mulus 60/120Hz tanpa animasi layout patah-patah + virtualisasi feed (@tanstack/react-virtual) & Web Worker untuk audit ABI/dompet bebas jank.',
-  'Mesin Auto-Update senyap (Silent GitHub Release preload + WorkManager 6-jam + Service Worker PWA autoUpdate) serta sinkronisasi Dynamic Color Android 12–17.',
-  'Peripheral & multitasking penuh: Live Updates status snapshot/CHV-Shield, Interactive PiP monitor, Continue-On/Handoff share, dan shortcut keyboard (Alt+1..4, Alt+S, Alt+M).',
+  'Menu Settings Material 3 bergrup rapi ala Android 17 dengan sub-halaman Appearance, App Updates terintegrasi, dan Server API.',
+  'Judul seluruh sub-menu kini menyatu di Top App Bar, scrollbar tersembunyi menyeluruh, serta gestur swipe kanan untuk membuka App Drawer.',
+  'Notification Bar real-time bergaya modern (Unread/Read/Archived, grup Today & Yesterday, swipe kanan hapus, swipe kiri arsip, dan Notifikasi Push HP).',
+  'Optimasi 144Hz Smooth Rendering Engine di Android WebView & Web agar transisi serta virtualized scrolling anti-lag.',
 ];
 
 interface ParsedChverseVersion {
@@ -883,32 +887,44 @@ export const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'notif-1',
     category: 'System',
-    title: 'CHVerse Drops V2 Material You Aktif',
+    actor: 'CHV-Core',
+    targetName: 'Material You 144Hz',
+    title: 'CHVerse Drops Material You 144Hz Aktif',
     message:
-      '8 Agen CHVAi, sistem Evaluasi 2-Tahap, dan Wallet Non-Custodial aktif dengan proteksi anti-phishing.',
+      '8 Agen CHVAi, Evaluasi 2-Tahap, dan Wallet Non-Custodial aktif dengan sinkronisasi real-time & proteksi anti-phishing.',
     timestampLabel: 'Baru saja',
+    createdAtIso: new Date(Date.now() - 10 * 60_000).toISOString(),
+    actionType: 'alert',
     read: false,
     actionTarget: 'home',
   },
   {
     id: 'notif-2',
     category: 'Airdrop',
+    actor: 'CHV-Track',
+    targetName: 'My Work Snapshot',
     title: 'CHV-Track Siap Memantau Progres Kerja',
     message:
-      'Tambahkan proyek dari Curated Drops atau CHVAi Audit ke My Work untuk mendapat pengingat otomatis.',
+      'Tambahkan proyek dari Curated Drops atau CHVAi Audit ke My Work untuk mendapat pengingat otomatis langsung ke HP.',
     timestampLabel: 'Hari ini',
+    createdAtIso: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    actionType: 'task',
     read: false,
     actionTarget: 'work',
   },
   {
     id: 'notif-3',
     category: 'Updates',
-    title: 'Rilis Beta v0.1.1-beta Siap Sinkronisasi',
+    actor: 'CHVerse Releases',
+    targetName: 'App Updates',
+    title: 'Pembaruan Aplikasi Terintegrasi di Settings',
     message:
-      'Perbarui lewat menu Hub -> About & OTA untuk mengunduh dan memasang Release APK terbaru langsung di dalam aplikasi.',
-    timestampLabel: 'Info Rilis',
+      'Periksa & pasang pembaruan Release APK langsung dari Settings → App Updates tanpa keluar aplikasi.',
+    timestampLabel: 'Kemarin',
+    createdAtIso: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+    actionType: 'update',
     read: true,
-    actionTarget: 'about',
+    actionTarget: 'updates',
   },
 ];
 

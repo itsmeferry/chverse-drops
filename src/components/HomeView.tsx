@@ -92,7 +92,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const rowVirtualizer = useWindowVirtualizer({
     count: rowCount,
     estimateSize: () => 318,
-    overscan: 3,
+    overscan: 5,
     scrollMargin: listContainerRef.current?.offsetTop ?? 0,
   });
 

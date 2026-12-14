@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { AppShell, NavDestination } from './components/AppShell';
 import { HomeView } from './components/HomeView';
+import { NotificationsPanel } from './components/NotificationsPanel';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { PhishingGuardModal } from './components/PhishingGuardModal';
 import {
@@ -11,6 +12,7 @@ import {
   ProfileView,
   RewardsState,
   RewardsView,
+  SettingsSubPage,
   SettingsView,
 } from './components/SecondaryViews';
 import { WalletAuthGate } from './components/WalletAuthGate';
@@ -73,15 +75,18 @@ import {
   localUpdateWork,
 } from './lib/localFallbackApi';
 import {
+  checkDeviceNotificationPermission,
   checkNativeOtaUpdate,
+  DeviceNotificationPermissionState,
+  dispatchDevicePushNotification,
   downloadAndInstallReleaseApk,
   getNativeAppInfo,
   getNativeDynamicSystemPalette,
   INITIAL_OTA_DOWNLOAD_STATE,
   isDebugApkReference,
   OtaDownloadState,
-  postNativeLiveUpdateAlert,
   preloadReleaseApkSilently,
+  requestDeviceNotificationPermission,
   resolveSafeReleaseAsset,
 } from './lib/otaUpdater';
 import { initWebPwaAutoUpdate } from './lib/pwaSync';
@@ -264,9 +269,13 @@ export default function App() {
 
   const [activeDest, setActiveDest] = useState<NavDestination>('home');
   const [backOrigin, setBackOrigin] = useState<NavDestination>('home');
+  const [settingsSubPage, setSettingsSubPage] = useState<SettingsSubPage>('main');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifBarOpen, setNotifBarOpen] = useState(false);
   const [phishingUrl, setPhishingUrl] = useState<{ url: string; label: string } | null>(null);
   const [devConsoleOpen, setDevConsoleOpen] = useState(false);
+  const [deviceNotificationPermission, setDeviceNotificationPermission] =
+    useState<DeviceNotificationPermissionState>('prompt');
 
   // Server-backed + local fallback intelligence & My Work state
   const [drops, setDrops] = useState<AirdropDrop[]>([]);
@@ -346,7 +355,7 @@ export default function App() {
     INITIAL_OTA_DOWNLOAD_STATE,
   );
 
-  // Detect real installed APK version + register Web PWA autoUpdate Service Worker
+  // Detect real installed APK version, sync phone notification permission, & register PWA autoUpdate
   useEffect(() => {
     initWebPwaAutoUpdate();
     void getNativeAppInfo().then((info) => {
@@ -354,6 +363,12 @@ export default function App() {
         setInstalledVersion(info.versionName);
       }
     });
+    const refreshPermission = () => {
+      void checkDeviceNotificationPermission().then(setDeviceNotificationPermission);
+    };
+    refreshPermission();
+    window.addEventListener('focus', refreshPermission);
+    return () => window.removeEventListener('focus', refreshPermission);
   }, []);
 
   // Fetch Android 12–17 Dynamic Color Wallpaper Palette when Material You Dynamic Color is enabled
@@ -488,17 +503,23 @@ export default function App() {
       if (notificationConsent && Array.isArray(nextReminders)) {
         const unread = nextReminders.filter((r) => !r.isRead);
         if (unread.length > 0) {
+          let newlyAddedTop: ProactiveReminder | null = null;
           setNotifications((prev) => {
             const added: NotificationItem[] = [];
             for (const rem of unread) {
               const nid = `rem-${rem.id}`;
               if (!prev.some((n) => n.id === nid)) {
+                if (!newlyAddedTop) newlyAddedTop = rem;
                 added.push({
                   id: nid,
                   category: 'Airdrop',
+                  actor: 'CHV-Track',
+                  targetName: rem.airdropName,
                   title: `${rem.airdropName} · Reminder (${rem.reminderType})`,
                   message: rem.message,
-                  timestampLabel: 'CHV-Track',
+                  timestampLabel: 'Baru saja',
+                  createdAtIso: new Date().toISOString(),
+                  actionType: 'task',
                   read: false,
                   actionTarget: 'work',
                 });
@@ -506,6 +527,17 @@ export default function App() {
             }
             return added.length > 0 ? [...added, ...prev] : prev;
           });
+
+          if (newlyAddedTop) {
+            const pushTarget = newlyAddedTop as ProactiveReminder;
+            void dispatchDevicePushNotification({
+              title: `CHV-Track · ${pushTarget.airdropName}`,
+              message: pushTarget.message,
+              statusTag: 'CHV-TRACK',
+              severity: pushTarget.priority === 'high' ? 'warning' : 'info',
+              targetDest: 'work',
+            });
+          }
         }
       }
     },
@@ -558,6 +590,34 @@ export default function App() {
       }
       await fetchDropsFeed();
       await fetchWorkAndReminders();
+
+      if (notificationConsent) {
+        const nowIso = new Date().toISOString();
+        const scanId = `scan-${Date.now()}`;
+        setNotifications((prev) => [
+          {
+            id: scanId,
+            category: 'Airdrop',
+            actor: '8-Agent CHVAi',
+            targetName: 'Curated Radar Scan',
+            title: 'Scan 8-Agent Selesai',
+            message: 'Radar CHV-Scout & CHV-Verify telah memperbarui daftar peluang airdrop terbaru.',
+            timestampLabel: 'Baru saja',
+            createdAtIso: nowIso,
+            actionType: 'alert',
+            read: false,
+            actionTarget: 'home',
+          },
+          ...prev.slice(0, 29),
+        ]);
+        void dispatchDevicePushNotification({
+          title: 'CHVAi 8-Agent Radar Selesai',
+          message: 'Daftar Curated Drops telah diperbarui dengan evaluasi 2-tahap terbaru.',
+          statusTag: 'RADAR',
+          severity: 'info',
+          targetDest: 'home',
+        });
+      }
     } catch {
       localRunDiscoveryWorker();
       await fetchDropsFeed();
@@ -797,22 +857,27 @@ export default function App() {
                 {
                   id: notifId,
                   category: 'Updates',
+                  actor: 'CHVerse Releases',
+                  targetName: `v${data.latestVersion} (${data.channel})`,
                   title: `Update Release APK Tersedia: v${data.latestVersion}`,
-                  message: `Versi ${data.channel} terbaru siap dipasang langsung melalui Hub -> About & OTA.`,
+                  message: `Versi ${data.channel} terbaru siap diunduh dan dipasang langsung melalui Settings → App Updates.`,
                   timestampLabel: 'Baru saja',
+                  createdAtIso: new Date().toISOString(),
+                  actionType: 'update',
                   read: false,
-                  actionTarget: 'about',
+                  actionTarget: 'updates',
                   actionUrl: data.apkDownloadUrl ?? data.releaseUrl,
                 },
                 ...prev,
               ];
             });
 
-            void postNativeLiveUpdateAlert({
+            void dispatchDevicePushNotification({
               title: `CHVerse Update v${data.latestVersion}`,
-              message: `Release APK (${data.channel}) siap dipasang in-app.`,
-              statusTag: 'OTA READY',
+              message: `Release APK (${data.channel}) siap dipasang langsung dari Settings → App Updates.`,
+              statusTag: 'APP UPDATE',
               severity: 'info',
+              targetDest: 'updates',
             });
           }
         }
@@ -864,19 +929,95 @@ export default function App() {
       } else if (PRIMARY_TABS.includes(activeDest)) {
         setBackOrigin(activeDest);
       }
+      if (dest !== 'settings') {
+        setSettingsSubPage('main');
+      }
+      setNotifBarOpen(false);
       setActiveDest(dest);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [activeDest],
   );
 
   const handleSecondaryBack = useCallback(() => {
+    if (activeDest === 'settings' && settingsSubPage !== 'main') {
+      setSettingsSubPage('main');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
     setActiveDest(backOrigin === activeDest ? 'home' : backOrigin);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [activeDest, backOrigin]);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeDest, backOrigin, settingsSubPage]);
+
+  const handleRequestDevicePermission = useCallback(async () => {
+    const next = await requestDeviceNotificationPermission();
+    setDeviceNotificationPermission(next);
+    if (next === 'granted') {
+      setNotificationConsent(true);
+      await dispatchDevicePushNotification({
+        title: 'Push Notifikasi HP Aktif',
+        message: 'CHV-Track, scan 8-Agent, dan info App Updates kini terkirim real-time ke HP Anda.',
+        statusTag: 'PUSH READY',
+        severity: 'info',
+        targetDest: 'notifications',
+      });
+    }
+  }, []);
+
+  const handleSendTestDeviceNotification = useCallback(async () => {
+    const nowIso = new Date().toISOString();
+    const sent = await dispatchDevicePushNotification({
+      title: 'CHVerse Drops Real-Time Alert',
+      message: 'Notifikasi Push HP berjalan real-time. Ketuk untuk membuka Notification Bar.',
+      statusTag: 'LIVE TEST',
+      severity: 'info',
+      targetDest: 'notifications',
+    });
+
+    setNotifications((prev) => [
+      {
+        id: `live-test-${Date.now()}`,
+        category: 'System',
+        actor: 'Push Monitor',
+        targetName: sent ? 'Terkirim ke HP' : 'Mode In-App',
+        title: sent ? 'Notifikasi Push Terkirim ke HP' : 'Alert Real-Time Tercatat',
+        message: sent
+          ? 'Notifikasi real-time berhasil dikirim ke panel notifikasi perangkat Anda.'
+          : 'Notifikasi in-app tercatat. Aktifkan izin notifikasi browser/Android agar muncul di status bar HP.',
+        timestampLabel: 'Baru saja',
+        createdAtIso: nowIso,
+        actionType: 'alert',
+        read: false,
+        actionTarget: 'home',
+      },
+      ...prev.slice(0, 29),
+    ]);
+  }, []);
+
+  const handleNotificationActionNavigate = useCallback(
+    (item: NotificationItem) => {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
+      );
+      setNotifBarOpen(false);
+      if (item.actionTarget === 'updates') {
+        setBackOrigin(PRIMARY_TABS.includes(activeDest) ? activeDest : 'hub');
+        setActiveDest('settings');
+        setSettingsSubPage('updates');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+      handleNavigate(item.actionTarget ?? 'home');
+    },
+    [activeDest, handleNavigate],
+  );
 
   useEffect(() => {
     return registerNativeBackButton(() => {
+      if (notifBarOpen) {
+        setNotifBarOpen(false);
+        return true;
+      }
       if (drawerOpen) {
         setDrawerOpen(false);
         return true;
@@ -891,6 +1032,10 @@ export default function App() {
       }
       if (!walletSession) {
         return false;
+      }
+      if (activeDest === 'settings' && settingsSubPage !== 'main') {
+        setSettingsSubPage('main');
+        return true;
       }
       if (!PRIMARY_TABS.includes(activeDest)) {
         handleSecondaryBack();
@@ -908,7 +1053,9 @@ export default function App() {
     drawerOpen,
     handleNavigate,
     handleSecondaryBack,
+    notifBarOpen,
     phishingUrl,
+    settingsSubPage,
     walletSession,
   ]);
 
@@ -961,6 +1108,21 @@ export default function App() {
     localStorage.removeItem(PREFS_STORAGE_KEYS.discussions);
   };
 
+  const subMenuHeaderTitle = useMemo(() => {
+    if (activeDest === 'profile') return 'Hunter Profile';
+    if (activeDest === 'rewards') return 'Rewards & Hunter Tier';
+    if (activeDest === 'notifications') return 'Notifications';
+    if (activeDest === 'community') return 'Community';
+    if (activeDest === 'about') return 'About CHVerse Drops';
+    if (activeDest === 'settings') {
+      if (settingsSubPage === 'appearance') return 'Appearance';
+      if (settingsSubPage === 'updates') return 'App Updates';
+      if (settingsSubPage === 'server') return 'Server API & Sync';
+      return 'Settings';
+    }
+    return undefined;
+  }, [activeDest, settingsSubPage]);
+
   // Entry Flow: Onboarding -> WalletAuthGate -> Home
   if (!hasCompletedOnboarding) {
     return (
@@ -995,6 +1157,11 @@ export default function App() {
       <AppShell
         activeDest={activeDest}
         onNavigate={handleNavigate}
+        headerTitle={subMenuHeaderTitle}
+        onBackPress={subMenuHeaderTitle ? handleSecondaryBack : undefined}
+        notifBarOpen={notifBarOpen}
+        onToggleNotifBar={() => setNotifBarOpen((v) => !v)}
+        blockDrawerSwipe={phishingUrl !== null || devConsoleOpen}
         walletAddress={walletSession.walletAddress}
         walletType={walletSession.walletType}
         totalXp={totalXp}
@@ -1021,11 +1188,11 @@ export default function App() {
         >
         <AnimatePresence mode="wait">
           <motion.div
-            key={activeDest}
-            initial={{ opacity: 0, y: 6 }}
+            key={`${activeDest}-${activeDest === 'settings' ? settingsSubPage : ''}`}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={{ duration: 0.11, ease: [0.16, 1, 0.3, 1] }}
           >
             {activeDest === 'home' && (
               <HomeView
@@ -1097,7 +1264,6 @@ export default function App() {
                 works={works}
                 connectedSocials={connectedSocials}
                 onSaveSocialHandle={handleSaveSocialHandle}
-                onBack={handleSecondaryBack}
               />
             )}
 
@@ -1108,7 +1274,6 @@ export default function App() {
                 totalXp={totalXp}
                 onDailyCheckIn={handleDailyCheckIn}
                 onClaimMilestone={handleClaimMilestone}
-                onBack={handleSecondaryBack}
               />
             )}
 
@@ -1116,7 +1281,15 @@ export default function App() {
               <NotificationsView
                 notifications={notifications}
                 consentEnabled={notificationConsent}
+                devicePermission={deviceNotificationPermission}
+                onRequestDevicePermission={handleRequestDevicePermission}
+                onSendTestDeviceNotification={handleSendTestDeviceNotification}
                 onToggleConsent={() => setNotificationConsent((v) => !v)}
+                onMarkRead={(id) =>
+                  setNotifications((prev) =>
+                    prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+                  )
+                }
                 onMarkAllRead={() =>
                   setNotifications((prev) =>
                     prev.map((n) => (!n.archived ? { ...n, read: true } : n)),
@@ -1135,8 +1308,7 @@ export default function App() {
                     ),
                   )
                 }
-                onOpenUpdater={() => handleNavigate('about')}
-                onBack={handleSecondaryBack}
+                onActionNavigate={handleNotificationActionNavigate}
               />
             )}
 
@@ -1159,12 +1331,16 @@ export default function App() {
                   setDiscussions((prev) => [post, ...prev]);
                 }}
                 onInspectUrl={handleInspectUrl}
-                onBack={handleSecondaryBack}
               />
             )}
 
             {activeDest === 'settings' && (
               <SettingsView
+                subPage={settingsSubPage}
+                onChangeSubPage={(sub) => {
+                  setSettingsSubPage(sub);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
                 themeMode={themeMode}
                 onChangeThemeMode={setThemeMode}
                 dynamicColorEnabled={dynamicColorEnabled}
@@ -1179,6 +1355,9 @@ export default function App() {
                 onChangeShapeDensity={setShapeDensity}
                 notificationConsent={notificationConsent}
                 onToggleNotificationConsent={() => setNotificationConsent((v) => !v)}
+                deviceNotificationPermission={deviceNotificationPermission}
+                onRequestDeviceNotificationPermission={handleRequestDevicePermission}
+                onSendTestDeviceNotification={handleSendTestDeviceNotification}
                 hapticsEnabled={hapticsEnabled}
                 onToggleHaptics={() => setHapticsEnabled((v) => !v)}
                 biometricLockEnabled={biometricLockEnabled}
@@ -1189,6 +1368,17 @@ export default function App() {
                 onToggleAutoCheckUpdates={() => setAutoCheckUpdatesEnabled((v) => !v)}
                 silentOtaEnabled={silentOtaEnabled}
                 onToggleSilentOta={() => setSilentOtaEnabled((v) => !v)}
+                installedVersion={installedVersion}
+                updateInfo={updateInfo}
+                isCheckingUpdate={isCheckingUpdate}
+                otaDownloadState={otaDownloadState}
+                onCheckUpdate={() => void handleCheckUpdates({ silent: false })}
+                onDownloadAndInstall={(url, fileName) =>
+                  void handleDownloadAndInstallApk(url, fileName)
+                }
+                onInspectUrl={handleInspectUrl}
+                onNavigateToAbout={() => handleNavigate('about')}
+                onNavigateToVault={() => handleNavigate('hub')}
                 onServerEndpointChanged={() => {
                   void fetchDropsFeed();
                   void fetchWorkAndReminders();
@@ -1199,7 +1389,6 @@ export default function App() {
                   setHasCompletedOnboarding(false);
                 }}
                 onClearLocalCache={handleClearLocalCache}
-                onBack={handleSecondaryBack}
               />
             )}
 
@@ -1207,19 +1396,78 @@ export default function App() {
               <AboutView
                 installedVersion={installedVersion}
                 updateInfo={updateInfo}
-                isCheckingUpdate={isCheckingUpdate}
-                otaDownloadState={otaDownloadState}
-                onCheckUpdate={() => void handleCheckUpdates({ silent: false })}
-                onDownloadAndInstall={(url, fileName) =>
-                  void handleDownloadAndInstallApk(url, fileName)
-                }
+                onOpenUpdatesInSettings={() => {
+                  setBackOrigin('about');
+                  setActiveDest('settings');
+                  setSettingsSubPage('updates');
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
                 onInspectUrl={handleInspectUrl}
-                onBack={handleSecondaryBack}
               />
             )}
           </motion.div>
         </AnimatePresence>
         </Suspense>
+
+        {/* Interactive Top-Bar Notification Bar Overlay (Image 4 Style) */}
+        <AnimatePresence>
+          {notifBarOpen && (
+            <div className="fixed inset-0 z-50 flex flex-col items-center justify-start sm:items-end">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.12 }}
+                onClick={() => setNotifBarOpen(false)}
+                className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+              />
+
+              <motion.div
+                initial={{ opacity: 0, y: -10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                className="relative z-10 mt-[calc(env(safe-area-inset-top,0px)+64px)] w-[min(94vw,430px)] sm:mr-6"
+              >
+                <NotificationsPanel
+                  mode="bar"
+                  notifications={notifications}
+                  consentEnabled={notificationConsent}
+                  devicePermission={deviceNotificationPermission}
+                  onRequestDevicePermission={handleRequestDevicePermission}
+                  onSendTestDeviceNotification={handleSendTestDeviceNotification}
+                  onToggleConsent={() => setNotificationConsent((v) => !v)}
+                  onMarkRead={(id) =>
+                    setNotifications((prev) =>
+                      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+                    )
+                  }
+                  onMarkAllRead={() =>
+                    setNotifications((prev) =>
+                      prev.map((n) => (!n.archived ? { ...n, read: true } : n)),
+                    )
+                  }
+                  onClearAll={() =>
+                    setNotifications((prev) => prev.filter((n) => n.archived))
+                  }
+                  onRemoveNotification={(id) =>
+                    setNotifications((prev) => prev.filter((n) => n.id !== id))
+                  }
+                  onArchiveNotification={(id) =>
+                    setNotifications((prev) =>
+                      prev.map((n) =>
+                        n.id === id ? { ...n, archived: !n.archived, read: true } : n,
+                      ),
+                    )
+                  }
+                  onActionNavigate={handleNotificationActionNavigate}
+                  onViewAllNotifications={() => handleNavigate('notifications')}
+                  onCloseBar={() => setNotifBarOpen(false)}
+                />
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
 
         {devConsoleOpen && (
           <Suspense fallback={null}>

@@ -1,14 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   AlertTriangle,
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
   AtSign,
   Award,
   Bell,
-  BellOff,
+  BellRing,
   Building2,
   Check,
   CheckCircle2,
@@ -17,8 +13,10 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Fingerprint,
   Flame,
   Globe,
+  Info,
   Link2,
   Loader2,
   MessageCircle,
@@ -37,7 +35,6 @@ import {
   Trophy,
   Vibrate,
   Wallet,
-  Wifi,
 } from 'lucide-react';
 import {
   APP_DESCRIPTION_FULL,
@@ -74,6 +71,7 @@ import {
 } from '../lib/apiConfig';
 import { isNativeCapacitor, triggerLightHaptic } from '../lib/capacitorBridge';
 import {
+  DeviceNotificationPermissionState,
   enterNativeMonitorPip,
   formatApkBytes,
   isDebugApkReference,
@@ -85,39 +83,9 @@ import { useDeviceProfile } from '../lib/useDeviceProfile';
 import { CHVERSE_SEED_PRESETS, ShapeDensity, ThemeMode } from '../theme/materialYou';
 import { AppearanceVisualPicker } from './AppearanceVisualPicker';
 import { DynamicMascot, ProfileMascotAvatar } from './DynamicMascot';
+import { NotificationsPanel } from './NotificationsPanel';
 
-const SecondaryBackBar: React.FC<{
-  title: string;
-  subtitle?: string;
-  onBack?: () => void;
-  rightSlot?: React.ReactNode;
-}> = ({ title, subtitle, onBack, rightSlot }) => (
-  <div className="flex flex-wrap items-start justify-between gap-4">
-    <div className="flex items-start gap-3">
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Kembali"
-          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-xs transition-all hover:-translate-x-0.5 active:scale-95"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-          }}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-      )}
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-        {subtitle && (
-          <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">{subtitle}</p>
-        )}
-      </div>
-    </div>
-    {rightSlot}
-  </div>
-);
+export type SettingsSubPage = 'main' | 'appearance' | 'updates' | 'server';
 
 function SocialPlatformIcon({ platform, className = 'h-4 w-4' }: { platform: string; className?: string }) {
   const p = platform.toLowerCase();
@@ -183,12 +151,6 @@ export const ProfileView: React.FC<{
 
   return (
     <div className="space-y-5">
-      <SecondaryBackBar
-        title="Hunter Profile"
-        subtitle="Identitas Web3, keterikatan wallet non-custodial, & kesiapan akun sosial."
-        onBack={onBack}
-      />
-
       {/* Profile Hero Card */}
       <section
         className="border p-5 shadow-xs"
@@ -465,12 +427,6 @@ export const RewardsView: React.FC<{
 
   return (
     <div className="space-y-5">
-      <SecondaryBackBar
-        title="Rewards & Hunter Tier"
-        subtitle="Check-in harian, streak riset, dan pencapaian milestone airdrop."
-        onBack={onBack}
-      />
-
       {/* Daily Check-In + Hunter Tier Bento */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section
@@ -653,253 +609,48 @@ export const RewardsView: React.FC<{
 export const NotificationsView: React.FC<{
   notifications: NotificationItem[];
   consentEnabled: boolean;
+  devicePermission: DeviceNotificationPermissionState;
+  onRequestDevicePermission: () => Promise<void>;
+  onSendTestDeviceNotification: () => Promise<void>;
   onToggleConsent: () => void;
+  onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
   onClearAll: () => void;
   onRemoveNotification: (id: string) => void;
   onArchiveNotification: (id: string) => void;
-  onOpenUpdater?: () => void;
-  onBack?: () => void;
+  onActionNavigate: (item: NotificationItem) => void;
 }> = ({
   notifications,
   consentEnabled,
+  devicePermission,
+  onRequestDevicePermission,
+  onSendTestDeviceNotification,
   onToggleConsent,
+  onMarkRead,
   onMarkAllRead,
   onClearAll,
   onRemoveNotification,
   onArchiveNotification,
-  onOpenUpdater,
-  onBack,
-}) => {
-  const [cat, setCat] = useState<'All' | 'System' | 'Airdrop' | 'Updates' | 'Archived'>('All');
-  const activeList = notifications.filter((n) => !n.archived);
-  const archivedList = notifications.filter((n) => n.archived);
-  const filtered =
-    cat === 'Archived'
-      ? archivedList
-      : cat === 'All'
-        ? activeList
-        : activeList.filter((n) => n.category === cat);
-  const hasUnread = activeList.some((n) => !n.read);
-
-  return (
-    <div className="space-y-5">
-      <SecondaryBackBar
-        title="Notifications"
-        subtitle="Opt-in notification channels, CHV-Track alerts & OTA APK release notifications."
-        onBack={onBack}
-        rightSlot={
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onToggleConsent}
-              className="min-h-[40px] rounded-full border px-4 py-2 text-xs font-semibold shadow-xs transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-              }}
-            >
-              Alerts: {consentEnabled ? 'Opted In' : 'Paused'}
-            </button>
-            <button
-              type="button"
-              onClick={onMarkAllRead}
-              disabled={!hasUnread}
-              className="min-h-[40px] rounded-full px-4 py-2 text-xs font-bold shadow-xs transition-opacity disabled:opacity-45"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary)',
-                color: 'var(--md-sys-color-on-primary)',
-              }}
-            >
-              Mark All Read
-            </button>
-            <button
-              type="button"
-              onClick={onClearAll}
-              disabled={activeList.length === 0}
-              className="min-h-[40px] rounded-full border px-4 py-2 text-xs font-semibold shadow-xs transition-opacity hover:bg-rose-50 disabled:opacity-45 dark:hover:bg-rose-500/15"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-              }}
-            >
-              Clear All
-            </button>
-          </div>
-        }
-      />
-
-      <div className="flex flex-wrap gap-2">
-        {(['All', 'System', 'Airdrop', 'Updates', 'Archived'] as const).map((tab) => {
-          const label = tab === 'Archived' ? `Archived (${archivedList.length})` : tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setCat(tab)}
-              className="min-h-[38px] rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor:
-                  cat === tab
-                    ? 'var(--md-sys-color-primary)'
-                    : 'var(--md-sys-color-surface-container-lowest)',
-                borderColor:
-                  cat === tab ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-outline-variant)',
-                color:
-                  cat === tab
-                    ? 'var(--md-sys-color-on-primary)'
-                    : 'var(--md-sys-color-on-surface-variant)',
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      {filtered.length === 0 ? (
-        <div
-          className="flex flex-col items-center justify-center border px-6 py-12 text-center shadow-xs"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-            borderRadius: '24px',
-          }}
-        >
-          <BellOff className="h-9 w-9 text-[var(--md-sys-color-on-surface-variant)]" />
-          <div className="font-display mt-3 text-sm font-bold">
-            {cat === 'Archived' ? 'Belum ada notifikasi di arsip' : 'Tidak ada notifikasi aktif'}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((n) => (
-            <SwipeableNotificationCard
-              key={n.id}
-              item={n}
-              onRemove={() => onRemoveNotification(n.id)}
-              onArchive={() => onArchiveNotification(n.id)}
-              onOpenUpdater={n.actionTarget === 'about' ? onOpenUpdater : undefined}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
-const SwipeableNotificationCard: React.FC<{
-  item: NotificationItem;
-  onRemove: () => void;
-  onArchive: () => void;
-  onOpenUpdater?: () => void;
-}> = ({ item, onRemove, onArchive, onOpenUpdater }) => {
-  const [dragDir, setDragDir] = useState<'none' | 'left' | 'right'>('none');
-
-  return (
-    <div className="relative overflow-hidden rounded-[20px]">
-      <div
-        className={`absolute inset-0 flex items-center justify-between px-5 text-xs font-bold transition-colors ${
-          dragDir === 'right'
-            ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/25 dark:text-rose-200'
-            : dragDir === 'left'
-              ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-              : 'bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface-variant)]'
-        }`}
-      >
-        <span className="flex items-center gap-1.5">
-          <Trash2 className="h-4 w-4" />
-          <span>Hapus</span>
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span>{item.archived ? 'Pulihkan' : 'Arsipkan'}</span>
-          {item.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
-        </span>
-      </div>
-
-      <motion.div
-        drag="x"
-        dragConstraints={{ left: -140, right: 140 }}
-        dragElastic={0.22}
-        dragSnapToOrigin
-        onDrag={(_e, info) => {
-          if (info.offset.x > 18) setDragDir('right');
-          else if (info.offset.x < -18) setDragDir('left');
-          else setDragDir('none');
-        }}
-        onDragEnd={(_e, info) => {
-          setDragDir('none');
-          if (info.offset.x > 85) onRemove();
-          else if (info.offset.x < -85) onArchive();
-        }}
-        onClick={() => {
-          if (onOpenUpdater) onOpenUpdater();
-        }}
-        className={`relative flex items-start gap-3.5 border p-4 shadow-xs transition-colors ${
-          onOpenUpdater ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'
-        }`}
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor:
-            !item.read && !item.archived
-              ? 'color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant))'
-              : 'var(--md-sys-color-outline-variant)',
-          borderRadius: '20px',
-          touchAction: 'pan-y',
-        }}
-      >
-        <div
-          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-          style={{
-            backgroundColor: 'var(--md-sys-color-primary-container)',
-            color: 'var(--md-sys-color-on-primary-container)',
-          }}
-        >
-          {item.actionTarget === 'about' ? <Download className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold">{item.title}</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-[var(--md-sys-color-on-surface-variant)]">{item.category}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-              {item.timestampLabel}
-            </span>
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
-            {item.message}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onArchive();
-            }}
-            aria-label={item.archived ? 'Pulihkan notifikasi' : 'Arsipkan notifikasi'}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            {item.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemove();
-            }}
-            aria-label="Hapus notifikasi"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </motion.div>
-    </div>
-  );
-};
+  onActionNavigate,
+}) => (
+  <div className="space-y-4">
+    <NotificationsPanel
+      mode="page"
+      notifications={notifications}
+      consentEnabled={consentEnabled}
+      devicePermission={devicePermission}
+      onRequestDevicePermission={onRequestDevicePermission}
+      onSendTestDeviceNotification={onSendTestDeviceNotification}
+      onToggleConsent={onToggleConsent}
+      onMarkRead={onMarkRead}
+      onMarkAllRead={onMarkAllRead}
+      onClearAll={onClearAll}
+      onRemoveNotification={onRemoveNotification}
+      onArchiveNotification={onArchiveNotification}
+      onActionNavigate={onActionNavigate}
+    />
+  </div>
+);
 
 /* -------------------------------------------------------------------------- */
 /* 4. Community View (Alpha Feed, Leaderboard, Diskusi, & Partners)           */
@@ -955,12 +706,6 @@ export const CommunityView: React.FC<{
 
   return (
     <div className="space-y-5">
-      <SecondaryBackBar
-        title="Community"
-        subtitle="Alpha feed komunitas, leaderboard hunter, diskusi riset & mitra CHVerse."
-        onBack={onBack}
-      />
-
       {/* Community Sub-Tabs */}
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         {(
@@ -1351,7 +1096,7 @@ export const CommunityView: React.FC<{
 };
 
 /* -------------------------------------------------------------------------- */
-/* 5. Settings View (Material You, AMOLED, Push, Haptics, Security, Cache)    */
+/* 5. Settings View (Image 1 Grouped Minimalist Material You + Sub-Views)     */
 /* -------------------------------------------------------------------------- */
 const MaterialSwitch: React.FC<{
   checked: boolean;
@@ -1367,7 +1112,7 @@ const MaterialSwitch: React.FC<{
       void triggerLightHaptic();
       onChange();
     }}
-    className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 focus-visible:outline-none"
+    className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-150 focus-visible:outline-none"
     style={{
       backgroundColor: checked
         ? 'var(--md-sys-color-primary)'
@@ -1376,7 +1121,7 @@ const MaterialSwitch: React.FC<{
   >
     <span
       aria-hidden="true"
-      className="h-5 w-5 rounded-full shadow-xs transition-transform duration-200 will-change-transform"
+      className="h-5 w-5 rounded-full shadow-xs transition-transform duration-150 will-change-transform"
       style={{
         backgroundColor: checked
           ? 'var(--md-sys-color-on-primary)'
@@ -1387,7 +1132,116 @@ const MaterialSwitch: React.FC<{
   </button>
 );
 
+const SettingsGroupCard: React.FC<{
+  title: string;
+  children: React.ReactNode;
+}> = ({ title, children }) => (
+  <section className="space-y-2">
+    <h2 className="px-2 text-xs font-semibold tracking-wide text-[var(--md-sys-color-on-surface-variant)]">
+      {title}
+    </h2>
+    <div
+      className="divide-y overflow-hidden border shadow-xs"
+      style={{
+        backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+        borderColor: 'var(--md-sys-color-outline-variant)',
+        borderRadius: '24px',
+      }}
+    >
+      {children}
+    </div>
+  </section>
+);
+
+const SettingsRow: React.FC<{
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  subtitle?: string;
+  rightSlot?: React.ReactNode;
+  onClick?: () => void;
+  danger?: boolean;
+}> = ({ icon: Icon, title, subtitle, rightSlot, onClick, danger = false }) => {
+  const inner = (
+    <>
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+            danger ? 'bg-rose-500/12 text-rose-600 dark:text-rose-300' : ''
+          }`}
+          style={
+            danger
+              ? undefined
+              : {
+                  backgroundColor: 'var(--md-sys-color-surface-container)',
+                  color: 'var(--md-sys-color-on-surface)',
+                }
+          }
+        >
+          <Icon className="h-[18px] w-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[14px] font-medium leading-tight">{title}</div>
+          {subtitle && (
+            <div className="mt-0.5 truncate text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+              {subtitle}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        {rightSlot}
+        {onClick && (
+          <ChevronRight className="h-4 w-4 text-[var(--md-sys-color-on-surface-variant)] opacity-75" />
+        )}
+      </div>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          void triggerLightHaptic();
+          onClick();
+        }}
+        className="flex min-h-[58px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-black/[0.025] active:bg-black/[0.04] dark:hover:bg-white/[0.03]"
+        style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className="flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
+      style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+    >
+      {inner}
+    </div>
+  );
+};
+
+function formatCheckedAt(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
+
 export const SettingsView: React.FC<{
+  subPage: SettingsSubPage;
+  onChangeSubPage: (sub: SettingsSubPage) => void;
   themeMode: ThemeMode;
   onChangeThemeMode: (mode: ThemeMode) => void;
   dynamicColorEnabled: boolean;
@@ -1398,6 +1252,9 @@ export const SettingsView: React.FC<{
   onChangeShapeDensity: (density: ShapeDensity) => void;
   notificationConsent: boolean;
   onToggleNotificationConsent: () => void;
+  deviceNotificationPermission: DeviceNotificationPermissionState;
+  onRequestDeviceNotificationPermission: () => Promise<void>;
+  onSendTestDeviceNotification: () => Promise<void>;
   hapticsEnabled: boolean;
   onToggleHaptics: () => void;
   biometricLockEnabled: boolean;
@@ -1408,11 +1265,21 @@ export const SettingsView: React.FC<{
   onToggleAutoCheckUpdates: () => void;
   silentOtaEnabled: boolean;
   onToggleSilentOta: () => void;
+  installedVersion: string;
+  updateInfo: ReleaseUpdateInfo | null;
+  isCheckingUpdate: boolean;
+  otaDownloadState: OtaDownloadState;
+  onCheckUpdate: () => void;
+  onDownloadAndInstall: (url: string, fileName: string) => void;
+  onInspectUrl: (url: string, label: string) => void;
+  onNavigateToAbout: () => void;
+  onNavigateToVault: () => void;
   onServerEndpointChanged?: () => void;
   onReplayOnboarding: () => void;
   onClearLocalCache: () => void;
-  onBack?: () => void;
 }> = ({
+  subPage,
+  onChangeSubPage,
   themeMode,
   onChangeThemeMode,
   dynamicColorEnabled,
@@ -1423,6 +1290,9 @@ export const SettingsView: React.FC<{
   onChangeShapeDensity,
   notificationConsent,
   onToggleNotificationConsent,
+  deviceNotificationPermission,
+  onRequestDeviceNotificationPermission,
+  onSendTestDeviceNotification,
   hapticsEnabled,
   onToggleHaptics,
   biometricLockEnabled,
@@ -1433,10 +1303,18 @@ export const SettingsView: React.FC<{
   onToggleAutoCheckUpdates,
   silentOtaEnabled,
   onToggleSilentOta,
+  installedVersion,
+  updateInfo,
+  isCheckingUpdate,
+  otaDownloadState,
+  onCheckUpdate,
+  onDownloadAndInstall,
+  onInspectUrl,
+  onNavigateToAbout,
+  onNavigateToVault,
   onServerEndpointChanged,
   onReplayOnboarding,
   onClearLocalCache,
-  onBack,
 }) => {
   const device = useDeviceProfile();
   const [confirmClearCache, setConfirmClearCache] = useState(false);
@@ -1444,7 +1322,6 @@ export const SettingsView: React.FC<{
   const [apiUrlInput, setApiUrlInput] = useState(() => getCustomApiBaseUrl());
   const [apiFeedback, setApiFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [testingApi, setTestingApi] = useState(false);
-  const [serverExpand, setServerExpand] = useState(false);
   const [pipFeedback, setPipFeedback] = useState<string | null>(null);
   const { canInstall, isInstalled, promptInstall } = usePWAInstall();
 
@@ -1480,618 +1357,8 @@ export const SettingsView: React.FC<{
           ? 'AMOLED'
           : 'Dark';
 
-  return (
-    <div className="space-y-4 pb-4">
-      <SecondaryBackBar
-        title="Settings"
-        subtitle="Android 17 Material You, background OTA, keamanan & workspace."
-        onBack={onBack}
-      />
+  const activePreset = CHVERSE_SEED_PRESETS.find((p) => p.id === seedId) ?? CHVERSE_SEED_PRESETS[0];
 
-      {/* CARD 1: Appearance & Material You (Matching Screenshot 1) */}
-      <section
-        className="space-y-4 border p-4 shadow-xs sm:p-5"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '26px',
-        }}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <Palette className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
-            <h2 className="font-display text-sm font-bold sm:text-base">
-              Appearance &amp; Material You
-            </h2>
-          </div>
-          <span className="text-xs font-semibold text-[var(--md-sys-color-primary)]">
-            {activeModeLabel}
-          </span>
-        </div>
-
-        <AppearanceVisualPicker
-          themeMode={themeMode}
-          onChangeThemeMode={onChangeThemeMode}
-        />
-
-        {/* Material You Dynamic Color Featured Row */}
-        <div
-          className="flex items-center justify-between gap-3 rounded-[20px] border p-3.5"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-low)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-          }}
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-1.5 shadow-xs"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary-container)',
-              }}
-            >
-              <DynamicMascot className="h-full w-full" alt="Material You Dynamic Mascot" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold sm:text-sm">Material You Dynamic Color</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                Syncs wallpaper &amp; mascot colors automatically
-              </p>
-            </div>
-          </div>
-
-          <MaterialSwitch
-            checked={dynamicColorEnabled}
-            onChange={onToggleDynamicColor}
-            label="Material You Dynamic Color"
-          />
-        </div>
-
-        {/* 11 CHVerse Seed Palette Swatch Grid (2 Columns on Mobile) */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">
-              CHVerse Seed Palette (Overrides Dynamic Wallpaper)
-            </span>
-            <span className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-primary)]">
-              {CHVERSE_SEED_PRESETS.length} Presets
-            </span>
-          </div>
-
-          <div
-            className={`grid gap-2 sm:gap-2.5 ${
-              device.isCompact ? 'grid-cols-1' : device.gridColumns >= 3 ? 'grid-cols-3' : 'grid-cols-2'
-            }`}
-          >
-            {CHVERSE_SEED_PRESETS.map((preset) => {
-              const active = !dynamicColorEnabled && seedId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => {
-                    void triggerLightHaptic();
-                    onSelectSeed(preset.id, preset.hex);
-                  }}
-                  className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-colors ${
-                    active
-                      ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-1 ring-offset-[var(--md-sys-color-surface-container-lowest)]'
-                      : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
-                  }`}
-                  style={{
-                    backgroundColor: active
-                      ? 'color-mix(in srgb, var(--md-sys-color-primary-container) 36%, var(--md-sys-color-surface-container-low))'
-                      : 'var(--md-sys-color-surface-container-low)',
-                    borderColor: active
-                      ? 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-outline-variant)',
-                  }}
-                >
-                  {preset.launcherImg ? (
-                    <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 shadow-xs"
-                      style={{ backgroundColor: preset.hex }}
-                    >
-                      <img
-                        src={preset.launcherImg}
-                        alt=""
-                        decoding="async"
-                        className="h-full w-full rounded-lg object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="h-9 w-9 shrink-0 rounded-xl shadow-xs"
-                      style={{ backgroundColor: preset.hex }}
-                    />
-                  )}
-
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs font-bold leading-tight">{preset.name}</div>
-                    <div className="mt-0.5 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                      {preset.hex}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Corner Shape Expressiveness */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"
-          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-        >
-          <span className="font-medium text-[var(--md-sys-color-on-surface-variant)]">
-            Material 3 Shape Density
-          </span>
-          <div className="flex gap-1.5">
-            {(['compact', 'standard', 'expressive'] as ShapeDensity[]).map((sd) => (
-              <button
-                key={sd}
-                type="button"
-                onClick={() => onChangeShapeDensity(sd)}
-                className="min-h-[34px] cursor-pointer rounded-full border px-3 text-[11px] font-semibold capitalize"
-                style={{
-                  backgroundColor:
-                    shapeDensity === sd
-                      ? 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-surface-container-low)',
-                  borderColor:
-                    shapeDensity === sd
-                      ? 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-outline-variant)',
-                  color:
-                    shapeDensity === sd
-                      ? 'var(--md-sys-color-on-primary)'
-                      : 'var(--md-sys-color-on-surface-variant)',
-                }}
-              >
-                {sd}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CARD 2: Alerts & Real-Time Updates */}
-      <section
-        className="space-y-4 border p-4 shadow-xs sm:p-5"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '26px',
-        }}
-      >
-        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--md-sys-color-primary)]">
-          <Bell className="h-4 w-4" />
-          <span>Alerts &amp; Real-Time Updates</span>
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <div className="text-xs font-bold sm:text-sm">Notifications Opt-In</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                Push &amp; Live Updates alerts for new airdrop snapshots &amp; APK releases
-              </p>
-            </div>
-            <MaterialSwitch
-              checked={notificationConsent}
-              onChange={onToggleNotificationConsent}
-              label="Notifications Opt-In"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <div className="text-xs font-bold sm:text-sm">Real-Time APK Auto Check</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                Automatically inspect GitHub Releases for newer signed Release APK builds
-              </p>
-            </div>
-            <MaterialSwitch
-              checked={autoCheckUpdatesEnabled}
-              onChange={onToggleAutoCheckUpdates}
-              label="Real-Time APK Auto Check"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <div className="text-xs font-bold sm:text-sm">Silent Background OTA &amp; Radar</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                Sync CHV-Scout / CHV-Guard &amp; stage release assets quietly when idle
-              </p>
-            </div>
-            <MaterialSwitch
-              checked={silentOtaEnabled}
-              onChange={onToggleSilentOta}
-              label="Silent Background OTA and Radar"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex min-w-0 items-start gap-2.5">
-              <Vibrate className="mt-0.5 h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold sm:text-sm">Tactile Haptic Feedback</div>
-                <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                  Subtle Material 3 haptics when switching tabs or completing tasks
-                </p>
-              </div>
-            </div>
-            <MaterialSwitch
-              checked={hapticsEnabled}
-              onChange={onToggleHaptics}
-              label="Tactile Haptic Feedback"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* CARD 3: Security & Privacy */}
-      <section
-        className="space-y-4 border p-4 shadow-xs sm:p-5"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '26px',
-        }}
-      >
-        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--md-sys-color-primary)]">
-          <Shield className="h-4 w-4" />
-          <span>Security &amp; Privacy</span>
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <div className="text-xs font-bold sm:text-sm">Biometric Login &amp; Auto-Lock</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                BiometricPrompt Class 3 + 5-minute Vault Auto Lock policy
-              </p>
-            </div>
-            <MaterialSwitch
-              checked={biometricLockEnabled}
-              onChange={onToggleBiometricLock}
-              label="Biometric Login & Auto-Lock"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <div className="text-xs font-bold sm:text-sm">External Link Phishing Guard</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                Inspect domain &amp; HTTPS safety before opening external dApps in Custom Tabs
-              </p>
-            </div>
-            <MaterialSwitch
-              checked={phishingGuardEnabled}
-              onChange={onTogglePhishingGuard}
-              label="External Link Phishing Guard"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4 pt-1">
-            <div className="flex min-w-0 items-center gap-3">
-              <Wallet className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold sm:text-sm">Non-Custodial Research Vault</div>
-                <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                  PBKDF2 + AES-GCM client keystore, zero server seed custody
-                </p>
-              </div>
-            </div>
-            <span className="shrink-0 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              Active
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* CARD 4: Workspace, Peripherals & Data */}
-      <section
-        className="space-y-3.5 border p-4 shadow-xs sm:p-5"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '26px',
-        }}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--md-sys-color-primary)]">
-            Workspace &amp; Data
-          </span>
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-            <Wifi className="h-3.5 w-3.5" />
-            <span>On-Device Engine</span>
-          </span>
-        </div>
-
-        {/* PWA Install Row (when supported on Web/Preview) */}
-        {canInstall && (
-          <button
-            type="button"
-            onClick={() => void promptInstall()}
-            className="flex min-h-[46px] w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-            style={{
-              backgroundColor: 'var(--md-sys-color-primary-container)',
-              borderColor: 'color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent)',
-              color: 'var(--md-sys-color-on-primary-container)',
-            }}
-          >
-            <span className="flex items-center gap-3">
-              <Smartphone className="h-4 w-4 shrink-0" />
-              <span>
-                <span className="block text-xs font-bold">Install CHVerse Web App (PWA)</span>
-                <span className="block text-[10px] opacity-85">
-                  Auto-update background Service Worker aktif
-                </span>
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0" />
-          </button>
-        )}
-
-        {isInstalled && !isNativeCapacitor() && (
-          <div className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs"
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              borderColor: 'var(--md-sys-color-outline-variant)',
-            }}
-          >
-            <span className="font-semibold">PWA Standalone Mode</span>
-            <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-              Installed · AutoUpdate
-            </span>
-          </div>
-        )}
-
-        {/* Android Interactive Floating PiP Monitor */}
-        {isNativeCapacitor() && (
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={async () => {
-                const ok = await enterNativeMonitorPip();
-                if (!ok) {
-                  setPipFeedback('Mode Picture-in-Picture hanya aktif pada Android 8.0+ saat layar tidak terkunci.');
-                } else {
-                  setPipFeedback(null);
-                }
-              }}
-              className="flex min-h-[46px] w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-              }}
-            >
-              <span className="flex items-center gap-3">
-                <PictureInPicture2 className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-                <span>
-                  <span className="block text-xs font-bold">Floating PiP / Bubble Monitor</span>
-                  <span className="block text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                    Pantau CHV-Track &amp; CHVAi sambil membuka dApp eksternal
-                  </span>
-                </span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
-            </button>
-            {pipFeedback && (
-              <p className="px-1 text-[11px] text-amber-600 dark:text-amber-300">{pipFeedback}</p>
-            )}
-          </div>
-        )}
-
-        {/* Collapsible Server API Config Row */}
-        <div
-          className="rounded-2xl border px-3.5 py-2.5"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-low)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setServerExpand((v) => !v)}
-            className="flex min-h-[36px] w-full cursor-pointer items-center justify-between gap-2 text-left"
-          >
-            <span className="flex items-center gap-3">
-              <Server className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-              <span>
-                <span className="block text-xs font-bold">Server API &amp; Sinkronisasi</span>
-                <span className="block truncate font-mono text-[10px] text-[var(--md-sys-color-on-surface-variant)]">
-                  {getEffectiveApiBaseUrl() || 'On-device fallback ready'}
-                </span>
-              </span>
-            </span>
-            <ChevronRight
-              className={`h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)] transition-transform ${
-                serverExpand ? 'rotate-90' : ''
-              }`}
-            />
-          </button>
-
-          {serverExpand && (
-            <form onSubmit={(e) => void handleSaveApiEndpoint(e)} className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}>
-              <input
-                type="url"
-                value={apiUrlInput}
-                onChange={(e) => setApiUrlInput(e.target.value)}
-                placeholder={getEffectiveApiBaseUrl() || 'https://api.domain-kamu.com'}
-                className="min-h-[42px] w-full rounded-xl border px-3 font-mono text-xs"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                  borderColor: 'var(--md-sys-color-outline-variant)',
-                }}
-              />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="submit"
-                  disabled={testingApi}
-                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold disabled:opacity-60"
-                  style={{
-                    backgroundColor: 'var(--md-sys-color-primary)',
-                    color: 'var(--md-sys-color-on-primary)',
-                  }}
-                >
-                  {testingApi && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>Simpan &amp; Uji Koneksi</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCustomApiBaseUrl('');
-                    setApiUrlInput('');
-                    setApiFeedback({
-                      ok: true,
-                      text: 'Endpoint dikembalikan ke konfigurasi bawaan aplikasi.',
-                    });
-                    onServerEndpointChanged?.();
-                  }}
-                  className="min-h-[36px] cursor-pointer rounded-full border px-3.5 text-xs font-semibold"
-                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-                >
-                  Reset Default
-                </button>
-              </div>
-              {apiFeedback && (
-                <div
-                  className={`rounded-xl border px-3 py-2 text-[11px] font-medium ${
-                    apiFeedback.ok
-                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
-                      : 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-                  }`}
-                >
-                  {apiFeedback.text}
-                </div>
-              )}
-            </form>
-          )}
-        </div>
-
-        {/* Replay Onboarding Walkthrough */}
-        <button
-          type="button"
-          onClick={onReplayOnboarding}
-          className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 py-1 text-left transition-opacity hover:opacity-80"
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            <RotateCcw className="h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-            <span className="min-w-0">
-              <span className="block text-xs font-bold sm:text-sm">
-                Replay Onboarding Walkthrough
-              </span>
-              <span className="block text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                Revisit the CHVerse safety &amp; 8-Agent feature tour
-              </span>
-            </span>
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--md-sys-color-on-surface-variant)]" />
-        </button>
-
-        {/* Reset Local Research Data Row with Rose Pill matching Screenshot 1 */}
-        {!confirmClearCache ? (
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <div className="flex min-w-0 items-center gap-3">
-              <Trash2 className="h-4 w-4 shrink-0 text-rose-500" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold sm:text-sm">Reset Local Research Data</div>
-                <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
-                  Clear local cache &amp; restore default alerts (keystore stays encrypted)
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setCacheClearedMsg(false);
-                setConfirmClearCache(true);
-              }}
-              className="min-h-[38px] shrink-0 cursor-pointer rounded-full bg-rose-100 px-4 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-200 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/30"
-            >
-              Reset Data
-            </button>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs">
-            <p className="font-semibold text-rose-800 dark:text-rose-200">
-              Konfirmasi reset cache lokal? Keystore wallet terenkripsi TIDAK akan dihapus.
-            </p>
-            <div className="mt-3 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmClearCache(false)}
-                className="min-h-[36px] cursor-pointer rounded-full border px-4 font-semibold"
-                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClearLocalCache();
-                  setConfirmClearCache(false);
-                  setCacheClearedMsg(true);
-                }}
-                className="min-h-[36px] cursor-pointer rounded-full bg-rose-600 px-4 font-bold text-white"
-              >
-                Reset Sekarang
-              </button>
-            </div>
-          </div>
-        )}
-
-        {cacheClearedMsg && (
-          <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            Cache lokal berhasil dibersihkan. Keystore wallet tetap aman.
-          </p>
-        )}
-      </section>
-    </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/* 6. About & OTA APK Updater View                                            */
-/* -------------------------------------------------------------------------- */
-function formatCheckedAt(iso: string): string {
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString('id-ID', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return iso;
-  }
-}
-
-export const AboutView: React.FC<{
-  installedVersion: string;
-  updateInfo: ReleaseUpdateInfo | null;
-  isCheckingUpdate: boolean;
-  otaDownloadState: OtaDownloadState;
-  onCheckUpdate: () => void;
-  onDownloadAndInstall: (url: string, fileName: string) => void;
-  onInspectUrl: (url: string, label: string) => void;
-  onBack?: () => void;
-}> = ({
-  installedVersion,
-  updateInfo,
-  isCheckingUpdate,
-  otaDownloadState,
-  onCheckUpdate,
-  onDownloadAndInstall,
-  onInspectUrl,
-  onBack,
-}) => {
   const effectiveVersion = installedVersion || updateInfo?.currentVersion || APP_VERSION;
   const latestVersion = updateInfo?.latestVersion ?? effectiveVersion;
   const updateAvailable = updateInfo?.updateAvailable ?? false;
@@ -2115,15 +1382,783 @@ export const AboutView: React.FC<{
     Boolean(candidateApkUrl) &&
     !isDebugApkReference(candidateApkUrl, candidateApkName) &&
     (updateAvailable || Boolean(rawApkUrl));
-  const isOtaBusy =
+  const isUpdaterBusy =
     otaDownloadState.stage === 'downloading' ||
     otaDownloadState.stage === 'verifying' ||
     otaDownloadState.stage === 'installing';
 
-  return (
-    <div className="space-y-6">
-      <SecondaryBackBar title="About CHVerse Drops" onBack={onBack} />
+  // Sub-page 1: Appearance & Material You
+  if (subPage === 'appearance') {
+    return (
+      <div className="space-y-4 pb-6">
+        <section
+          className="space-y-4 border p-4 shadow-xs sm:p-5"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            borderRadius: '26px',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Palette className="h-4 w-4 text-[var(--md-sys-color-primary)]" />
+              <h2 className="font-display text-sm font-bold sm:text-base">
+                Theme Mode &amp; AMOLED
+              </h2>
+            </div>
+            <span className="text-xs font-semibold text-[var(--md-sys-color-primary)]">
+              {activeModeLabel}
+            </span>
+          </div>
 
+          <AppearanceVisualPicker
+            themeMode={themeMode}
+            onChangeThemeMode={onChangeThemeMode}
+          />
+
+          <div
+            className="flex items-center justify-between gap-3 rounded-[20px] border p-3.5"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <div
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-1.5 shadow-xs"
+                style={{ backgroundColor: 'var(--md-sys-color-primary-container)' }}
+              >
+                <DynamicMascot className="h-full w-full" alt="Material You Dynamic Mascot" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold sm:text-sm">Material You Dynamic Color</div>
+                <p className="mt-0.5 text-[11px] leading-snug text-[var(--md-sys-color-on-surface-variant)]">
+                  Sinkronisasi otomatis warna wallpaper Android 12–17
+                </p>
+              </div>
+            </div>
+
+            <MaterialSwitch
+              checked={dynamicColorEnabled}
+              onChange={onToggleDynamicColor}
+              label="Material You Dynamic Color"
+            />
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">
+                CHVerse Seed Palette
+              </span>
+              <span className="font-mono text-[10px] font-semibold text-[var(--md-sys-color-primary)]">
+                {CHVERSE_SEED_PRESETS.length} Presets
+              </span>
+            </div>
+
+            <div
+              className={`grid gap-2 sm:gap-2.5 ${
+                device.isCompact ? 'grid-cols-1' : device.gridColumns >= 3 ? 'grid-cols-3' : 'grid-cols-2'
+              }`}
+            >
+              {CHVERSE_SEED_PRESETS.map((preset) => {
+                const active = !dynamicColorEnabled && seedId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      void triggerLightHaptic();
+                      onSelectSeed(preset.id, preset.hex);
+                    }}
+                    className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-colors ${
+                      active
+                        ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-1 ring-offset-[var(--md-sys-color-surface-container-lowest)]'
+                        : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
+                    }`}
+                    style={{
+                      backgroundColor: active
+                        ? 'color-mix(in srgb, var(--md-sys-color-primary-container) 36%, var(--md-sys-color-surface-container-low))'
+                        : 'var(--md-sys-color-surface-container-low)',
+                      borderColor: active
+                        ? 'var(--md-sys-color-primary)'
+                        : 'var(--md-sys-color-outline-variant)',
+                    }}
+                  >
+                    {preset.launcherImg ? (
+                      <div
+                        className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 shadow-xs"
+                        style={{ backgroundColor: preset.hex }}
+                      >
+                        <img
+                          src={preset.launcherImg}
+                          alt=""
+                          decoding="async"
+                          className="h-full w-full rounded-lg object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="h-9 w-9 shrink-0 rounded-xl shadow-xs"
+                        style={{ backgroundColor: preset.hex }}
+                      />
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-bold leading-tight">{preset.name}</div>
+                      <div className="mt-0.5 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                        {preset.hex}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"
+            style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+          >
+            <span className="font-medium text-[var(--md-sys-color-on-surface-variant)]">
+              Material 3 Shape Density
+            </span>
+            <div className="flex gap-1.5">
+              {(['compact', 'standard', 'expressive'] as ShapeDensity[]).map((sd) => (
+                <button
+                  key={sd}
+                  type="button"
+                  onClick={() => onChangeShapeDensity(sd)}
+                  className="min-h-[34px] cursor-pointer rounded-full border px-3 text-[11px] font-semibold capitalize"
+                  style={{
+                    backgroundColor:
+                      shapeDensity === sd
+                        ? 'var(--md-sys-color-primary)'
+                        : 'var(--md-sys-color-surface-container-low)',
+                    borderColor:
+                      shapeDensity === sd
+                        ? 'var(--md-sys-color-primary)'
+                        : 'var(--md-sys-color-outline-variant)',
+                    color:
+                      shapeDensity === sd
+                        ? 'var(--md-sys-color-on-primary)'
+                        : 'var(--md-sys-color-on-surface-variant)',
+                  }}
+                >
+                  {sd}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // Sub-page 2: Integrated App Updates (Inside Settings, sensible naming)
+  if (subPage === 'updates') {
+    return (
+      <div className="space-y-4 pb-6">
+        <section
+          className="space-y-4 border p-5 shadow-xs"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            borderRadius: '26px',
+          }}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-primary-container)',
+                  color: 'var(--md-sys-color-on-primary-container)',
+                }}
+              >
+                <Download className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-base font-bold">
+                  Pembaruan Aplikasi (In-App Release)
+                </h2>
+                <p className="mt-0.5 text-xs font-semibold">Versi terpasang: v{effectiveVersion}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                  Terakhir dicek: {checkedLabel}
+                </p>
+              </div>
+            </div>
+
+            <span
+              className="rounded-full px-3 py-1 text-xs font-bold"
+              style={{
+                backgroundColor: updateAvailable
+                  ? 'color-mix(in srgb, #10b981 14%, transparent)'
+                  : 'var(--md-sys-color-surface-container-low)',
+                color: updateAvailable ? '#059669' : 'var(--md-sys-color-primary)',
+              }}
+            >
+              {isCheckingUpdate
+                ? 'Memeriksa...'
+                : updateAvailable
+                  ? 'Versi Baru Tersedia'
+                  : 'Sudah Versi Terbaru'}
+            </span>
+          </div>
+
+          <div
+            className="space-y-2.5 rounded-[18px] border p-4"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              borderColor: 'var(--md-sys-color-outline-variant)',
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[var(--md-sys-color-primary)]">
+                Changelog (v{latestVersion})
+              </span>
+              {isSafeReleaseApk && (
+                <span className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                  {candidateApkName}
+                  {updateInfo?.apkSizeBytes ? ` · ${formatApkBytes(updateInfo.apkSizeBytes)}` : ''}
+                </span>
+              )}
+            </div>
+            <div className="space-y-2">
+              {changelog.map((line, i) => (
+                <div key={i} className="flex items-start gap-2 text-xs leading-relaxed">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
+                  <span>{line}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {otaDownloadState.stage !== 'idle' && (
+            <div
+              className={`space-y-2.5 rounded-[18px] border p-4 text-xs ${
+                otaDownloadState.stage === 'error'
+                  ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+                  : otaDownloadState.stage === 'permission_required'
+                    ? 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                    : 'border-emerald-500/25 bg-emerald-500/8'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 font-semibold">
+                <span className="flex items-center gap-2">
+                  {otaDownloadState.stage === 'error' || otaDownloadState.stage === 'permission_required' ? (
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                  ) : isUpdaterBusy ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--md-sys-color-primary)]" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  )}
+                  <span>
+                    {otaDownloadState.stage === 'downloading'
+                      ? 'Mengunduh Release APK di Aplikasi...'
+                      : otaDownloadState.stage === 'verifying'
+                        ? 'Memverifikasi Paket Release...'
+                        : otaDownloadState.stage === 'permission_required'
+                          ? 'Izin Instalasi Diperlukan'
+                          : otaDownloadState.stage === 'installing'
+                            ? 'Menjalankan Pemasang Android...'
+                            : otaDownloadState.stage === 'completed'
+                              ? 'Siap Dipasang'
+                              : 'Unduhan Gagal'}
+                  </span>
+                </span>
+                <span className="font-mono tabular-nums">{otaDownloadState.progress}%</span>
+              </div>
+
+              {otaDownloadState.stage !== 'error' && (
+                <div
+                  className="h-2 w-full overflow-hidden rounded-full"
+                  style={{ backgroundColor: 'var(--md-sys-color-surface-container-high)' }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-200"
+                    style={{
+                      width: `${Math.max(4, otaDownloadState.progress)}%`,
+                      backgroundColor: 'var(--md-sys-color-primary)',
+                    }}
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-85">
+                <span>{otaDownloadState.message}</span>
+                {otaDownloadState.downloadedBytes > 0 && (
+                  <span className="font-mono tabular-nums">
+                    {formatApkBytes(otaDownloadState.downloadedBytes)}
+                    {otaDownloadState.totalBytes > 0
+                      ? ` / ${formatApkBytes(otaDownloadState.totalBytes)}`
+                      : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onCheckUpdate}
+              disabled={isCheckingUpdate || isUpdaterBusy}
+              className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs disabled:opacity-60"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary-container)',
+                color: 'var(--md-sys-color-on-primary-container)',
+              }}
+            >
+              {isCheckingUpdate ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              <span>{isCheckingUpdate ? 'Memeriksa Pembaruan...' : 'Cek Pembaruan Sekarang'}</span>
+            </button>
+
+            {isSafeReleaseApk && candidateApkUrl && (
+              <button
+                type="button"
+                disabled={isUpdaterBusy}
+                onClick={() => onDownloadAndInstall(candidateApkUrl, candidateApkName)}
+                className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs disabled:opacity-65"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-primary)',
+                  color: 'var(--md-sys-color-on-primary)',
+                }}
+              >
+                {isUpdaterBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                <span>
+                  {isUpdaterBusy
+                    ? `Mengunduh ${otaDownloadState.progress}%...`
+                    : otaDownloadState.stage === 'permission_required'
+                      ? 'Lanjutkan Instalasi APK'
+                      : isNativeCapacitor()
+                        ? `Unduh & Pasang Release (v${latestVersion})`
+                        : `Unduh Release APK (v${latestVersion})`}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {updateInfo?.releaseUrl && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => onInspectUrl(updateInfo.releaseUrl, `GitHub Release v${latestVersion}`)}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--md-sys-color-primary)] hover:underline"
+              >
+                <span>Lihat catatan rilis lengkap di GitHub</span>
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+        </section>
+
+        <SettingsGroupCard title="Preferensi Pembaruan Otomatis">
+          <SettingsRow
+            icon={RefreshCw}
+            title="Auto-Check Rilis Terbaru"
+            subtitle="Periksa GitHub Releases secara berkala untuk versi Release APK baru"
+            rightSlot={
+              <MaterialSwitch
+                checked={autoCheckUpdatesEnabled}
+                onChange={onToggleAutoCheckUpdates}
+                label="Auto-Check Rilis Terbaru"
+              />
+            }
+          />
+          <SettingsRow
+            icon={Download}
+            title="Siapkan Paket Rilis di Latar"
+            subtitle="Unduh senyap aset Release APK saat perangkat idle"
+            rightSlot={
+              <MaterialSwitch
+                checked={silentOtaEnabled}
+                onChange={onToggleSilentOta}
+                label="Siapkan Paket Rilis di Latar"
+              />
+            }
+          />
+        </SettingsGroupCard>
+      </div>
+    );
+  }
+
+  // Sub-page 3: Server API & Sync
+  if (subPage === 'server') {
+    return (
+      <div className="space-y-4 pb-6">
+        <section
+          className="space-y-4 border p-5 shadow-xs"
+          style={{
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            borderRadius: '26px',
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className="flex h-10 w-10 items-center justify-center rounded-2xl"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary-container)',
+                color: 'var(--md-sys-color-on-primary-container)',
+              }}
+            >
+              <Server className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-base font-bold">Server API &amp; Sinkronisasi</h2>
+              <p className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                {getEffectiveApiBaseUrl() || 'Mode On-Device Fallback Aktif'}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={(e) => void handleSaveApiEndpoint(e)} className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold">Custom Backend Base URL (Opsional)</label>
+              <input
+                type="url"
+                value={apiUrlInput}
+                onChange={(e) => setApiUrlInput(e.target.value)}
+                placeholder={getEffectiveApiBaseUrl() || 'https://api.domain-kamu.com'}
+                className="mt-1.5 min-h-[44px] w-full rounded-2xl border px-3.5 font-mono text-xs"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={testingApi}
+                className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-full px-5 text-xs font-bold disabled:opacity-60"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-primary)',
+                  color: 'var(--md-sys-color-on-primary)',
+                }}
+              >
+                {testingApi && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>Simpan &amp; Uji Koneksi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomApiBaseUrl('');
+                  setApiUrlInput('');
+                  setApiFeedback({
+                    ok: true,
+                    text: 'Endpoint dikembalikan ke konfigurasi bawaan aplikasi.',
+                  });
+                  onServerEndpointChanged?.();
+                }}
+                className="min-h-[42px] cursor-pointer rounded-full border px-4 text-xs font-semibold"
+                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+              >
+                Reset Default
+              </button>
+            </div>
+
+            {apiFeedback && (
+              <div
+                className={`rounded-2xl border px-3.5 py-2.5 text-xs font-medium ${
+                  apiFeedback.ok
+                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                    : 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                }`}
+              >
+                {apiFeedback.text}
+              </div>
+            )}
+          </form>
+        </section>
+      </div>
+    );
+  }
+
+  // Main Settings Screen (Grouped Minimalist Cards matching Image 1)
+  return (
+    <div className="space-y-5 pb-6">
+      {/* Group 1: General */}
+      <SettingsGroupCard title="General">
+        <SettingsRow
+          icon={Download}
+          title="App Updates"
+          subtitle={`Versi v${effectiveVersion}${updateAvailable ? ` · Tersedia v${latestVersion}` : ' · Terbaru'}`}
+          rightSlot={
+            updateAvailable ? (
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                Update
+              </span>
+            ) : (
+              <span className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                v{effectiveVersion}
+              </span>
+            )
+          }
+          onClick={() => onChangeSubPage('updates')}
+        />
+
+        <SettingsRow
+          icon={Palette}
+          title="Appearance"
+          subtitle={`${activeModeLabel} · ${dynamicColorEnabled ? 'Material You Wallpaper' : activePreset.name}`}
+          rightSlot={
+            <span
+              className="h-4 w-4 rounded-full border shadow-xs"
+              style={{
+                backgroundColor: activePreset.hex,
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            />
+          }
+          onClick={() => onChangeSubPage('appearance')}
+        />
+
+        <SettingsRow
+          icon={Bell}
+          title="Real-Time & Push HP"
+          subtitle={
+            deviceNotificationPermission === 'granted'
+              ? 'Notifikasi real-time & push HP aktif'
+              : deviceNotificationPermission === 'unsupported'
+                ? 'Alert in-app real-time aktif'
+                : 'Ketuk Aktifkan agar notifikasi muncul di HP'
+          }
+          rightSlot={
+            <div className="flex items-center gap-2">
+              {deviceNotificationPermission !== 'granted' &&
+              deviceNotificationPermission !== 'unsupported' ? (
+                <button
+                  type="button"
+                  onClick={() => void onRequestDeviceNotificationPermission()}
+                  className="min-h-[30px] cursor-pointer rounded-full px-2.5 text-[11px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-primary-container)',
+                    color: 'var(--md-sys-color-on-primary-container)',
+                  }}
+                >
+                  Aktifkan
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void onSendTestDeviceNotification()}
+                  className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold"
+                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                >
+                  <BellRing className="h-3 w-3 text-[var(--md-sys-color-primary)]" />
+                  <span>Test</span>
+                </button>
+              )}
+              <MaterialSwitch
+                checked={notificationConsent}
+                onChange={onToggleNotificationConsent}
+                label="Real-Time & Push HP"
+              />
+            </div>
+          }
+        />
+
+        <SettingsRow
+          icon={Vibrate}
+          title="144Hz Motion & Haptics"
+          subtitle="Scroll anti-lag hingga 144Hz & umpan balik getar sentuhan"
+          rightSlot={
+            <MaterialSwitch
+              checked={hapticsEnabled}
+              onChange={onToggleHaptics}
+              label="144Hz Motion & Haptics"
+            />
+          }
+        />
+      </SettingsGroupCard>
+
+      {/* Group 2: Security & Privacy */}
+      <SettingsGroupCard title="Security & Privacy">
+        <SettingsRow
+          icon={Fingerprint}
+          title="Biometric & Auto-Lock"
+          subtitle="Kunci vault otomatis setelah 5 menit tidak aktif"
+          rightSlot={
+            <MaterialSwitch
+              checked={biometricLockEnabled}
+              onChange={onToggleBiometricLock}
+              label="Biometric & Auto-Lock"
+            />
+          }
+        />
+
+        <SettingsRow
+          icon={Shield}
+          title="External Link Phishing Guard"
+          subtitle="Periksa keamanan HTTPS & domain sebelum membuka dApp"
+          rightSlot={
+            <MaterialSwitch
+              checked={phishingGuardEnabled}
+              onChange={onTogglePhishingGuard}
+              label="External Link Phishing Guard"
+            />
+          }
+        />
+
+        <SettingsRow
+          icon={Wallet}
+          title="Non-Custodial Vault"
+          subtitle="Enkripsi PBKDF2 + AES-GCM lokal tanpa kustodi server"
+          rightSlot={
+            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+              Active
+            </span>
+          }
+          onClick={onNavigateToVault}
+        />
+      </SettingsGroupCard>
+
+      {/* Group 3: Workspace & Data */}
+      <SettingsGroupCard title="Workspace & Data">
+        <SettingsRow
+          icon={Server}
+          title="Server API & Sync"
+          subtitle={getEffectiveApiBaseUrl() || 'Mode On-Device Engine aktif'}
+          onClick={() => onChangeSubPage('server')}
+        />
+
+        {isNativeCapacitor() && (
+          <SettingsRow
+            icon={PictureInPicture2}
+            title="Floating PiP Monitor"
+            subtitle={pipFeedback || 'Pantau task & radar CHVAi di jendela mengambang'}
+            onClick={() => {
+              void enterNativeMonitorPip().then((ok) => {
+                if (!ok) {
+                  setPipFeedback('Mode Picture-in-Picture hanya aktif pada Android 8.0+ saat layar terbuka.');
+                } else {
+                  setPipFeedback(null);
+                }
+              });
+            }}
+          />
+        )}
+
+        {canInstall && (
+          <SettingsRow
+            icon={Smartphone}
+            title="Install Web App (PWA)"
+            subtitle="Pasang ke layar utama dengan auto-update latar belakang"
+            onClick={() => void promptInstall()}
+          />
+        )}
+
+        {isInstalled && !isNativeCapacitor() && (
+          <SettingsRow
+            icon={Smartphone}
+            title="PWA Standalone Mode"
+            subtitle="Terpasang dengan Service Worker auto-update aktif"
+            rightSlot={
+              <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                Installed
+              </span>
+            }
+          />
+        )}
+
+        <SettingsRow
+          icon={RotateCcw}
+          title="Replay Onboarding"
+          subtitle="Tinjau ulang pengenalan 8-Agen CHVAi & keamanan wallet"
+          onClick={onReplayOnboarding}
+        />
+
+        <SettingsRow
+          icon={Info}
+          title="About CHVerse Drops"
+          subtitle={`Build v${effectiveVersion} · 8 Agen & Ekosistem Resmi`}
+          onClick={onNavigateToAbout}
+        />
+
+        <div className="px-4 py-3" style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}>
+          {!confirmClearCache ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-300">
+                  <Trash2 className="h-[18px] w-[18px]" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-medium leading-tight">
+                    Reset Local Research Data
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                    Keystore wallet terenkripsi tetap aman
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCacheClearedMsg(false);
+                  setConfirmClearCache(true);
+                }}
+                className="min-h-[36px] shrink-0 cursor-pointer rounded-full bg-rose-100 px-3.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-200 dark:bg-rose-500/20 dark:text-rose-200"
+              >
+                Reset
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs">
+              <p className="font-semibold text-rose-800 dark:text-rose-200">
+                Konfirmasi reset cache riset &amp; notifikasi? Keystore wallet TIDAK akan terhapus.
+              </p>
+              <div className="mt-2.5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearCache(false)}
+                  className="min-h-[34px] cursor-pointer rounded-full border px-3.5 font-semibold"
+                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearLocalCache();
+                    setConfirmClearCache(false);
+                    setCacheClearedMsg(true);
+                  }}
+                  className="min-h-[34px] cursor-pointer rounded-full bg-rose-600 px-4 font-bold text-white"
+                >
+                  Reset Sekarang
+                </button>
+              </div>
+            </div>
+          )}
+
+          {cacheClearedMsg && (
+            <p className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              Cache lokal berhasil dibersihkan. Keystore wallet tetap aman.
+            </p>
+          )}
+        </div>
+      </SettingsGroupCard>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* 6. About CHVerse Drops View                                                */
+/* -------------------------------------------------------------------------- */
+export const AboutView: React.FC<{
+  installedVersion: string;
+  updateInfo: ReleaseUpdateInfo | null;
+  onOpenUpdatesInSettings: () => void;
+  onInspectUrl: (url: string, label: string) => void;
+}> = ({ installedVersion, updateInfo, onOpenUpdatesInSettings, onInspectUrl }) => {
+  const effectiveVersion = installedVersion || updateInfo?.currentVersion || APP_VERSION;
+  const updateAvailable = updateInfo?.updateAvailable ?? false;
+
+  return (
+    <div className="space-y-6 pb-6">
       <section className="flex flex-col items-center py-2 text-center">
         <div
           className="flex h-20 w-20 items-center justify-center rounded-[22px] p-2.5 shadow-md"
@@ -2166,8 +2201,20 @@ export const AboutView: React.FC<{
         </div>
         <button
           type="button"
+          onClick={onOpenUpdatesInSettings}
+          className="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+          style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
+          <span className="text-[var(--md-sys-color-on-surface-variant)]">Pembaruan Aplikasi</span>
+          <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--md-sys-color-primary)]">
+            <span>{updateAvailable ? `Update v${updateInfo?.latestVersion} Siap` : 'Buka di Settings'}</span>
+            <ChevronRight className="h-4 w-4" />
+          </span>
+        </button>
+        <button
+          type="button"
           onClick={() => onInspectUrl(APP_GITHUB_URL, `GitHub Repository (${APP_OWNER})`)}
-          className="flex w-full items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+          className="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
           style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
         >
           <span className="text-[var(--md-sys-color-on-surface-variant)]">Pemilik &amp; Sumber Terbuka</span>
@@ -2176,198 +2223,6 @@ export const AboutView: React.FC<{
             <ExternalLink className="h-3.5 w-3.5" />
           </span>
         </button>
-      </section>
-
-      <section
-        className="space-y-4 border p-5 shadow-xs"
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-          borderColor: 'var(--md-sys-color-outline-variant)',
-          borderRadius: '24px',
-        }}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary-container)',
-                color: 'var(--md-sys-color-on-primary-container)',
-              }}
-            >
-              <Download className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-display text-sm font-bold sm:text-base">
-                Pembaruan Aplikasi (In-App Release OTA)
-              </h3>
-              <p className="mt-0.5 text-xs font-semibold">Versi terpasang: v{effectiveVersion}</p>
-              <p className="mt-0.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                Terakhir dicek: {checkedLabel}
-              </p>
-            </div>
-          </div>
-
-          <span
-            className="text-xs font-semibold"
-            style={{
-              color: updateAvailable ? '#059669' : 'var(--md-sys-color-primary)',
-            }}
-          >
-            {isCheckingUpdate
-              ? 'Memeriksa...'
-              : updateAvailable
-                ? 'Release Baru Tersedia'
-                : 'Sudah Versi Terbaru'}
-          </span>
-        </div>
-
-        <div
-          className="space-y-2.5 rounded-[18px] border p-4"
-          style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-low)',
-            borderColor: 'var(--md-sys-color-outline-variant)',
-          }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--md-sys-color-primary)]">
-              Changelog (v{latestVersion})
-            </span>
-            {isSafeReleaseApk && (
-              <span className="font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                {candidateApkName}
-                {updateInfo?.apkSizeBytes ? ` · ${formatApkBytes(updateInfo.apkSizeBytes)}` : ''}
-              </span>
-            )}
-          </div>
-          <div className="space-y-2">
-            {changelog.map((line, i) => (
-              <div key={i} className="flex items-start gap-2 text-xs leading-relaxed">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--md-sys-color-primary)]" />
-                <span>{line}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Live In-App Download & Installer Progress */}
-        {otaDownloadState.stage !== 'idle' && (
-          <div
-            className={`space-y-2.5 rounded-[18px] border p-4 text-xs ${
-              otaDownloadState.stage === 'error'
-                ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200'
-                : otaDownloadState.stage === 'permission_required'
-                  ? 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-                  : 'border-emerald-500/25 bg-emerald-500/8'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 font-semibold">
-              <span className="flex items-center gap-2">
-                {otaDownloadState.stage === 'error' || otaDownloadState.stage === 'permission_required' ? (
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                ) : isOtaBusy ? (
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--md-sys-color-primary)]" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                )}
-                <span>
-                  {otaDownloadState.stage === 'downloading'
-                    ? 'Mengunduh Release APK di Aplikasi...'
-                    : otaDownloadState.stage === 'verifying'
-                      ? 'Memverifikasi Paket Release...'
-                      : otaDownloadState.stage === 'permission_required'
-                        ? 'Izin Instalasi Diperlukan'
-                        : otaDownloadState.stage === 'installing'
-                          ? 'Menjalankan Pemasang Android...'
-                          : otaDownloadState.stage === 'completed'
-                            ? 'Siap Dipasang'
-                            : 'Unduhan Gagal'}
-                </span>
-              </span>
-              <span className="font-mono tabular-nums">{otaDownloadState.progress}%</span>
-            </div>
-
-            {otaDownloadState.stage !== 'error' && (
-              <div
-                className="h-2 w-full overflow-hidden rounded-full"
-                style={{ backgroundColor: 'var(--md-sys-color-surface-container-high)' }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-200"
-                  style={{
-                    width: `${Math.max(4, otaDownloadState.progress)}%`,
-                    backgroundColor: 'var(--md-sys-color-primary)',
-                  }}
-                />
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-85">
-              <span>{otaDownloadState.message}</span>
-              {otaDownloadState.downloadedBytes > 0 && (
-                <span className="font-mono tabular-nums">
-                  {formatApkBytes(otaDownloadState.downloadedBytes)}
-                  {otaDownloadState.totalBytes > 0
-                    ? ` / ${formatApkBytes(otaDownloadState.totalBytes)}`
-                    : ''}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <button
-            type="button"
-            onClick={onCheckUpdate}
-            disabled={isCheckingUpdate || isOtaBusy}
-            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs disabled:opacity-60"
-            style={{
-              backgroundColor: 'var(--md-sys-color-primary-container)',
-              color: 'var(--md-sys-color-on-primary-container)',
-            }}
-          >
-            {isCheckingUpdate ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            <span>{isCheckingUpdate ? 'Memeriksa Pembaruan...' : 'Cek Pembaruan Sekarang'}</span>
-          </button>
-
-          {isSafeReleaseApk && candidateApkUrl && (
-            <button
-              type="button"
-              disabled={isOtaBusy}
-              onClick={() => onDownloadAndInstall(candidateApkUrl, candidateApkName)}
-              className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold shadow-xs disabled:opacity-65"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary)',
-                color: 'var(--md-sys-color-on-primary)',
-              }}
-            >
-              {isOtaBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              <span>
-                {isOtaBusy
-                  ? `Mengunduh ${otaDownloadState.progress}%...`
-                  : otaDownloadState.stage === 'permission_required'
-                    ? 'Lanjutkan Instalasi APK'
-                    : isNativeCapacitor()
-                      ? `Unduh & Pasang Release (v${latestVersion})`
-                      : `Unduh Release APK (v${latestVersion})`}
-              </span>
-            </button>
-          )}
-        </div>
-
-        {updateInfo?.releaseUrl && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => onInspectUrl(updateInfo.releaseUrl, `GitHub Release v${latestVersion}`)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--md-sys-color-primary)] hover:underline"
-            >
-              <span>Lihat catatan rilis lengkap di GitHub</span>
-              <ExternalLink className="h-3 w-3" />
-            </button>
-          </div>
-        )}
       </section>
 
       <section

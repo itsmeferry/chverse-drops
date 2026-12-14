@@ -4,6 +4,26 @@ All notable updates across the **CHVerse Drops** Web Workspace, Express + Gemini
 
 ---
 
+## [0.1.5-beta] (Build `13`) — 2026-12-14
+
+### Added & Changed
+- **Minimalist Grouped Settings & Integrated App Updates (`SecondaryViews.tsx`, `HubView.tsx`, `AppShell.tsx`)**:
+  - Redesigned **Settings** into clean Material 3 grouped cards (**General**, **Security & Privacy**, **Workspace & Data**) with dedicated sub-pages for **Appearance & Material You**, **App Updates** (formerly `OTA Updater` / `About & OTA`), and **Server API & Sinkronisasi**.
+  - Consolidated **App Updates** directly inside Settings with live version badge, release-only verification, direct in-app APK progress & installation, and a clean concise **About** screen.
+- **Top App Bar Header Consolidation (`AppShell.tsx`, `SecondaryViews.tsx`, `src/App.tsx`)**:
+  - Moved all secondary and sub-menu titles plus `← Back` up into the sticky Top App Bar (`Profile`, `Settings`, `Appearance & Material You`, `App Updates`, `Server API & Sync`, `Rewards`, `Notifications`, `Community`, `About`), removing duplicate in-body `SecondaryBackBar` headers across every screen.
+- **Real-Time Notification Bar & Native Phone Push (`NotificationsPanel.tsx`, `ChverseUpdateManager.kt`, `ChverseUpdaterPlugin.kt`, `src/lib/otaUpdater.ts`, `src/App.tsx`)**:
+  - Upgraded the Top-Bar **Notification Bar** overlay and Notifications page with **`Unread | Read | Archived`** tabs, dynamic **`Today` / `Yesterday` / `Earlier`** sections with count badges & **`View All`** toggle, live timestamps, nested inset message blocks, contextual action buttons, and bottom **`Mark all as read`** + **`View all notifications`** actions.
+  - Added horizontal swipe gestures on every notification card (**Swipe Right → Delete**, **Swipe Left → Archive / Restore**).
+  - Wired Android 13–17 runtime `POST_NOTIFICATIONS` permission requests (`checkNotificationPermission` / `requestNotificationPermission`), high-priority `chverse_live_alerts` stacked native phone notifications, and Web Notification API fallback for real-time `CHV-Track` reminders, 8-Agent alerts, and APK update alerts.
+- **Swipe-Right App Drawer & Hidden Global Scrollbars (`AppShell.tsx`, `src/index.css`, `MainActivity.kt`)**:
+  - Added horizontal swipe-right gesture inside screens to open the Slide-Over App Drawer (and swipe-left to close), guarded cleanly against horizontal scrollers and swipeable notification cards.
+  - Hid both vertical and horizontal scrollbars globally across AI Studio Preview, Web, and Android WebView (`scrollbar-width: none`, `::-webkit-scrollbar`, and native WebView scrollbar removal).
+- **144Hz High-Refresh-Rate Smoothness & Bug Fixes (`MainActivity.kt`, `AndroidManifest.xml`, `HomeView.tsx`, `src/index.css`, `src/App.tsx`)**:
+  - Enabled `android:hardwareAccelerated="true"`, native `Display.Mode` peak refresh-rate selection (supporting **144Hz** / 120Hz displays natively), hardware WebView compositing, higher virtualizer overscan, and instant GPU-composited route/scroll transitions.
+
+---
+
 ## [0.1.4-beta] (Build `12`) — 2026-12-13
 
 ### Fixed

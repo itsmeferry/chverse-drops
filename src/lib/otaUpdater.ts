@@ -32,15 +32,20 @@ export interface NativeAppInfo {
   isDebug: boolean;
 }
 
+export type DeviceNotificationPermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported';
+
 interface ChverseUpdaterPlugin {
   getAppInfo(): Promise<NativeAppInfo>;
   checkForUpdate(): Promise<ReleaseUpdateInfo>;
   getDynamicSystemPalette(): Promise<NativeDynamicPalette>;
+  checkNotificationPermission(): Promise<{ granted: boolean; state: string }>;
+  requestNotificationPermission(): Promise<{ granted: boolean; state: string }>;
   postLiveUpdateAlert(options: {
     title: string;
     message: string;
     statusTag?: string;
     severity?: 'info' | 'warning' | 'critical';
+    targetDest?: string;
   }): Promise<{ posted: boolean }>;
   enterMonitorPip(): Promise<{ entered: boolean }>;
   handoffContinueUrl(options: {
@@ -96,7 +101,7 @@ export async function getNativeAppInfo(): Promise<NativeAppInfo> {
   }
   return {
     versionName: APP_VERSION,
-    versionCode: 12,
+    versionCode: 13,
     packageName: APP_PACKAGE_ID,
     isDebug: false,
   };
@@ -147,11 +152,96 @@ export async function postNativeLiveUpdateAlert(options: {
   message: string;
   statusTag?: string;
   severity?: 'info' | 'warning' | 'critical';
+  targetDest?: string;
 }): Promise<boolean> {
   if (!isNativeCapacitor()) return false;
   try {
     const res = await ChverseUpdater.postLiveUpdateAlert(options);
     return Boolean(res?.posted);
+  } catch {
+    return false;
+  }
+}
+
+export async function checkDeviceNotificationPermission(): Promise<DeviceNotificationPermissionState> {
+  if (isNativeCapacitor()) {
+    try {
+      const res = await ChverseUpdater.checkNotificationPermission();
+      if (res?.granted) return 'granted';
+      if (res?.state === 'denied') return 'denied';
+      return 'prompt';
+    } catch {
+      return 'prompt';
+    }
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return 'unsupported';
+  }
+  if (Notification.permission === 'granted') return 'granted';
+  if (Notification.permission === 'denied') return 'denied';
+  return 'prompt';
+}
+
+export async function requestDeviceNotificationPermission(): Promise<DeviceNotificationPermissionState> {
+  if (isNativeCapacitor()) {
+    try {
+      const res = await ChverseUpdater.requestNotificationPermission();
+      if (res?.granted) return 'granted';
+      if (res?.state === 'denied') return 'denied';
+      return 'prompt';
+    } catch {
+      return 'denied';
+    }
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return 'unsupported';
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') return 'granted';
+    if (perm === 'denied') return 'denied';
+    return 'prompt';
+  } catch {
+    return 'denied';
+  }
+}
+
+export async function dispatchDevicePushNotification(options: {
+  title: string;
+  message: string;
+  statusTag?: string;
+  severity?: 'info' | 'warning' | 'critical';
+  targetDest?: string;
+}): Promise<boolean> {
+  if (isNativeCapacitor()) {
+    return postNativeLiveUpdateAlert(options);
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return false;
+  }
+  if (Notification.permission !== 'granted') {
+    return false;
+  }
+  try {
+    const icon = '/chverse_launcher_master.png';
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(options.title, {
+          body: options.message,
+          icon,
+          badge: icon,
+          tag: options.statusTag || 'chverse-live-alert',
+        });
+        return true;
+      }
+    }
+    new Notification(options.title, {
+      body: options.message,
+      icon,
+      tag: options.statusTag || 'chverse-live-alert',
+    });
+    return true;
   } catch {
     return false;
   }
@@ -269,7 +359,7 @@ export async function downloadAndInstallReleaseApk(
       progress: 0,
       downloadedBytes: 0,
       totalBytes: 0,
-      message: 'Paket debug diblokir oleh kebijakan OTA. Hanya Release APK yang diizinkan.',
+      message: 'Paket debug diblokir oleh kebijakan Pembaruan Aplikasi. Hanya Release APK yang diizinkan.',
     });
     return;
   }

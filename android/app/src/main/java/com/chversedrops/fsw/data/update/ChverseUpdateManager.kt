@@ -47,9 +47,9 @@ data class ApkUpdateInfo(
 )
 
 private val DEFAULT_CHANGELOG = listOf(
-    "Desain Settings Material 3 Expressive baru, 11 varian palet CHVerse, dan sinkronisasi Android Dynamic Color wallpaper real-time.",
-    "Bottom Navbar super responsif 60/120Hz tanpa lag, daftar airdrop tervirtualisasi, dan Web Worker untuk audit ABI & dompet.",
-    "Silent Background OTA & WorkManager radar otomatis + Service Worker autoUpdate PWA & dukungan Interactive PiP/Handoff.",
+    "Pengaturan baru bergaya Material 3 Expressive dengan App Updates terintegrasi dan judul submenu di Header.",
+    "Notification Bar real-time (Unread, Read, Archived), push notifikasi HP langsung, serta gestur swipe kanan/kiri.",
+    "Mesin scroll 144Hz tanpa scrollbar terlihat + drawer geser kanan-kiri dan sinkronisasi Android 17 Material You.",
 )
 
 private fun formatNowLabel(): String =
@@ -65,6 +65,7 @@ object ChverseUpdateManager {
     const val CHANNEL_ID = "chverse_app_updates"
     const val LIVE_ALERTS_CHANNEL_ID = "chverse_live_alerts"
     const val EXTRA_OPEN_UPDATER = "extra_open_updater"
+    const val EXTRA_NAV_TARGET = "extra_nav_target"
     private const val UPDATE_NOTIFICATION_ID = 17001
     private const val LIVE_ALERT_NOTIFICATION_ID = 17002
     private const val MAX_HTTPS_REDIRECTS = 6
@@ -88,29 +89,32 @@ object ChverseUpdateManager {
                 val liveChannel = NotificationChannel(
                     LIVE_ALERTS_CHANNEL_ID,
                     "CHV-Track & Shield Live Updates",
-                    NotificationManager.IMPORTANCE_DEFAULT,
+                    NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Live status alerts for snapshot deadlines, STALE data, and CHV-Shield risks."
+                    description = "Live status alerts for snapshot deadlines, 8-Agent scans, and CHV-Shield risks."
                 }
                 manager.createNotificationChannel(liveChannel)
             }
         }
     }
 
+    fun hasNotificationPermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     fun postSystemUpdateNotification(context: Context, info: ApkUpdateInfo) {
         if (!info.updateAvailable) return
         ensureNotificationChannel(context)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
-        }
+        if (!hasNotificationPermission(context)) return
 
         val tapIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_OPEN_UPDATER, true)
+            putExtra(EXTRA_NAV_TARGET, "updates")
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -139,22 +143,23 @@ object ChverseUpdateManager {
         message: String,
         statusTag: String? = null,
         severity: String = "info",
+        targetDest: String? = null,
     ): Boolean {
         ensureNotificationChannel(context)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return false
-        }
+        if (!hasNotificationPermission(context)) return false
+
+        val uniqueKey = "${statusTag.orEmpty()}:${title.ifBlank { message }}"
+        val notificationId = LIVE_ALERT_NOTIFICATION_ID + (kotlin.math.abs(uniqueKey.hashCode()) % 500)
 
         val tapIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (!targetDest.isNullOrBlank()) {
+                putExtra(EXTRA_NAV_TARGET, targetDest)
+            }
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
-            LIVE_ALERT_NOTIFICATION_ID,
+            notificationId,
             tapIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -171,7 +176,7 @@ object ChverseUpdateManager {
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setColor(semanticColor)
-            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
@@ -180,7 +185,7 @@ object ChverseUpdateManager {
         }
 
         return runCatching {
-            NotificationManagerCompat.from(context).notify(LIVE_ALERT_NOTIFICATION_ID, builder.build())
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
             true
         }.getOrDefault(false)
     }
@@ -396,7 +401,7 @@ object ChverseUpdateManager {
             if (fileName.lowercase(Locale.ROOT).contains("debug") ||
                 downloadUrl.lowercase(Locale.ROOT).contains("debug")
             ) {
-                error("Paket debug tidak diizinkan oleh OTA Updater. Pilih Release APK resmi.")
+                error("Paket debug tidak diizinkan oleh sistem Pembaruan Aplikasi. Pilih Release APK resmi.")
             }
 
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -464,7 +469,7 @@ object ChverseUpdateManager {
                 }.getOrNull()
                 if (archiveInfo != null && archiveInfo.packageName.endsWith(".debug")) {
                     tempFile.delete()
-                    error("APK yang diunduh adalah build debug (${archiveInfo.packageName}) dan diblokir oleh OTA Updater.")
+                    error("APK yang diunduh adalah build debug (${archiveInfo.packageName}) dan diblokir oleh sistem Pembaruan Aplikasi.")
                 }
 
                 if (!tempFile.renameTo(targetFile)) {

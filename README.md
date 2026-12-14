@@ -4,7 +4,7 @@
 Wallet-Gated Non-Custodial Research · 8-Agent CHVAi 2-Stage Pipeline · Material You Dynamic Color · Hybrid Capacitor Android 17 (`com.chversedrops.fsw`)
 
 [![Source Code License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.1.4--beta%20(code%2012)-0284C7.svg)](package.json)
+[![Version](https://img.shields.io/badge/Version-0.1.5--beta%20(code%2013)-0284C7.svg)](package.json)
 [![Android Target](https://img.shields.io/badge/Android-17%20(API%2037.2)-10B981.svg)](android/app/build.gradle.kts)
 [![Capacitor](https://img.shields.io/badge/Hybrid-Capacitor%208-119EFF.svg)](capacitor.config.ts)
 [![Material You](https://img.shields.io/badge/Design-Material%203%20Expressive-6366F1.svg)](src/theme/materialYou.ts)
@@ -36,8 +36,8 @@ Wallet-Gated Non-Custodial Research · 8-Agent CHVAi 2-Stage Pipeline · Materia
 - **Bento Home Discovery (`HomeView.tsx`)**: Highlights the top opportunity pick, live CHVAi & My Work summaries, category filters, and `PASSED` curated airdrops protected by `CHV-Guard`.
 - **CHVAi 8-Agent Radar & Manual Audit (`ChvAiView.tsx`)**: Semi-circular SVG radar gauge, live `Active Sources` & `Tasks Tracked` metrics, plus real-time 8-agent auditing returning `LAYAK DIKERJAKAN`, `PANTAU DULU`, or `TIDAK LAYAK / BERBAHAYA` verdicts and one-tap **Save to My Work**.
 - **My Work & Proactive Reminders (`MyWorkView.tsx`)**: Top search bar, status filters, horizontal project headers, checklists, TX/notes tracking, and `CHV-Track` proactive reminders (`/api/work*`, `/api/reminders*`, with automatic standalone on-device persistence).
-- **Ecosystem Hub & 6 Modules (`HubView.tsx`, `SecondaryViews.tsx`)**: Deferred wallet backup reveal, **Profile**, **Rewards**, **Notifications**, **Community** (Alpha Feed, Leaderboard, Diskusi, 22 Exchange & 8 Web3 Partners), **Settings** (3-phone `System | Light | Dark` picker + `AMOLED Pure Black (#000)`, real-time Android 12–17 Wallpaper **Material You Dynamic Color**, 11 **CHVerse Seed Palettes**, Silent Background OTA toggle, & Web App PWA Install), **About & In-App Release-Only OTA** (strict `-debug.apk` exclusion + direct in-app `FileProvider` install), and PIN-protected **Dev Console** (`DevConsoleModal.tsx`).
-- **Zero-Lag 60/120Hz Architecture & Auto-Update Engine**: GPU-composited floating bottom navbar (`translate3d`), `@tanstack/react-virtual` list virtualization, Web Worker offloading (`chvaiCompute.worker.ts`) for ABI auditing & BIP-39 derivation, ART `baseline-prof.txt`, WorkManager 6-hour background Release APK preload (`ChverseBackgroundWorker.kt`), PWA `autoUpdate` Service Worker, Live Updates notifications, Interactive PiP monitor, Continue-On handoff, and physical keyboard shortcuts (`Alt+1..4`, `Alt+S`, `Alt+M`).
+- **Ecosystem Hub, Minimalist Settings & Real-Time Notification Bar (`HubView.tsx`, `SecondaryViews.tsx`, `NotificationsPanel.tsx`)**: Deferred wallet backup reveal, **Profile**, **Rewards**, **Notifications** (live Top-Bar Notification Bar + `Unread | Read | Archived` tabs, `Today | Yesterday` groups, swipe-right delete, swipe-left archive, and real-time Android/Web phone push alerts), **Community** (Alpha Feed, Leaderboard, Diskusi, 22 Exchange & 8 Web3 Partners), **Settings** (grouped **General / Security & Privacy / Workspace & Data** cards, 3-phone `System | Light | Dark` picker + `AMOLED Pure Black (#000)`, Android 12–17 Wallpaper **Material You Dynamic Color**, 11 **CHVerse Seed Palettes**, integrated **App Updates** with strict `-debug.apk` exclusion & direct `FileProvider` install, & Web App PWA Install), concise **About**, and PIN-protected **Dev Console** (`DevConsoleModal.tsx`).
+- **144Hz High-Refresh-Rate Architecture & Gesture Navigation**: Peak display refresh-rate window mode (`144Hz` / `120Hz`), globally hidden scrollbars across Preview/Web/APK, swipe-right App Drawer gesture, GPU-composited floating bottom navbar (`translate3d`), `@tanstack/react-virtual` list virtualization, Web Worker offloading (`chvaiCompute.worker.ts`), ART `baseline-prof.txt`, WorkManager 6-hour background Release APK preload (`ChverseBackgroundWorker.kt`), PWA `autoUpdate` Service Worker, Live Updates notifications, Interactive PiP monitor, Continue-On handoff, and physical keyboard shortcuts (`Alt+1..4`, `Alt+S`, `Alt+M`).
 
 ---
 
@@ -71,7 +71,7 @@ Wallet-Gated Non-Custodial Research · 8-Agent CHVAi 2-Stage Pipeline · Materia
   2. `CHVAi` — Semi-circular radar gauge, `Active Sources` & `Tasks Tracked`, and Manual Airdrop Audit.
   3. `My Work` — Top search bar, status filters, horizontal project cards, notes/TX hash, and `CHV-Track` proactive alerts.
   4. `Hub` — Active wallet summary, deferred backup reveal, 6 secondary module shortcuts, and protected **Dev Console**.
-- **Secondary Views**: `Profile`, `Rewards`, `Notifications`, `Community` (Alpha Feed, Leaderboard, Diskusi, 10 CHVerse channels, 22 official exchange partners, 8 Web3 partners), `Settings` (Material You palettes + System/Light/Dark/AMOLED), and `About & OTA Updater`.
+- **Secondary Views & Top App Bar Titles**: `Profile`, `Rewards`, `Notifications`, `Community` (Alpha Feed, Leaderboard, Diskusi, 10 CHVerse channels, 22 official exchange partners, 8 Web3 partners), `Settings` (grouped Material 3 cards, Material You palettes, **App Updates**, Server API), and `About` — all sharing unified header titles & back navigation inside the Top App Bar plus swipe-right App Drawer opening.
 
 ---
 
@@ -84,12 +84,12 @@ CHVerse Drops enforces a structured 4-stage versioning standard across `package.
 | Phase | `versionName` Range | Increment | Purpose |
 | :--- | :--- | :--- | :--- |
 | **Alpha** | `0.0.1-alpha` – `0.0.9-alpha` | `+0.0.1` | Internal developer testing; features incomplete. |
-| **Beta** | `0.1.0-beta` – `0.9.0-beta` *(hotfix: `0.1.4-beta`)* | `+0.1.0` *(+`0.0.1` hotfix)* | Feature-complete public/limited testing (current: **`0.1.4-beta`**, `versionCode = 12`). |
+| **Beta** | `0.1.0-beta` – `0.9.0-beta` *(hotfix: `0.1.5-beta`)* | `+0.1.0` *(+`0.0.1` hotfix)* | Feature-complete public/limited testing (current: **`0.1.5-beta`**, `versionCode = 13`). |
 | **RC** | `1.0.1-rc` – `1.0.9-rc` | `+0.0.1` | Feature freeze; critical bug fixes only before stable release. |
 | **Stable** | `1.1.0` *(post-release: `1.1.1`, `1.2.0`, `2.0.1-rc` → `2.1.0`)* | `+0.0.1` / `+0.1.0` | Production release. |
 
-- **`versionCode`**: Strictly increments **`+1`** on every APK build (`11` → **`12`**).
-- **Git Tags**: Strictly `v`-prefixed (`v0.1.4-beta`, `v1.0.1-rc`, `v1.1.0`).
+- **`versionCode`**: Strictly increments **`+1`** on every APK build (`12` → **`13`**).
+- **Git Tags**: Strictly `v`-prefixed (`v0.1.5-beta`, `v1.0.1-rc`, `v1.1.0`).
 - **Full Documentation**: [`docs/architecture/APP_VERSION_RULE.md`](docs/architecture/APP_VERSION_RULE.md) & [`docs/architecture/CHVERSE_DROPS_V2_BLUEPRINT.md`](docs/architecture/CHVERSE_DROPS_V2_BLUEPRINT.md).
 
 ---

@@ -1,17 +1,22 @@
 package com.chversedrops.fsw.data.update
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.activity.result.ActivityResult
 import com.chversedrops.fsw.BuildConfig
 import com.chversedrops.fsw.MainActivity
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
+import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +26,15 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-@CapacitorPlugin(name = "ChverseUpdater")
+@CapacitorPlugin(
+    name = "ChverseUpdater",
+    permissions = [
+        Permission(
+            alias = "notifications",
+            strings = [Manifest.permission.POST_NOTIFICATIONS],
+        ),
+    ],
+)
 class ChverseUpdaterPlugin : Plugin() {
 
     private val pluginScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -54,11 +67,61 @@ class ChverseUpdaterPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun checkNotificationPermission(call: PluginCall) {
+        val granted = ChverseUpdateManager.hasNotificationPermission(context)
+        val state = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            "granted"
+        } else {
+            getPermissionState("notifications").toString().lowercase(Locale.ROOT)
+        }
+        call.resolve(
+            JSObject().apply {
+                put("granted", granted)
+                put("state", if (granted) "granted" else state)
+            },
+        )
+    }
+
+    @PluginMethod
+    fun requestNotificationPermission(call: PluginCall) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ChverseUpdateManager.hasNotificationPermission(context)
+        ) {
+            call.resolve(
+                JSObject().apply {
+                    put("granted", true)
+                    put("state", "granted")
+                },
+            )
+            return
+        }
+        requestPermissionForAlias("notifications", call, "handleNotificationPermissionResult")
+    }
+
+    @PermissionCallback
+    private fun handleNotificationPermissionResult(call: PluginCall) {
+        val granted = ChverseUpdateManager.hasNotificationPermission(context) ||
+            getPermissionState("notifications") == PermissionState.GRANTED
+        val state = if (granted) {
+            "granted"
+        } else {
+            getPermissionState("notifications").toString().lowercase(Locale.ROOT)
+        }
+        call.resolve(
+            JSObject().apply {
+                put("granted", granted)
+                put("state", state)
+            },
+        )
+    }
+
+    @PluginMethod
     fun postLiveUpdateAlert(call: PluginCall) {
         val title = call.getString("title")?.trim().orEmpty()
         val message = call.getString("message")?.trim().orEmpty()
         val statusTag = call.getString("statusTag")?.trim()
         val severity = call.getString("severity")?.trim() ?: "info"
+        val targetDest = call.getString("targetDest")?.trim()
 
         if (message.isBlank()) {
             call.resolve(JSObject().apply { put("posted", false) })
@@ -71,6 +134,7 @@ class ChverseUpdaterPlugin : Plugin() {
             message = message,
             statusTag = statusTag,
             severity = severity,
+            targetDest = targetDest,
         )
         call.resolve(JSObject().apply { put("posted", posted) })
     }

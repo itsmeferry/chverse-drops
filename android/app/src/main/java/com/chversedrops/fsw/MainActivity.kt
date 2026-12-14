@@ -18,10 +18,32 @@ class MainActivity : BridgeActivity() {
         registerPlugin(ChverseUpdaterPlugin::class.java)
         super.onCreate(savedInstanceState)
 
+        requestPeakRefreshRate()
+
         bridge?.webView?.apply {
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             settings.domStorageEnabled = true
+        }
+    }
+
+    private fun requestPeakRefreshRate() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager?.defaultDisplay
+            } ?: return
+            val peakMode = activeDisplay.supportedModes.maxByOrNull { it.refreshRate } ?: return
+            val params = window.attributes
+            if (params.preferredDisplayModeId != peakMode.modeId) {
+                params.preferredDisplayModeId = peakMode.modeId
+                window.attributes = params
+            }
         }
     }
 

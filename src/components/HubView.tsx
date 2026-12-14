@@ -117,7 +117,7 @@ export const HubView: React.FC<HubViewProps> = ({
     {
       id: 'notifications',
       title: 'Notifications',
-      subtitle: 'Alert CHV-Track & sistem',
+      subtitle: 'CHV-Track & push real-time HP',
       icon: Bell,
       badge: unreadNotifications > 0 ? `${unreadNotifications} baru` : undefined,
     },
@@ -130,13 +130,14 @@ export const HubView: React.FC<HubViewProps> = ({
     {
       id: 'settings',
       title: 'Settings',
-      subtitle: 'Material You, AMOLED & keamanan',
+      subtitle: 'Appearance, App Updates & keamanan',
       icon: Settings,
+      badge: updateInfo?.updateAvailable ? 'Update' : undefined,
     },
     {
       id: 'about',
-      title: 'About & OTA',
-      subtitle: `v${APP_VERSION} · ${updateInfo?.updateAvailable ? 'Update siap' : 'Terbaru'}`,
+      title: 'About',
+      subtitle: `v${APP_VERSION} · 8-Agent & ekosistem`,
       icon: Info,
     },
   ];

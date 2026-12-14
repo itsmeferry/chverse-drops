@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowLeft,
   Award,
   Bell,
   Box,
@@ -40,6 +41,11 @@ export type NavDestination =
 interface AppShellProps {
   activeDest: NavDestination;
   onNavigate: (dest: NavDestination) => void;
+  headerTitle?: string;
+  onBackPress?: () => void;
+  notifBarOpen?: boolean;
+  onToggleNotifBar?: () => void;
+  blockDrawerSwipe?: boolean;
   walletAddress: string;
   walletType: WalletType;
   totalXp: number;
@@ -74,15 +80,20 @@ const SECONDARY_LINKS: Array<{
 }> = [
   { id: 'profile', label: 'Profile', subtitle: 'Identitas & social connect', icon: UserCircle2 },
   { id: 'rewards', label: 'Rewards', subtitle: 'Check-in harian & XP Tier', icon: Award },
-  { id: 'notifications', label: 'Notifications', subtitle: 'CHV-Track & rilis OTA', icon: Bell },
+  { id: 'notifications', label: 'Notifications', subtitle: 'CHV-Track & push real-time', icon: Bell },
   { id: 'community', label: 'Community', subtitle: 'Alpha feed, leaderboard & partners', icon: Users },
-  { id: 'settings', label: 'Settings', subtitle: 'Material You, AMOLED & keamanan', icon: Settings },
-  { id: 'about', label: 'About & OTA', subtitle: 'Versi, 8-Agent & APK updater', icon: Info },
+  { id: 'settings', label: 'Settings', subtitle: 'Appearance, App Updates & keamanan', icon: Settings },
+  { id: 'about', label: 'About', subtitle: 'Versi, 8-Agent & ekosistem', icon: Info },
 ];
 
 export const AppShell: React.FC<AppShellProps> = ({
   activeDest,
   onNavigate,
+  headerTitle,
+  onBackPress,
+  notifBarOpen = false,
+  onToggleNotifBar,
+  blockDrawerSwipe = false,
   walletAddress,
   walletType,
   totalXp,
@@ -100,6 +111,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   const totalAlerts = unreadNotifications + unreadReminders;
   const { current: tier } = computeHunterTier(totalXp);
   const device = useDeviceProfile();
+  const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const drawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const handleNavClick = (dest: NavDestination) => {
     void triggerLightHaptic();
@@ -140,11 +153,55 @@ export const AppShell: React.FC<AppShellProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  const handleShellTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (drawerOpen || notifBarOpen || blockDrawerSwipe || e.touches.length !== 1) {
+      touchStartRef.current = null;
+      return;
+    }
+    const targetEl = e.target as HTMLElement | null;
+    if (targetEl) {
+      if (
+        targetEl.closest('[data-no-drawer-swipe="true"]') ||
+        targetEl.closest('input, textarea, select')
+      ) {
+        touchStartRef.current = null;
+        return;
+      }
+      // Do not hijack swipes inside genuinely horizontally scrollable pills/strips
+      const horizContainer = targetEl.closest('.no-scrollbar') as HTMLElement | null;
+      if (horizContainer && horizContainer.scrollWidth > horizContainer.clientWidth + 6) {
+        touchStartRef.current = null;
+        return;
+      }
+    }
+    const touch = e.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, t: Date.now() };
+  };
+
+  const handleShellTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || drawerOpen || notifBarOpen || blockDrawerSwipe || e.changedTouches.length !== 1) {
+      return;
+    }
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    if (dx > 66 && Math.abs(dx) > Math.abs(dy) * 1.35 && dt < 650) {
+      void triggerLightHaptic();
+      onSetDrawerOpen(true);
+    }
+  };
+
   const activePrimaryIndex = PRIMARY_TABS.findIndex((t) => t.id === activeDest);
+  const showSubmenuHeader = Boolean(headerTitle && onBackPress);
 
   return (
     <div
-      className="chverse-safe-x min-h-dvh text-[var(--md-sys-color-on-surface)] transition-colors duration-200"
+      onTouchStart={handleShellTouchStart}
+      onTouchEnd={handleShellTouchEnd}
+      className="chverse-safe-x min-h-dvh text-[var(--md-sys-color-on-surface)] transition-colors duration-150"
       style={{
         background:
           'linear-gradient(180deg, var(--md-sys-color-surface) 0%, var(--md-sys-color-surface-container-low) 100%)',
@@ -152,43 +209,77 @@ export const AppShell: React.FC<AppShellProps> = ({
     >
       {/* Android 17 Material You Top App Bar */}
       <header
-        className="chverse-safe-top sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-200"
+        className="chverse-safe-top sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-150"
         style={{
           backgroundColor:
             'color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent)',
           borderColor: 'var(--md-sys-color-outline-variant)',
-          transform: 'translateZ(0)',
+          transform: 'translate3d(0, 0, 0)',
         }}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
-          {/* Left: Hamburger Drawer Toggle + Brand */}
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                void triggerLightHaptic();
-                onSetDrawerOpen(true);
-              }}
-              aria-label="Buka menu navigasi"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
+          {/* Left: Contextual Back + Submenu Title OR Drawer Menu + Brand */}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+            {showSubmenuHeader ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void triggerLightHaptic();
+                    onBackPress?.();
+                  }}
+                  aria-label="Kembali"
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] transition-colors hover:bg-black/5 active:scale-95 dark:hover:bg-white/10"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
 
-            <button
-              type="button"
-              onClick={() => handleNavClick('home')}
-              className="font-display flex min-h-[40px] min-w-0 cursor-pointer items-center gap-2 text-left text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
-            >
-              <img
-                src="/chverse_launcher_master.png"
-                alt="CHVerse Drops"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="h-8 w-8 shrink-0 rounded-xl object-cover shadow-xs"
-              />
-              <span className="truncate">CHVerse Drops</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void triggerLightHaptic();
+                    onSetDrawerOpen(true);
+                  }}
+                  aria-label="Buka menu navigasi"
+                  className="hidden min-h-[40px] min-w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-black/5 sm:flex dark:hover:bg-white/10"
+                >
+                  <Menu className="h-4.5 w-4.5" />
+                </button>
+
+                <h1 className="font-display min-w-0 truncate text-base font-bold tracking-tight sm:text-lg">
+                  {headerTitle}
+                </h1>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void triggerLightHaptic();
+                    onSetDrawerOpen(true);
+                  }}
+                  aria-label="Buka menu navigasi"
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('home')}
+                  className="font-display flex min-h-[40px] min-w-0 cursor-pointer items-center gap-2 text-left text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
+                >
+                  <img
+                    src="/chverse_launcher_master.png"
+                    alt="CHVerse Drops"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-8 shrink-0 rounded-xl object-cover shadow-xs"
+                  />
+                  <span className="truncate">CHVerse Drops</span>
+                </button>
+              </>
+            )}
           </div>
 
           {/* Desktop 4-Tab Nav Links */}
@@ -231,7 +322,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             })}
           </nav>
 
-          {/* Right: Wallet chip + Bell + Settings quick icon + Avatar */}
+          {/* Right: Wallet chip + Bell Notification Bar Trigger + Avatar */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
@@ -250,9 +341,25 @@ export const AppShell: React.FC<AppShellProps> = ({
 
             <button
               type="button"
-              onClick={() => handleNavClick('notifications')}
+              onClick={() => {
+                void triggerLightHaptic();
+                if (onToggleNotifBar) {
+                  onToggleNotifBar();
+                } else {
+                  handleNavClick('notifications');
+                }
+              }}
               aria-label="Notifications"
-              className="relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              aria-expanded={notifBarOpen}
+              className="relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              style={{
+                backgroundColor: notifBarOpen
+                  ? 'var(--md-sys-color-primary-container)'
+                  : 'transparent',
+                color: notifBarOpen
+                  ? 'var(--md-sys-color-on-primary-container)'
+                  : 'var(--md-sys-color-on-surface-variant)',
+              }}
             >
               <Bell className="h-5 w-5" />
               {totalAlerts > 0 && (
@@ -292,7 +399,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
+              transition={{ duration: 0.14 }}
               onClick={() => onSetDrawerOpen(false)}
               className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
             />
@@ -301,7 +408,26 @@ export const AppShell: React.FC<AppShellProps> = ({
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', stiffness: 400, damping: 38 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 38 }}
+              onTouchStart={(e) => {
+                if (e.touches.length === 1) {
+                  drawerTouchStartRef.current = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY,
+                  };
+                }
+              }}
+              onTouchEnd={(e) => {
+                const s = drawerTouchStartRef.current;
+                drawerTouchStartRef.current = null;
+                if (!s || e.changedTouches.length !== 1) return;
+                const dx = e.changedTouches[0].clientX - s.x;
+                const dy = e.changedTouches[0].clientY - s.y;
+                if (dx < -54 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                  void triggerLightHaptic();
+                  onSetDrawerOpen(false);
+                }
+              }}
               aria-label="App navigation drawer"
               className="chverse-safe-top chverse-safe-bottom relative z-10 flex h-full w-[min(86vw,330px)] flex-col overflow-y-auto border-r p-4 shadow-2xl"
               style={{
