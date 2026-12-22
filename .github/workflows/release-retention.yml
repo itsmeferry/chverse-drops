@@ -1,0 +1,61 @@
+name: Retain Latest 10 GitHub Releases
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-retention.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-retention
+  cancel-in-progress: false
+
+jobs:
+  retain:
+    name: Keep the 10 newest releases
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete releases older than the latest 10
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const keep = 10;
+
+            const releases = await github.paginate(
+              github.rest.repos.listReleases,
+              { owner, repo, per_page: 100 }
+            );
+
+            const sorted = releases
+              .filter((release) => release.published_at)
+              .sort((a, b) =>
+                new Date(b.published_at).getTime() -
+                new Date(a.published_at).getTime()
+              );
+
+            const expired = sorted.slice(keep);
+
+            core.info(`Found ${sorted.length} published releases.`);
+            core.info(`Keeping the newest ${Math.min(keep, sorted.length)} releases.`);
+            core.info(`Removing ${expired.length} older release entries.`);
+
+            for (const release of expired) {
+              core.info(`Deleting release ${release.tag_name} (ID: ${release.id})`);
+              await github.rest.repos.deleteRelease({
+                owner,
+                repo,
+                release_id: release.id
+              });
+            }
+
+            core.notice(
+              `Release retention complete: kept ${Math.min(keep, sorted.length)} of ${sorted.length}; removed ${expired.length} older release entries. Git tags were not deleted.`
+            );
